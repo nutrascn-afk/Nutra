@@ -1,0 +1,319 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import * as FileSystem from 'expo-file-system/legacy';
+import { useFocusEffect } from 'expo-router';
+import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
+import { NutraText as Text, useNutraFonts } from '../components/NutraText';
+import { getNutraFilePath } from '../components/auth-session';
+
+type Nutrients = Partial<Record<'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc', number | null>>;
+type AnalyzedMeal = {
+  id?: string;
+  name: string;
+  category?: string;
+  grams?: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  micronutrients?: Nutrients;
+};
+type SavedData = {
+  day?: string;
+  meals?: AnalyzedMeal[];
+  selectedDate?: string;
+  mealHistory?: Record<string, AnalyzedMeal[]>;
+  water?: number;
+  waterHistory?: Record<string, number>;
+};
+type NutrientKey = keyof Nutrients;
+type Nutrient = { key: NutrientKey; name: string; unit: string; reference: number; suggestion: string };
+
+const references: Nutrient[] = [
+  { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', reference: 800, suggestion: 'verduras de hoja verde, zanahoria o camote' },
+  { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', reference: 80, suggestion: 'cítricos, pimiento o fruta fresca' },
+  { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', reference: 5, suggestion: 'pescado graso, huevo o alimentos fortificados' },
+  { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', reference: 12, suggestion: 'semillas, nueces o aguacate' },
+  { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', reference: 2.5, suggestion: 'pescado, huevo o lácteos' },
+  { key: 'calcium', name: 'Calcio', unit: 'mg', reference: 800, suggestion: 'yogur, leche o tofu con calcio' },
+  { key: 'iron', name: 'Hierro', unit: 'mg', reference: 14, suggestion: 'legumbres, semillas o carne' },
+  { key: 'potassium', name: 'Potasio', unit: 'mg', reference: 2000, suggestion: 'frijoles, papa, plátano o verduras' },
+  { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: 375, suggestion: 'legumbres, granos integrales o semillas' },
+  { key: 'zinc', name: 'Zinc', unit: 'mg', reference: 10, suggestion: 'legumbres, semillas, carne o lácteos' },
+];
+const targets = { calories: 2100, protein: 140, carbs: 210, fat: 65 };
+const dayKey = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+const format = (value: number) => Number(value || 0).toLocaleString('es-MX', { maximumFractionDigits: 1 });
+const normalize = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+function rateFood(name: string) {
+  const food = normalize(name);
+  if (/^agua(?: mineral| con gas)?$/.test(food)) return { score: 10, note: 'Agua sin calorías ni azúcares añadidos.' };
+  if (/vino|cerveza|licor|sidra|vermut|sangria/.test(food)) return { score: 2, note: 'Bebida alcohólica; suele convenir limitarla.' };
+  if (/caramelo|golosina|refresco|coca|cola|bebida energetica|monster|red bull/.test(food)) return { score: 2, note: 'Producto azucarado; considera la frecuencia y la porción.' };
+  if (/chocolate|galleta|pastel|helado|dulce/.test(food)) return { score: 3, note: 'Alimento dulce; la porción y la frecuencia influyen.' };
+  if (/manzana|pera|limon|naranja|fresa|mango|uva|platano|banana|papaya|melon|sandia|pina|durazno|ciruela|brocoli|zanahoria|espinaca|lechuga|tomate|jitomate|pepino|cebolla|coliflor|verdura|fruta/.test(food)) return { score: 9, note: 'Fruta o verdura que suma variedad al día.' };
+  if (/lenteja|frijol|garbanzo|legumbre|soya|soja/.test(food)) return { score: 9, note: 'Legumbre: aporta proteína vegetal y variedad.' };
+  if (/salmon|atun|pescado|camaron|merluza|bacalao|sardina|trucha/.test(food)) return { score: 8, note: 'Pescado o marisco, fuente de proteína.' };
+  if (/pollo|pavo|pechuga/.test(food)) return { score: 8, note: 'Fuente de proteína; la preparación también cuenta.' };
+  if (/avena|integral|quinoa|arroz integral|pan integral/.test(food)) return { score: 8, note: 'Cereal integral que aporta variedad.' };
+  return { score: 6, note: 'Valoración general; el registro no siempre incluye fibra, sodio o azúcares.' };
+}
+
+type TrendDay = { key: string; date: Date; meals: AnalyzedMeal[]; calories: number; protein: number; carbs: number; fat: number; rating: number };
+type Period = 'week' | 'month' | 'quarter' | 'year';
+const periodDays: Record<Period, number> = { week: 7, month: 30, quarter: 90, year: 365 };
+function trendDayKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+
+function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxValue, period, axisUnit }: {
+  title: string; caption: string; days: TrendDay[]; selectedKey: string; onSelect: (key: string) => void;
+  series: { key: keyof TrendDay; label: string; color: string }[]; maxValue: number; period: Period; axisUnit: string;
+}) {
+  const axisWidth = 48;
+  const pointGap = period === 'week' ? 36 : period === 'month' ? 18 : period === 'quarter' ? 12 : 7;
+  const graphHeight = 112;
+  const graphWidth = axisWidth + Math.max(280 - axisWidth, days.length * pointGap);
+  const tickLabel = (day: TrendDay) => {
+    if (period === 'week') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
+    if (period === 'year') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short' }) : '';
+    return day.date.getDate() % (period === 'month' ? 5 : 15) === 0 || day.key === selectedKey ? String(day.date.getDate()) : '';
+  };
+  return <View style={styles.sectionCard}>
+    <Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{caption}</Text>
+    <View style={styles.legend}>{series.map((item) => <View key={item.key} style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: item.color }]} /><Text style={styles.legendText}>{item.label}</Text></View>)}</View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendScroll}>
+      <View style={{ width: graphWidth, height: 145 }}>
+        <Text style={styles.axisUnit}>{axisUnit}</Text>
+        {[0, 1, 2, 3].map((line) => {
+          const tickValue = maxValue * (1 - line / 3);
+          const top = 5 + line * (graphHeight / 3);
+          return <View key={line} style={[styles.gridLine, { top, left: axisWidth }]}><Text numberOfLines={1} adjustsFontSizeToFit style={styles.axisTick}>{format(tickValue)}</Text></View>;
+        })}
+        {series.map((item) => {
+          const points = days.map((day, index) => ({
+            day,
+            x: axisWidth + index * pointGap + pointGap / 2,
+            y: graphHeight - Math.min(1, (Number(day[item.key]) || 0) / maxValue) * graphHeight + 5,
+          }));
+          return <View key={item.key} pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {points.slice(0, -1).map((point, index) => {
+              const next = points[index + 1];
+              const dx = next.x - point.x; const dy = next.y - point.y;
+              const length = Math.sqrt(dx * dx + dy * dy);
+              const angle = `${Math.atan2(dy, dx)}rad`;
+              return <View key={`${point.day.key}-line`} style={[styles.trendLineSegment, { left: (point.x + next.x - length) / 2, top: (point.y + next.y) / 2, width: length, backgroundColor: item.color, transform: [{ rotate: angle }] }]} />;
+            })}
+            {points.map((point) => <View key={`${point.day.key}-point`} style={[styles.trendPoint, { left: point.x - 4, top: point.y - 4, borderColor: item.color }]} />)}
+          </View>;
+        })}
+        {days.map((day, index) => <Pressable key={day.key} onPress={() => onSelect(day.key)} style={[styles.trendTapTarget, { left: axisWidth + index * pointGap, width: pointGap, height: graphHeight + 28 }]}><Text style={[styles.tickLabel, day.key === selectedKey && styles.tickLabelActive]} numberOfLines={1}>{tickLabel(day)}</Text></Pressable>)}
+      </View>
+    </ScrollView>
+    <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · {series.map((item) => `${item.label} ${format(Number(days.find((day) => day.key === selectedKey)?.[item.key]) || 0)}`).join('  ·  ')}</Text>
+  </View>;
+}
+
+export default function AnalysisScreen() {
+  const fontsLoaded = useNutraFonts();
+  const [pullRefreshKey, setPullRefreshKey] = useState(0);
+  const [meals, setMeals] = useState<AnalyzedMeal[]>([]);
+  const [selectedDay, setSelectedDay] = useState(dayKey());
+  const [mealHistory, setMealHistory] = useState<Record<string, AnalyzedMeal[]>>({});
+  const [period, setPeriod] = useState<Period>('week');
+
+  useFocusEffect(useCallback(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const path = getNutraFilePath('nutra-data.json');
+        if (!path || !(await FileSystem.getInfoAsync(path)).exists) return;
+        const saved = JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedData;
+        const day = saved.selectedDate || dayKey();
+        const dayMeals = saved.mealHistory?.[day] || (saved.day === day ? saved.meals : []) || [];
+        if (mounted) {
+          const history = { ...(saved.mealHistory || {}) };
+          if (!history[saved.day || day] && Array.isArray(saved.meals)) history[saved.day || day] = saved.meals;
+          setMealHistory(history);
+          setSelectedDay(day);
+          setMeals(Array.isArray(dayMeals) ? dayMeals : []);
+        }
+      } catch {
+        if (mounted) { setMeals([]); setMealHistory({}); }
+      }
+    }
+    void load();
+    return () => { mounted = false; };
+    // The focus effect must rerun when the user pulls to refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pullRefreshKey]));
+
+  const totals = useMemo(() => meals.reduce((sum, meal) => ({
+    calories: sum.calories + (Number(meal.calories) || 0),
+    protein: sum.protein + (Number(meal.protein) || 0),
+    carbs: sum.carbs + (Number(meal.carbs) || 0),
+    fat: sum.fat + (Number(meal.fat) || 0),
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [meals]);
+
+  const nutrientTotals = useMemo(() => references.map((item) => {
+    const amounts = meals.flatMap((meal) => {
+      const amount = meal.micronutrients?.[item.key];
+      return typeof amount === 'number' && Number.isFinite(amount) ? [amount] : [];
+    });
+    return { ...item, total: amounts.reduce((sum, amount) => sum + amount, 0), sources: amounts.length };
+  }), [meals]);
+
+  const averageScore = meals.length ? meals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / meals.length : 0;
+  const foodNames = meals.map((meal) => normalize(meal.name));
+  const hasProduceOrLegumes = foodNames.some((name) => /aguacate|manzana|pera|limon|naranja|fresa|mango|uva|platano|banana|papaya|melon|sandia|pina|durazno|ciruela|brocoli|zanahoria|espinaca|lechuga|tomate|jitomate|pepino|cebolla|coliflor|verdura|fruta|papa|batata|camote|maiz|lenteja|frijol|garbanzo|legumbre/.test(name));
+  const recommendations = useMemo(() => {
+    if (!meals.length) return ['Registra lo que comiste para ver el balance del día y recibir recomendaciones basadas en tus alimentos.'];
+    const tips: string[] = [];
+    if (!hasProduceOrLegumes) tips.push('No aparece fruta, verdura ni legumbres en el registro. Añadir alguna opción de estos grupos puede aportar variedad y fibra.');
+    if (totals.protein < targets.protein * 0.7) tips.push('La proteína registrada va por debajo de tu referencia de Hoy. Comprueba que hayas anotado todas tus comidas.');
+    if (totals.carbs < targets.carbs * 0.65) tips.push('Los carbohidratos anotados están por debajo de tu referencia. Revisa si registraste todas las porciones del día.');
+    if (totals.fat > targets.fat * 1.2) tips.push('Las grasas superan la referencia de Hoy; puedes revisar aceites, salsas y porciones anotadas.');
+    if (totals.calories < targets.calories * 0.65) tips.push('El total de energía está lejos de la referencia diaria; revisa si el registro está completo antes de sacar conclusiones.');
+    const lowMicros = nutrientTotals.filter((item) => item.sources > 0 && item.total / item.reference < 0.6).sort((a, b) => a.total / a.reference - b.total / b.reference).slice(0, 2);
+    lowMicros.forEach((item) => tips.push(`El registro muestra poco ${item.name} frente a la referencia orientativa. Puedes variar con ${item.suggestion}.`));
+    if (!tips.length) tips.push('El registro se ve variado. Mantén la variedad y completa las porciones para que el análisis sea más útil.');
+    return tips;
+  }, [hasProduceOrLegumes, meals.length, nutrientTotals, totals.calories, totals.carbs, totals.fat, totals.protein]);
+
+  const dateLabel = new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const chartDays = useMemo(() => Array.from({ length: periodDays[period] }, (_, index) => {
+    const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() - (periodDays[period] - 1 - index));
+    const key = trendDayKey(date); const dayMeals = mealHistory[key] || [];
+    const totals = dayMeals.reduce((sum, meal) => ({ calories: sum.calories + (Number(meal.calories) || 0), protein: sum.protein + (Number(meal.protein) || 0), carbs: sum.carbs + (Number(meal.carbs) || 0), fat: sum.fat + (Number(meal.fat) || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    return { key, date, meals: dayMeals, ...totals, rating: dayMeals.length ? dayMeals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / dayMeals.length : 0 };
+  }), [mealHistory, period, selectedDay]);
+  const selectChartDay = (key: string) => {
+    setSelectedDay(key);
+    setMeals(mealHistory[key] || []);
+  };
+  const qualityLabel = averageScore >= 8 ? 'Composición favorable en lo registrado' : averageScore >= 6 ? 'Composición mixta según los alimentos' : 'Revisa frecuencia y porciones anotadas';
+
+  if (!fontsLoaded) return <SafeAreaView style={styles.safeArea} />;
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="light" />
+      <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.eyebrow}>NUTRA  /  ANÁLISIS DEL DÍA</Text>
+        <Text style={styles.title}>Tu análisis</Text>
+        <Text style={styles.subtitle}>{dateLabel}</Text>
+
+        <View style={styles.scoreCard}>
+          <View style={styles.scoreBubble}><Text style={styles.scoreNumber}>{meals.length ? format(averageScore) : '—'}</Text><Text style={styles.scoreOutOf}>/ 10</Text></View>
+          <View style={styles.scoreCopy}><Text style={styles.sectionKicker}>VALORACIÓN ORIENTATIVA</Text><Text style={styles.scoreTitle}>{meals.length ? qualityLabel : 'Aún no hay alimentos'}</Text><Text style={styles.scoreCaption}>{meals.length} alimentos · {format(totals.calories)} kcal registradas</Text></View>
+        </View>
+
+        <View style={styles.periodPicker}>{(['week', 'month', 'quarter', 'year'] as Period[]).map((value) => <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodButtonActive]}><Text style={[styles.periodText, period === value && styles.periodTextActive]}>{({ week: 'Semana', month: 'Mes', quarter: 'Trimestre', year: 'Año' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
+        <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(targets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
+        <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(targets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
+        <TrendChart title="Valoración de la comida" caption="Promedio diario de valoración orientativa de los alimentos, sobre 10" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'rating', label: 'Valoración /10', color: '#E8FF64' }]} maxValue={10} period={period} axisUnit="/10" />
+
+        <View style={styles.recommendationCard}>
+          <Text style={styles.sectionKicker}>SIGUIENTES PASOS</Text>
+          <Text style={styles.sectionTitle}>Recomendaciones para hoy</Text>
+          {recommendations.map((tip, index) => <View key={`${index}-${tip}`} style={styles.tipRow}><Text style={styles.tipNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.tipText}>{tip}</Text></View>)}
+          <Text style={styles.analysisDisclaimer}>Son sugerencias automáticas basadas en el registro y en referencias generales; no sustituyen recomendaciones personales.</Text>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <View style={styles.foodSectionHead}><View><Text style={styles.sectionTitle}>Todo lo que comiste</Text><Text style={styles.sectionCaption}>Incluye porciones y aporte estimado</Text></View><Text style={styles.foodCount}>{meals.length}</Text></View>
+          {meals.length === 0 ? <Text style={styles.emptyNote}>Cuando registres comida en Hoy, aquí aparecerá el análisis alimento por alimento.</Text> : meals.map((meal, index) => {
+            const rating = rateFood(meal.name);
+            return (
+              <View key={meal.id || `${meal.name}-${index}`} style={styles.foodRow}>
+                <View style={styles.foodRowTop}><View style={styles.foodRowCopy}><Text style={styles.foodName}>{meal.name}</Text><Text style={styles.foodMeta}>{meal.category || 'Comida'} · {format(meal.grams || 0)} g</Text></View><View style={styles.foodScore}><Text style={styles.foodScoreValue}>{rating.score}/10</Text></View></View>
+                <Text style={styles.foodMacros}>{format(meal.calories)} kcal  ·  P {format(meal.protein)} g  ·  C {format(meal.carbs)} g  ·  G {format(meal.fat)} g</Text>
+                <Text style={styles.foodReason}>{rating.note}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.footnote}>Los valores dependen de la información disponible para cada alimento. Las etiquetas de alimentos pueden omitir vitaminas, minerales, fibra o sodio.</Text>
+      </NutraRefreshScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: '#10110F' },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 40 },
+  eyebrow: { color: '#9B9D94', fontSize: 9, letterSpacing: 1.7, fontWeight: '800' },
+  title: { color: '#F3F4EE', fontSize: 29, fontWeight: '800', letterSpacing: -0.8, marginTop: 9 },
+  subtitle: { color: '#92948A', fontSize: 11, marginTop: 6, marginBottom: 18, textTransform: 'capitalize' },
+  scoreCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 20, marginBottom: 13 },
+  scoreBubble: { width: 61, height: 61, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22', borderWidth: 1, borderColor: '#5B6135' },
+  scoreNumber: { color: '#E8FF64', fontSize: 21, lineHeight: 23, fontWeight: '900' },
+  scoreOutOf: { color: '#92948A', fontSize: 8, marginTop: 1 },
+  scoreCopy: { flex: 1 },
+  sectionKicker: { color: '#E8FF64', fontSize: 8, letterSpacing: 1.3, fontWeight: '800' },
+  scoreTitle: { color: '#F3F4EE', fontSize: 13, fontWeight: '700', marginTop: 5 },
+  scoreCaption: { color: '#92948A', fontSize: 9, marginTop: 4 },
+  periodPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 11 },
+  periodButton: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#1A1B19' },
+  periodButtonActive: { borderColor: '#E8FF64', backgroundColor: '#292B22' },
+  periodText: { color: '#92948A', fontSize: 9, fontWeight: '700' },
+  periodTextActive: { color: '#E8FF64' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendText: { color: '#BFC0B8', fontSize: 8 },
+  trendScroll: { paddingBottom: 2 },
+  trendLineSegment: { position: 'absolute', height: 2, borderRadius: 2 },
+  trendPoint: { position: 'absolute', width: 8, height: 8, borderRadius: 5, borderWidth: 2, backgroundColor: '#10110F' },
+  trendTapTarget: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'flex-end', zIndex: 2 },
+  gridLine: { position: 'absolute', right: 0, height: 1, backgroundColor: '#30312C' },
+  axisUnit: { position: 'absolute', left: 0, top: -1, width: 42, color: '#92948A', fontSize: 8, textAlign: 'right' },
+  axisTick: { position: 'absolute', left: -47, top: -5, width: 42, color: '#92948A', fontSize: 8, textAlign: 'right', backgroundColor: '#1A1B19' },
+  tickLabel: { color: '#777970', fontSize: 7, height: 14, textAlign: 'center' },
+  tickLabelActive: { color: '#E8FF64', fontWeight: '800' },
+  trendSelected: { color: '#92948A', fontSize: 8, marginTop: 7 },
+  sectionCard: { backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 19, padding: 15, marginBottom: 12 },
+  sectionTitle: { color: '#F3F4EE', fontSize: 14, fontWeight: '800' },
+  sectionCaption: { color: '#92948A', fontSize: 9, marginTop: 4, marginBottom: 9 },
+  columnChart: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 9, paddingBottom: 3, minHeight: 143 },
+  columnChartItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end' },
+  columnChartValue: { color: '#F3F4EE', fontSize: 8, fontWeight: '800', height: 13, textAlign: 'center', width: '100%' },
+  columnChartStage: { height: 89, width: '100%', alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 2 },
+  columnChartTrack: { width: 25, height: '100%', justifyContent: 'flex-end', backgroundColor: '#292A26', borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: '#373832' },
+  columnChartFill: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6, minHeight: 2 },
+  columnChartLabel: { color: '#DADBD4', fontSize: 8, fontWeight: '700', marginTop: 5, textAlign: 'center' },
+  columnChartTarget: { color: '#85877F', fontSize: 6, marginTop: 2, textAlign: 'center', width: '100%' },
+  overText: { color: '#F05B5B' },
+  nutrientChartGroup: { marginTop: 8 },
+  nutrientChartGroupTitle: { color: '#92948A', fontSize: 7, letterSpacing: 1.1, fontWeight: '800', marginBottom: 6 },
+  nutrientChartColumns: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  nutrientChartItem: { flex: 1, minWidth: 0, alignItems: 'center' },
+  nutrientChartPercent: { color: '#DADBD4', fontSize: 8, fontWeight: '800', height: 12, textAlign: 'center' },
+  nutrientChartStage: { height: 60, width: '100%', alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 2 },
+  nutrientChartTrack: { width: 18, height: '100%', justifyContent: 'flex-end', backgroundColor: '#292A26', borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: '#373832' },
+  nutrientChartFill: { width: '100%', backgroundColor: '#C6B5FF', borderTopLeftRadius: 5, borderTopRightRadius: 5, minHeight: 2 },
+  nutrientChartName: { color: '#DADBD4', fontSize: 7, fontWeight: '700', marginTop: 4 },
+  nutrientChartAmount: { color: '#85877F', fontSize: 6, marginTop: 2, textAlign: 'center' },
+  recommendationCard: { backgroundColor: '#202119', borderWidth: 1, borderColor: '#4C502F', borderRadius: 19, padding: 16, marginBottom: 12 },
+  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 13 },
+  tipNumber: { color: '#E8FF64', fontSize: 9, fontWeight: '900', paddingTop: 2 },
+  tipText: { flex: 1, color: '#D5D6CE', fontSize: 10, lineHeight: 16 },
+  analysisDisclaimer: { color: '#85877F', fontSize: 8, lineHeight: 13, marginTop: 14 },
+  foodSectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  foodCount: { color: '#202119', backgroundColor: '#E8FF64', minWidth: 25, height: 25, textAlign: 'center', textAlignVertical: 'center', borderRadius: 13, overflow: 'hidden', fontSize: 9, fontWeight: '900', paddingTop: 6 },
+  foodRow: { borderTopWidth: 1, borderTopColor: '#30312C', paddingVertical: 12 },
+  foodRowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foodRowCopy: { flex: 1 },
+  foodName: { color: '#F3F4EE', fontSize: 11, fontWeight: '700' },
+  foodMeta: { color: '#92948A', fontSize: 8, marginTop: 3 },
+  foodScore: { backgroundColor: '#292B22', borderRadius: 9, paddingVertical: 5, paddingHorizontal: 7 },
+  foodScoreValue: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
+  foodMacros: { color: '#C6C7C0', fontSize: 8, marginTop: 7 },
+  foodReason: { color: '#92948A', fontSize: 8, lineHeight: 12, marginTop: 4 },
+  emptyNote: { color: '#92948A', fontSize: 10, lineHeight: 15, marginTop: 7 },
+  footnote: { color: '#777970', fontSize: 8, lineHeight: 13, marginHorizontal: 3, marginBottom: 16 },
+});

@@ -1,0 +1,95 @@
+{
+  "expo": {
+    "name": "Nutra",
+    "slug": "Nutra",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/nutra-n-star.png",
+    "scheme": [
+      "nutra",
+      "com.nutrapontealdia.app.7f3c91d2c46a"
+    ],
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/nutra-n-star.png",
+      "bundleIdentifier": "com.nutrapontealdia.app.7f3c91d2c46a",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#10110F",
+        "foregroundImage": "./assets/images/nutra-n-star-foreground.png",
+        "monochromeImage": "./assets/images/nutra-n-star-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/nutra-n-star.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "apiRoutes": false
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nutra necesita acceder a la cámara para escanear códigos y hacer una foto de perfil.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#10110F",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nutra necesita acceso a tus fotos para elegir una imagen de perfil o añadir imágenes a tus recetas.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "baseUrl": "/Nutra",
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "03594524-9b4d-4686-99f2-19addd443b6e"
+      }
+    }
+  }
+}

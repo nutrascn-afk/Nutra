@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="plate">
+      <circle cx="512" cy="512" r="308" fill="white"/>
+      <path d="M512 512 L512 204 M512 512 L778.7 666 M512 512 L245.3 666" fill="none" stroke="black" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="512" cy="512" r="13" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(512 512) scale(.9) translate(-512 -512)">
+    <circle cx="512" cy="512" r="308" fill="white" mask="url(#plate)"/>
+    <circle cx="512" cy="512" r="308" fill="none" stroke="white" stroke-width="18"/>
+  </g>
+</svg>

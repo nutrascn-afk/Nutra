@@ -1,17 +1,30 @@
 # Nutra
 
-Nutra es una aplicación web estática, adaptable a móvil y preparada para GitHub Pages. No requiere Expo ni un servidor de aplicación.
+Aplicación de nutrición personal. El repositorio conserva el código fuente de la app y publica su versión web estática en GitHub Pages.
 
-## Publicación
+## Sitio
 
-El flujo de GitHub Actions en `.github/workflows/pages.yml` publica el contenido de `site/` cada vez que se actualiza `main`. Tras habilitar Pages en el repositorio, la dirección del sitio será `https://nutrascn-afk.github.io/Nutra/`.
+https://nutrascn-afk.github.io/Nutra/
 
-## Añadir a la pantalla de inicio del iPhone
+En iPhone: abre el enlace en Safari, toca **Compartir** y selecciona **Añadir a pantalla de inicio**.
 
-1. Abre el sitio con Safari.
-2. Toca **Compartir**.
-3. Selecciona **Añadir a pantalla de inicio** y confirma.
+## Desarrollo
 
-La aplicación incluye un manifiesto instalable, icono, modo de pantalla completa y caché del shell para abrir la interfaz sin conexión después de la primera visita.
+```bash
+npm ci
+npm run web
+```
 
-> El código Expo original era la plantilla de inicio y no incluía funciones de nutrición. Esta migración mantiene el alcance de esa plantilla y prepara la experiencia web; no implementa registro de alimentos ni almacenamiento de datos personales.
+Para generar la web estática que publica GitHub Pages:
+
+```bash
+npm run build:web
+```
+
+El flujo de GitHub Actions publica automáticamente `dist/` cada vez que se actualiza `main`.
+
+## Configuración de GitHub Actions
+
+En **Settings → Secrets and variables → Actions → Variables**, configura las variables públicas de Supabase y del servidor API que aparecen en `.env.example`. Estas direcciones y la clave publicable se incorporan a la web; nunca subas claves privadas como `GEMINI_API_KEY`, `OPENAI_API_KEY` ni una clave `service_role`.
+
+GitHub Pages solo sirve archivos estáticos. Las llamadas de IA, comunidad y moderación necesitan la API externa indicada por `EXPO_PUBLIC_CONTENT_SAFETY_API_URL`; las rutas de servidor locales de Expo no se ejecutan en Pages.

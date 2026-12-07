@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <text x="70.0" y="897.0" font-family="Inter" font-size="348.0" font-weight="800" fill="#A4A6A0">n</text>
+  <ellipse cx="941" cy="878" rx="50" ry="23" transform="rotate(-32 941 878)" fill="none" stroke="#B7F34A" stroke-width="5" stroke-dasharray="133 36" stroke-linecap="round"/><defs><radialGradient id="orb" cx="35%" cy="28%"><stop offset="0" stop-color="#DFFF88"/><stop offset="0.55" stop-color="#B7F34A"/><stop offset="1" stop-color="#86C92B"/></radialGradient></defs><circle cx="941" cy="878" r="30" fill="url(#orb)"/><ellipse cx="931" cy="855" rx="6.5" ry="2.5" fill="#E7FF9B"/>
+</svg>
