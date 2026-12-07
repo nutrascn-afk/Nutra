@@ -10,12 +10,26 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#10110F" />
+        <meta name="theme-color" content="#0C0D0B" />
+        <meta name="color-scheme" content="dark" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Nutra" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="manifest" href="/Nutra/manifest.webmanifest" />
         <link rel="apple-touch-icon" sizes="180x180" href="/Nutra/icons/apple-touch-icon.png" />
+        <style>{`
+          :root, html, body, #root, #expo-root {
+            width: 100%;
+            min-height: 100%;
+            margin: 0;
+            background: #0C0D0B;
+          }
+          html, body { height: 100%; }
+          body { overflow-x: hidden; }
+          @supports (height: 100dvh) {
+            :root, html, body, #root, #expo-root { min-height: 100dvh; }
+          }
+        `}</style>
         <ScrollViewStyleReset />
         {headNodes}
       </head>
