@@ -101,7 +101,7 @@ async function syncLocalDataToCloud() {
     try {
       const value = JSON.parse(await FileSystem.readAsStringAsync(path)) as unknown;
       if (fileName === 'nutra-profile.json' && value && typeof value === 'object' && !Array.isArray(value)) {
-        const { age: _age, biologicalSex: _biologicalSex, heightCm: _heightCm, weightKg: _weightKg, insulinRatios: _insulinRatios, insulinSensitivity: _insulinSensitivity, insulinTarget: _insulinTarget, insulinCurrent: _insulinCurrent, insulinActive: _insulinActive, avatarUri: _avatarUri, ...shareableProfile } = value as Record<string, unknown>;
+        const { age: _age, biologicalSex: _biologicalSex, heightCm: _heightCm, weightKg: _weightKg, weightHistory: _weightHistory, insulinRatios: _insulinRatios, insulinSensitivity: _insulinSensitivity, insulinTarget: _insulinTarget, insulinCurrent: _insulinCurrent, insulinActive: _insulinActive, avatarUri: _avatarUri, ...shareableProfile } = value as Record<string, unknown>;
         payload[fileName] = shareableProfile;
       } else if (fileName === 'nutra-recipes.json' && Array.isArray(value)) {
         payload[fileName] = value.map((recipe) => recipe && typeof recipe === 'object' ? { ...(recipe as Record<string, unknown>), image: undefined } : recipe);
