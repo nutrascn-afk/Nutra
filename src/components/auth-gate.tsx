@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   topBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#161713', borderWidth: 1, borderColor: colors.border },
   wordmark: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -1.1 },
   wordmarkDot: { color: colors.green },
-  welcomeWordmark: { transform: [{ translateY: 48 }] },
+  welcomeWordmark: { transform: [{ translateY: -72 }] },
   signupWordmark: { transform: [{ translateY: -40 }] },
   welcomeContainer: { paddingTop: 68 },
   welcomeContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 48, paddingBottom: 16 },
