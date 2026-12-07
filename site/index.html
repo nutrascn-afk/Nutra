@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="description" content="Nutra, tu espacio personal de bienestar." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nutra" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/nutra.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Nutra · Bienestar a tu ritmo</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#inicio" aria-label="Nutra, inicio">
+          <span class="brand-mark" aria-hidden="true">n</span>
+          <span>nutra</span>
+        </a>
+        <button class="icon-button" id="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.3 8.3 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z"/></svg>
+        </button>
+      </header>
+
+      <main>
+        <section class="screen active" id="home-screen" aria-labelledby="home-title">
+          <div class="eyebrow"><span class="status-dot"></span> TU ESPACIO PERSONAL</div>
+          <h1 id="home-title">Hola, bienvenido<br />a <span>Nutra.</span></h1>
+          <p class="lead">Un lugar para acompañar tus hábitos de bienestar, a tu propio ritmo.</p>
+
+          <article class="welcome-card">
+            <div class="card-orb" aria-hidden="true"><span>n</span></div>
+            <div class="card-copy">
+              <span class="card-label">EMPIEZA AQUÍ</span>
+              <h2>Pequeños pasos,<br />a tu manera.</h2>
+              <p>Tu espacio está listo para crecer contigo.</p>
+            </div>
+            <div class="card-decoration decoration-one"></div>
+            <div class="card-decoration decoration-two"></div>
+          </article>
+
+          <div class="section-heading">
+            <div><span class="eyebrow muted">TU EXPERIENCIA</span><h2>Hecha para ti</h2></div>
+            <span class="soft-pill">Nutra</span>
+          </div>
+          <div class="feature-list">
+            <article class="feature-row">
+              <span class="feature-icon mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-6 8-16ZM5 20c2-5 5-8 10-11"/></svg></span>
+              <span><strong>A tu propio ritmo</strong><small>Un espacio sencillo para tu día a día</small></span>
+              <span class="feature-arrow" aria-hidden="true">↗</span>
+            </article>
+            <article class="feature-row">
+              <span class="feature-icon peach" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.4-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.6-8 11-8 11Z"/></svg></span>
+              <span><strong>Un paso a la vez</strong><small>Tu bienestar, sin prisa y sin presión</small></span>
+              <span class="feature-arrow" aria-hidden="true">↗</span>
+            </article>
+          </div>
+          <p class="fine-print">Nutra es un proyecto en desarrollo.</p>
+        </section>
+
+        <section class="screen" id="explore-screen" aria-labelledby="explore-title" hidden>
+          <div class="eyebrow"><span class="status-dot"></span> SIEMPRE A MANO</div>
+          <h1 id="explore-title">Lleva Nutra<br /><span>contigo.</span></h1>
+          <p class="lead">Añádela a la pantalla de inicio de tu iPhone para abrirla como una app.</p>
+          <article class="install-card">
+            <div class="safari-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="m30 17-5 11-8 4 5-11 8-4Z"/><circle cx="24" cy="24" r="1"/></svg></div>
+            <div><span class="card-label">EN IPHONE</span><h2>Guardar en inicio</h2></div>
+            <ol class="steps">
+              <li><span>1</span><p>Abre esta página en <strong>Safari</strong>.</p></li>
+              <li><span>2</span><p>Toca el botón <strong>Compartir</strong> <span class="share-glyph">↑</span> en la barra inferior.</p></li>
+              <li><span>3</span><p>Elige <strong>Añadir a pantalla de inicio</strong>.</p></li>
+              <li><span>4</span><p>Confirma con <strong>Añadir</strong>.</p></li>
+            </ol>
+            <p class="install-note">Si no aparece la opción, desplázate hacia abajo en el menú de compartir.</p>
+          </article>
+          <article class="info-card">
+            <span class="feature-icon mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span><strong>Privada en tu iPhone</strong><small>El acceso directo se guarda en tu pantalla de inicio.</small></span>
+          </article>
+          <p class="fine-print">Nutra · Versión web</p>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="Navegación principal">
+        <button class="nav-item selected" data-screen="home-screen" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg><span>Inicio</span>
+        </button>
+        <button class="nav-item" data-screen="explore-screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z"/></svg><span>Explorar</span>
+        </button>
+      </nav>
+    </div>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
