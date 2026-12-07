@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
 import * as Linking from 'expo-linking';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
@@ -42,10 +42,12 @@ export default function TabLayout() {
   }, []);
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <AnimatedSplashOverlay />
-        {authenticated ? <AuthSessionContext.Provider value={{ signOut: handleSignOut, deleteAccount: handleDeleteAccount, exportData: handleExportData }}><DailyAds /><AppTabs /></AuthSessionContext.Provider> : <AuthGate key={passwordRecoveryEmail ? `recovery:${passwordRecoveryEmail}` : 'auth'} onAuthenticated={handleAuthenticated} passwordRecoveryEmail={passwordRecoveryEmail} />}
-      </ThemeProvider>
+      <View style={{ flex: 1, paddingTop: Platform.OS === 'web' ? 28 : 0 }}>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <AnimatedSplashOverlay />
+          {authenticated ? <AuthSessionContext.Provider value={{ signOut: handleSignOut, deleteAccount: handleDeleteAccount, exportData: handleExportData }}><DailyAds /><AppTabs /></AuthSessionContext.Provider> : <AuthGate key={passwordRecoveryEmail ? 'recovery:' + passwordRecoveryEmail : 'auth'} onAuthenticated={handleAuthenticated} passwordRecoveryEmail={passwordRecoveryEmail} />}
+        </ThemeProvider>
+      </View>
     </SafeAreaProvider>
   );
 }
