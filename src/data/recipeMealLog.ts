@@ -11,15 +11,16 @@ export type RecipeMealLogInput = {
   carbs: number;
   fat: number;
   micronutrients?: Record<string, number | null | undefined>;
+  dayKey?: string;
 };
 
-export async function addRecipeMealToToday(recipe: RecipeMealLogInput) {
+export async function addRecipeMealToToday(recipe: RecipeMealLogInput): Promise<{ meal: Record<string, any>; meals: Record<string, any>[]; day: string }> {
   const path = getNutraFilePath('nutra-data.json');
   if (!path) throw new Error('No se pudo acceder al registro de Hoy.');
   const exists = await FileSystem.getInfoAsync(path);
   const saved = exists.exists ? JSON.parse(await FileSystem.readAsStringAsync(path)) as Record<string, any> : {};
   const date = new Date();
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const day = recipe.dayKey || `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const factor = recipe.grams / Math.max(1, recipe.servingGrams);
   const meal = {
     id: `${Date.now()}-${Math.random()}`,
@@ -47,4 +48,5 @@ export async function addRecipeMealToToday(recipe: RecipeMealLogInput) {
     waterHistory: saved.waterHistory || {},
     water: Number(saved.waterHistory?.[day] ?? saved.water) || 0,
   }));
+  return { meal, meals, day };
 }
