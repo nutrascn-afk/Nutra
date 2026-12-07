@@ -14,7 +14,7 @@ function TabGlyph({ glyph, focused }: { glyph: string; focused: boolean }) {
 }
 
 function GlassBackground() {
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]}><View style={styles.glassHighlight} /></View>;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]}><View style={styles.glassHighlight} /><View style={styles.glassLowerSheen} /><View style={styles.glassEdge} /></View>;
 }
 
 export default function AppTabsWeb() {
@@ -64,13 +64,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 7 },
   },
   glassBackground: {
-    backgroundColor: 'rgba(28, 30, 27, 0.54)',
-    backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.045) 40%, rgba(12,13,12,0.18) 100%)',
+    backgroundColor: 'rgba(45, 47, 43, 0.46)',
+    backgroundImage: 'radial-gradient(ellipse at 50% -18%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 58%), linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.035) 44%, rgba(12,13,12,0.21) 100%)',
     borderRadius: 28,
-    backdropFilter: 'blur(32px) saturate(200%)',
-    WebkitBackdropFilter: 'blur(32px) saturate(200%)',
+    backdropFilter: 'blur(38px) saturate(210%)',
+    WebkitBackdropFilter: 'blur(38px) saturate(210%)',
   } as any,
-  glassHighlight: { position: 'absolute', top: 0, left: 22, right: 22, height: 1, backgroundColor: 'rgba(255,255,255,0.38)' },
+  glassHighlight: { position: 'absolute', top: 1, left: 24, right: 24, height: 1, backgroundColor: 'rgba(255,255,255,0.48)' },
+  glassLowerSheen: { position: 'absolute', left: 28, right: 28, bottom: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.09)' },
+  glassEdge: { position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderRadius: 27, borderWidth: 1, borderColor: 'rgba(255,255,255,0.055)' },
   item: { paddingTop: 2 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
