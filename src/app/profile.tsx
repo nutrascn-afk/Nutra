@@ -3,7 +3,7 @@ import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInp
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from '../components/nutra-secure-store';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { useFocusEffect, useRouter } from 'expo-router';

@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { SymbolView } from 'expo-symbols';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './nutra-secure-store';
 import { NutraText as Text, useNutraFonts } from './NutraText';
 import {
   AUTH_SESSION_KEY,
