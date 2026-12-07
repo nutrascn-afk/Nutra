@@ -2700,7 +2700,7 @@ const styles = StyleSheet.create({
   mealTabs: { flexDirection: 'row', gap: 5, paddingHorizontal: 0, paddingBottom: 4, paddingTop: 7 },
   mealTabSlot: { flex: 1, minWidth: 0, height: 60, alignItems: 'center', position: 'relative' },
   mealTab: { flex: 1, width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 20, backgroundColor: '#1C1D19', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 2 },
-  webInput: { fontSize: 16 }
+  webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
   mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500' },
   mealTabTextActive: { color: '#F3F4EE' },
