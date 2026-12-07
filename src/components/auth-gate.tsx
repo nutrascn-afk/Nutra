@@ -762,7 +762,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Animated.View {...journeyPanResponder.panHandlers} style={[styles.flex, { opacity: sceneMotion.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }), transform: [{ translateY: sceneMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.container, screen === 'welcome' && styles.welcomeContainer]} keyboardShouldPersistTaps="handled">
           <View style={styles.brandHeader}>
             {screen === 'intro' || screen === 'onboarding' || screen === 'preferences' ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => screen === 'onboarding' ? goBackOnboarding() : goBackJourney()} style={styles.topBackButton}><Text style={styles.onboardingBackText}>‹</Text></Pressable>
@@ -956,7 +956,8 @@ const styles = StyleSheet.create({
   topBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#161713', borderWidth: 1, borderColor: colors.border },
   wordmark: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -1.1 },
   wordmarkDot: { color: colors.green },
-  welcomeWordmark: { transform: [{ translateY: 12 }] },
+  welcomeWordmark: { transform: [{ translateY: 24 }] },
+  welcomeContainer: { paddingTop: 28 },
   welcomeContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 48, paddingBottom: 16 },
   welcomeOverline: { color: colors.green, fontSize: 10, fontWeight: '700', letterSpacing: 2.2, marginBottom: 22 },
   title: { color: colors.text, fontSize: 48, lineHeight: 52, fontWeight: '700', letterSpacing: -2.5, textAlign: 'left', marginBottom: 16 },
