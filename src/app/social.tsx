@@ -22,6 +22,24 @@ const reportsFile = () => getNutraFilePath('nutra-community-reports.json');
 const likedRecipesFile = () => getNutraFilePath('nutra-liked-recipes.json');
 const imageDirectory = () => getNutraDirectoryPath('recipe-images/');
 const blankRecipe = (): DraftRecipe => ({ name: '', ingredients: '', instructions: '', private: false, commentsEnabled: true, mealSlot: 'Comida' });
+type NutraAlertButton = { text: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: () => void };
+function showSocialAlert(title: string, message: string, buttons?: NutraAlertButton[]) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    if (!buttons?.length) { window.alert(`${title}\n\n${message}`); return; }
+    const actions = buttons.filter((button) => button.style !== 'cancel');
+    if (actions.length === 1 && buttons.length === 2) {
+      if (window.confirm(`${title}\n\n${message}`)) actions[0].onPress?.();
+      return;
+    }
+    if (actions.length === 1) { window.alert(`${title}\n\n${message}`); actions[0].onPress?.(); return; }
+    const choices = actions.map((button, index) => `${index + 1}. ${button.text}`).join('\n');
+    const selected = window.prompt(`${title}\n${message}\n\n${choices}\n\nEscribe el número de la opción o cancela.`);
+    const index = Number(selected) - 1;
+    if (selected !== null && Number.isInteger(index) && index >= 0 && index < actions.length) actions[index].onPress?.();
+    return;
+  }
+  Alert['alert'](title, message, buttons);
+}
 const microFields: { key: MicroKey; label: string; unit: string }[] = [
   { key: 'vitaminA', label: 'Vitamina A', unit: 'µg' }, { key: 'vitaminC', label: 'Vitamina C', unit: 'mg' },
   { key: 'vitaminD', label: 'Vitamina D', unit: 'µg' }, { key: 'vitaminE', label: 'Vitamina E', unit: 'mg' },
@@ -375,7 +393,7 @@ export default function SocialScreen() {
 
   function deleteOwnRecipe(recipe: Recipe) {
     if (!recipe.mine) return;
-    Alert.alert('Eliminar receta', `¿Quieres eliminar «${recipe.name}»? Esta acción no se puede deshacer.`, [
+    showSocialAlert('Eliminar receta', `¿Quieres eliminar «${recipe.name}»? Esta acción no se puede deshacer.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar', style: 'destructive', onPress: () => { void (async () => {
         const updated = recipes.filter((item) => item.id !== recipe.id);
@@ -516,7 +534,7 @@ export default function SocialScreen() {
 
   function showRecipeSafetyOptions(recipe: Recipe) {
     if (recipe.mine) return;
-    Alert.alert('Cuidar la comunidad', recipe.author, [
+    showSocialAlert('Cuidar la comunidad', recipe.author, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Ocultar autor en este teléfono', onPress: () => void hideRecipeAuthor(recipe.author) },
       { text: 'Reportar receta', style: 'destructive', onPress: () => void saveRecipeReport(recipe) },
@@ -755,7 +773,6 @@ const safetyStyles = StyleSheet.create({
   commentReportText: { color: '#85877F', fontSize: 11 },
   draftAllergenNote: { color: '#FFD29D', fontSize: 8, lineHeight: 12, marginTop: 7 },
 });
-
 
 
 
