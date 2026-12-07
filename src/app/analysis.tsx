@@ -66,8 +66,8 @@ function rateFood(name: string) {
 }
 
 type TrendDay = { key: string; date: Date; meals: AnalyzedMeal[]; calories: number; protein: number; carbs: number; fat: number; rating: number };
-type Period = 'week' | 'month' | 'quarter' | 'year';
-const periodDays: Record<Period, number> = { week: 7, month: 30, quarter: 90, year: 365 };
+type Period = 'day' | 'week' | 'month' | 'year' | 'always';
+const periodDays: Partial<Record<Period, number>> = { day: 1, week: 7, month: 30, year: 365 };
 function trendDayKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 
 function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxValue, period, axisUnit }: {
@@ -75,13 +75,14 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
   series: { key: keyof TrendDay; label: string; color: string }[]; maxValue: number; period: Period; axisUnit: string;
 }) {
   const axisWidth = 48;
-  const pointGap = period === 'week' ? 36 : period === 'month' ? 18 : period === 'quarter' ? 12 : 7;
+  const pointGap = period === 'day' ? 280 : period === 'week' ? 36 : period === 'month' ? 13 : period === 'year' ? 7 : 5;
   const graphHeight = 112;
   const graphWidth = axisWidth + Math.max(280 - axisWidth, days.length * pointGap);
   const tickLabel = (day: TrendDay) => {
+    if (period === 'day') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
     if (period === 'week') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
-    if (period === 'year') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short' }) : '';
-    return day.date.getDate() % (period === 'month' ? 5 : 15) === 0 || day.key === selectedKey ? String(day.date.getDate()) : '';
+    if (period === 'year' || period === 'always') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short', ...(period === 'always' ? { year: '2-digit' } : {}) }).replace('.', '') : '';
+    return day.date.getDate() % 5 === 0 || day.key === selectedKey ? String(day.date.getDate()) : '';
   };
   return <View style={styles.sectionCard}>
     <Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{caption}</Text>
@@ -185,12 +186,21 @@ export default function AnalysisScreen() {
   }, [hasProduceOrLegumes, meals.length, nutrientTotals, totals.calories, totals.carbs, totals.fat, totals.protein]);
 
   const dateLabel = new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const chartDays = useMemo(() => Array.from({ length: periodDays[period] }, (_, index) => {
-    const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() - (periodDays[period] - 1 - index));
-    const key = trendDayKey(date); const dayMeals = mealHistory[key] || [];
-    const totals = dayMeals.reduce((sum, meal) => ({ calories: sum.calories + (Number(meal.calories) || 0), protein: sum.protein + (Number(meal.protein) || 0), carbs: sum.carbs + (Number(meal.carbs) || 0), fat: sum.fat + (Number(meal.fat) || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-    return { key, date, meals: dayMeals, ...totals, rating: dayMeals.length ? dayMeals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / dayMeals.length : 0 };
-  }), [mealHistory, period, selectedDay]);
+  const chartDays = useMemo(() => {
+    const end = period === 'always' ? new Date(`${dayKey()}T12:00:00`) : new Date(`${selectedDay}T12:00:00`);
+    const savedDays = Object.keys(mealHistory).filter((key) => key <= trendDayKey(end)).sort();
+    const start = period === 'always' && savedDays.length ? new Date(`${savedDays[0]}T12:00:00`) : new Date(end);
+    const count = period === 'always'
+      ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1)
+      : (periodDays[period] || 1);
+    if (period !== 'always') start.setDate(start.getDate() - count + 1);
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(start); date.setDate(start.getDate() + index);
+      const key = trendDayKey(date); const dayMeals = mealHistory[key] || [];
+      const totals = dayMeals.reduce((sum, meal) => ({ calories: sum.calories + (Number(meal.calories) || 0), protein: sum.protein + (Number(meal.protein) || 0), carbs: sum.carbs + (Number(meal.carbs) || 0), fat: sum.fat + (Number(meal.fat) || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      return { key, date, meals: dayMeals, ...totals, rating: dayMeals.length ? dayMeals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / dayMeals.length : 0 };
+    });
+  }, [mealHistory, period, selectedDay]);
   const selectChartDay = (key: string) => {
     setSelectedDay(key);
     setMeals(mealHistory[key] || []);
@@ -203,16 +213,17 @@ export default function AnalysisScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>NUTRA  /  ANÁLISIS DEL DÍA</Text>
-        <Text style={styles.title}>Tu análisis</Text>
-        <Text style={styles.subtitle}>{dateLabel}</Text>
+        <Text style={styles.eyebrow}>NUTRA  /  TUS TENDENCIAS</Text>
+        <Text style={styles.title}>Tu progreso</Text>
+        <Text style={styles.subtitle}>{period === 'always' ? 'Desde tu primer registro' : dateLabel}</Text>
 
         <View style={styles.scoreCard}>
           <View style={styles.scoreBubble}><Text style={styles.scoreNumber}>{meals.length ? format(averageScore) : '—'}</Text><Text style={styles.scoreOutOf}>/ 10</Text></View>
           <View style={styles.scoreCopy}><Text style={styles.sectionKicker}>VALORACIÓN ORIENTATIVA</Text><Text style={styles.scoreTitle}>{meals.length ? qualityLabel : 'Aún no hay alimentos'}</Text><Text style={styles.scoreCaption}>{meals.length} alimentos · {format(totals.calories)} kcal registradas</Text></View>
         </View>
 
-        <View style={styles.periodPicker}>{(['week', 'month', 'quarter', 'year'] as Period[]).map((value) => <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodButtonActive]}><Text style={[styles.periodText, period === value && styles.periodTextActive]}>{({ week: 'Semana', month: 'Mes', quarter: 'Trimestre', year: 'Año' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
+        <View style={styles.periodPicker}>{(['day', 'week', 'month', 'year', 'always'] as Period[]).map((value) => <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodButtonActive]}><Text style={[styles.periodText, period === value && styles.periodTextActive]}>{({ day: 'Día', week: 'Semana', month: 'Mes', year: 'Año', always: 'Siempre' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
+        {period === 'day' && <View style={styles.dayPicker}><Pressable accessibilityLabel="Día anterior" onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() - 1); setSelectedDay(trendDayKey(date)); }} style={styles.dayArrow}><Text style={styles.dayArrowText}>‹</Text></Pressable><Text style={styles.dayPickerLabel}>{dateLabel}</Text><Pressable accessibilityLabel="Día siguiente" disabled={selectedDay >= dayKey()} onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() + 1); setSelectedDay(trendDayKey(date)); }} style={[styles.dayArrow, selectedDay >= dayKey() && styles.dayArrowDisabled]}><Text style={styles.dayArrowText}>›</Text></Pressable></View>}
         <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(targets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
         <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(targets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
         <TrendChart title="Valoración de la comida" caption="Promedio diario de valoración orientativa de los alimentos, sobre 10" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'rating', label: 'Valoración /10', color: '#E8FF64' }]} maxValue={10} period={period} axisUnit="/10" />
@@ -257,11 +268,16 @@ const styles = StyleSheet.create({
   sectionKicker: { color: '#E8FF64', fontSize: 8, letterSpacing: 1.3, fontWeight: '800' },
   scoreTitle: { color: '#F3F4EE', fontSize: 13, fontWeight: '700', marginTop: 5 },
   scoreCaption: { color: '#92948A', fontSize: 9, marginTop: 4 },
-  periodPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 11 },
-  periodButton: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#1A1B19' },
+  periodPicker: { flexDirection: 'row', gap: 4, marginBottom: 11 },
+  periodButton: { flex: 1, alignItems: 'center', paddingHorizontal: 3, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#1A1B19' },
   periodButtonActive: { borderColor: '#E8FF64', backgroundColor: '#292B22' },
-  periodText: { color: '#92948A', fontSize: 9, fontWeight: '700' },
+  periodText: { color: '#92948A', fontSize: 8, fontWeight: '700' },
   periodTextActive: { color: '#E8FF64' },
+  dayPicker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11, paddingHorizontal: 4 },
+  dayArrow: { width: 34, height: 34, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#1A1B19', alignItems: 'center', justifyContent: 'center' },
+  dayArrowDisabled: { opacity: 0.35 },
+  dayArrowText: { color: '#E8FF64', fontSize: 20, lineHeight: 24 },
+  dayPickerLabel: { color: '#DADBD4', fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
