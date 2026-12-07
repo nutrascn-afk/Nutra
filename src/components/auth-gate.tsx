@@ -763,6 +763,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Animated.View {...journeyPanResponder.panHandlers} style={[styles.flex, { opacity: sceneMotion.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }), transform: [{ translateY: sceneMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
         <ScrollView contentContainerStyle={[styles.container, screen === 'welcome' && styles.welcomeContainer]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                    {Platform.OS === 'web' && <View style={styles.webTopSpacer} />}
           <View style={styles.brandHeader}>
             {screen === 'intro' || screen === 'onboarding' || screen === 'preferences' ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => screen === 'onboarding' ? goBackOnboarding() : goBackJourney()} style={styles.topBackButton}><Text style={styles.onboardingBackText}>‹</Text></Pressable>
@@ -771,7 +772,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
           </View>
 
           {screen === 'welcome' && (
-            <View style={[styles.welcomeContent, styles.welcomeContentCompact]}>
+            <View style={styles.welcomeContent}>
               <Text style={styles.welcomeOverline}>ALIMENTACIÓN, SIN RUIDO</Text>
               <Text style={styles.title}>Tu día,{'\n'}más claro.</Text>
               <Text style={styles.description}>Un espacio sencillo para conocer tus comidas, tus hábitos y tu propio ritmo.</Text>
@@ -853,14 +854,14 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
           </View>}
 
           {screen === 'intro' && (
-            <View style={[styles.introContent, styles.introContentCompact]}>
+            <View style={styles.introContent}>
               <JourneyProgress step={slide} />
               <FeatureArtwork slide={slide} motion={artworkMotion} />
               <Text style={styles.eyebrow}>{introduction[slide].kicker}</Text>
               {slide === 3
                 ? <Text style={styles.introTitle}>Carbohidratos y pauta de <Text style={styles.insulinTitleAccent}>INSULINA</Text>.</Text>
                 : <Text style={styles.introTitle}>{introduction[slide].title}</Text>}
-              <Text style={[styles.description, styles.introDescription]}>{introduction[slide].body}</Text>
+              <Text style={styles.description}>{introduction[slide].body}</Text>
               <Button
                 title={slide === introduction.length - 1 ? 'Personalizar mi plan' : 'Continuar'}
                 onPress={() => slide === introduction.length - 1 ? (setOnboardingStep(0), setScreen('onboarding')) : setSlide(slide + 1)}
@@ -870,7 +871,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
           )}
 
           {screen === 'onboarding' && (
-            <View style={[styles.onboardingContent, styles.onboardingContentCompact]}>
+            <View style={styles.onboardingContent}>
               <JourneyProgress step={introduction.length + onboardingStep} />
 
               {onboardingStep === 0 && <>
@@ -952,6 +953,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   container: { flexGrow: 1, paddingHorizontal: 28, paddingTop: 8, paddingBottom: 28 },
+  webTopSpacer: { height: 48, backgroundColor: colors.background },
   brandHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   topBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#161713', borderWidth: 1, borderColor: colors.border },
   wordmark: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -1.1 },
@@ -959,43 +961,43 @@ const styles = StyleSheet.create({
   welcomeWordmark: { transform: [{ translateY: 48 }] },
   welcomeContainer: { paddingTop: 68 },
   welcomeContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 48, paddingBottom: 16 },
-  welcomeContentCompact: { paddingTop: 16, paddingBottom: 8 },
-  welcomeOverline: { color: colors.green, fontSize: 10, fontWeight: '700', letterSpacing: 2.2, marginBottom: 14 },
-  title: { color: colors.text, fontSize: 42, lineHeight: 46, fontWeight: '700', letterSpacing: -2.2, textAlign: 'left', marginBottom: 10 },
+
+  welcomeOverline: { color: colors.green, fontSize: 10, fontWeight: '700', letterSpacing: 2.2, marginBottom: 22 },
+  title: { color: colors.text, fontSize: 48, lineHeight: 52, fontWeight: '700', letterSpacing: -2.5, textAlign: 'left', marginBottom: 16 },
   description: { color: colors.muted, fontSize: 15, lineHeight: 23, textAlign: 'left', marginBottom: 28, paddingHorizontal: 0 },
-  actions: { width: '100%', marginTop: 10 },
-  button: { minHeight: 56, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginBottom: 8 },
+  actions: { width: '100%', marginTop: 20 },
+  button: { minHeight: 56, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginBottom: 12 },
   buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
   buttonText: { color: '#171813', fontSize: 15, fontWeight: '700' },
   buttonSecondaryText: { color: colors.text },
   pressed: { opacity: 0.7 },
-  loginLink: { color: colors.text, fontSize: 14, textAlign: 'center', paddingVertical: 8 },
+  loginLink: { color: colors.text, fontSize: 14, textAlign: 'center', paddingVertical: 12 },
   separator: { color: '#696C62', fontSize: 11, textAlign: 'center', marginTop: 12, marginBottom: 12 },
   providerButton: { minHeight: 54, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, marginBottom: 9, paddingHorizontal: 14 },
   appleMark: { color: colors.text, fontSize: 19, lineHeight: 23, fontWeight: '600' },
   providerText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  footnote: { color: '#696C62', fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
-  formContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 20 },
-  formTitle: { color: colors.text, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -1.3, textAlign: 'left', marginBottom: 8 },
-  field: { marginBottom: 12 },
-  fieldLabel: { color: '#A9ACA1', fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 6 },
-  input: { backgroundColor: '#151612', color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 15, paddingVertical: 12, fontSize: 15 },
-  switchText: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12 },
+  footnote: { color: '#696C62', fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 16 },
+  formContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 42 },
+  formTitle: { color: colors.text, fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -1.5, textAlign: 'left', marginBottom: 10 },
+  field: { marginBottom: 18 },
+  fieldLabel: { color: '#A9ACA1', fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 8 },
+  input: { backgroundColor: '#151612', color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 15, paddingVertical: 16, fontSize: 15 },
+  switchText: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 18 },
   link: { color: colors.green, fontWeight: '700' },
-  back: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12 },
+  back: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 20 },
   authNotice: { color: '#DFFF70', fontSize: 11, lineHeight: 17, marginVertical: 10 },
   spamHint: { color: '#92958A', fontSize: 12, lineHeight: 18, marginTop: -6, marginBottom: 18 },
   prototypeNote: { color: '#696C62', fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 18 },
   introContent: { flexGrow: 1, alignItems: 'stretch', paddingTop: 35, paddingBottom: 8 },
-  introContentCompact: { paddingTop: 10, paddingBottom: 4 },
+  
   introCounter: { color: '#888B80', fontSize: 10, letterSpacing: 1.2, fontWeight: '700' },
-  journeyProgress: { width: '100%', marginBottom: 14 },
-  journeyProgressLabels: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  journeyProgress: { width: '100%', marginBottom: 30 },
+  journeyProgressLabels: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   journeyTrack: { width: '100%', height: 2, borderRadius: 2, backgroundColor: '#292B25', overflow: 'hidden' },
   journeySegmentFill: { height: 2, borderRadius: 2, backgroundColor: colors.green },
   progressDot: { color: colors.green },
-  artStage: { width: '100%', height: 190, alignItems: 'stretch', justifyContent: 'center', marginBottom: 16 },
-  artMainCard: { width: '100%', minHeight: 176, justifyContent: 'center', borderRadius: 24, backgroundColor: '#141510', borderWidth: 1, borderColor: '#25271F', paddingHorizontal: 20, paddingVertical: 18 },
+  artStage: { width: '100%', height: 270, alignItems: 'stretch', justifyContent: 'center', marginBottom: 34 },
+  artMainCard: { width: '100%', minHeight: 224, justifyContent: 'center', borderRadius: 24, backgroundColor: '#141510', borderWidth: 1, borderColor: '#25271F', paddingHorizontal: 24, paddingVertical: 25 },
   insulinArtworkHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 }, insulinArtworkMark: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22251A', borderWidth: 1, borderColor: '#424832' }, insulinArtworkMarkText: { color: colors.green, fontSize: 25, lineHeight: 28, fontWeight: '500' }, insulinArtworkHeading: { flex: 1 }, insulinArtworkEyebrow: { color: '#85887D', fontSize: 8, fontWeight: '700', letterSpacing: 1 }, insulinArtworkTitle: { color: colors.green, fontSize: 16, fontWeight: '800', letterSpacing: 1.5, marginTop: 3 }, insulinOptionalBadge: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, backgroundColor: '#20221B', borderWidth: 1, borderColor: '#3B3E31' }, insulinOptionalText: { color: '#B8BAAF', fontSize: 7, fontWeight: '800', letterSpacing: 0.6 }, insulinArtworkDivider: { height: 1, backgroundColor: '#30322A', marginVertical: 16 }, insulinArtworkContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, insulinCarbPanel: { flex: 1 }, insulinCarbLabel: { color: '#92958A', fontSize: 8, fontWeight: '700', letterSpacing: 1 }, insulinCarbValue: { color: colors.text, fontSize: 45, lineHeight: 52, fontWeight: '600', letterSpacing: -2, marginTop: 4 }, insulinCarbUnit: { color: colors.green, fontSize: 18, letterSpacing: 0 }, insulinCarbMeal: { color: '#85887D', fontSize: 10, marginTop: 3 }, insulinPenStage: { width: 90, height: 96, alignItems: 'center', justifyContent: 'center' }, insulinPen: { width: 22, height: 75, alignItems: 'center', transform: [{ rotate: '34deg' }] }, insulinPenButton: { width: 10, height: 9, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: '#B8BAAF' }, insulinPenBody: { width: 18, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DFFF70', borderRadius: 6, borderWidth: 1, borderColor: '#EFFFAE' }, insulinPenWindow: { width: 8, height: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: '#303326', borderRadius: 3 }, insulinPenDoseMark: { width: 2, height: 15, backgroundColor: '#92958A' }, insulinPenGrip: { width: 18, height: 12, backgroundColor: '#62655B', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }, insulinPenNeedle: { width: 2, height: 10, backgroundColor: '#B8BAAF' }, insulinPlanBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, marginTop: 13, backgroundColor: '#20221B' }, insulinPlanBadgeText: { color: '#C7D49A', fontSize: 7, fontWeight: '700', letterSpacing: 0.7 }, insulinTitleAccent: { color: colors.green, fontWeight: '800' },
   artTinyLabel: { color: '#92958A', fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
   artFoodHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -1064,19 +1066,18 @@ const styles = StyleSheet.create({
   dayPlanName: { color: colors.text, fontSize: 11, fontWeight: '600' },
   dayPlanHint: { color: '#85887D', fontSize: 8, marginTop: 3 },
   planFootnote: { color: '#777A70', fontSize: 9, marginTop: 12 },
-  introTitle: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -1.2, textAlign: 'left', marginBottom: 8, paddingHorizontal: 0 },
-  introDescription: { fontSize: 13, lineHeight: 18, marginBottom: 14 },
+  introTitle: { color: colors.text, fontSize: 35, lineHeight: 40, fontWeight: '600', letterSpacing: -1.4, textAlign: 'left', marginBottom: 12, paddingHorizontal: 0 },
   eyebrow: { color: colors.green, fontSize: 10, fontWeight: '700', letterSpacing: 1.7, textAlign: 'left', marginBottom: 13 },
   onboardingContent: { flexGrow: 1, paddingTop: 0, paddingBottom: 20 },
-  onboardingContentCompact: { paddingBottom: 8 },
+  
   onboardingBackText: { color: colors.text, fontSize: 25, lineHeight: 28, marginTop: -3 },
-  onboardingTitle: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -1.2, marginBottom: 8 },
-  onboardingDescription: { color: colors.muted, fontSize: 13, lineHeight: 18, marginBottom: 14 },
-  choiceCard: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, backgroundColor: '#12130F', borderWidth: 1, borderColor: '#272922', borderRadius: 16, marginBottom: 7 },
+  onboardingTitle: { color: colors.text, fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -1.4, marginBottom: 10 },
+  onboardingDescription: { color: colors.muted, fontSize: 14, lineHeight: 21, marginBottom: 24 },
+  choiceCard: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 14, backgroundColor: '#12130F', borderWidth: 1, borderColor: '#272922', borderRadius: 16, marginBottom: 10 },
   choiceCardSelected: { backgroundColor: '#191C12', borderColor: '#656D43' },
   choiceIconText: { color: '#777A70', width: 27, fontSize: 17, fontWeight: '500', textAlign: 'center' },
   choiceIconSelected: { color: colors.green },
-  choiceCopy: { flex: 1, paddingVertical: 8 },
+  choiceCopy: { flex: 1, paddingVertical: 12 },
   choiceTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
   choiceDetail: { color: '#898C81', fontSize: 11, lineHeight: 16, marginTop: 4 },
   choiceRadio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#51544A', alignItems: 'center', justifyContent: 'center', marginHorizontal: 8 },
@@ -1088,7 +1089,7 @@ const styles = StyleSheet.create({
   measurePreview: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15, borderRadius: 14, backgroundColor: '#141510', borderWidth: 1, borderColor: '#25271F', marginTop: 7 },
   measurePreviewMark: { color: colors.green, fontSize: 17 },
   measurePreviewText: { flex: 1, color: colors.muted, fontSize: 11, lineHeight: 17 },
-  onboardingFooter: { marginTop: 14 },
+  onboardingFooter: { marginTop: 28 },
   goalHero: { alignItems: 'flex-start', paddingVertical: 24, paddingHorizontal: 22, borderRadius: 18, backgroundColor: '#151710', borderWidth: 1, borderColor: '#34382A', marginTop: 10 },
   goalHeroLabel: { color: '#A8AC96', fontSize: 9, letterSpacing: 1.4, fontWeight: '700' },
   goalCalories: { color: colors.green, fontSize: 50, lineHeight: 59, fontWeight: '600', letterSpacing: -2, marginTop: 10 },
