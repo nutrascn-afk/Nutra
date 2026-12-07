@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   container: { flexGrow: 1, paddingHorizontal: 28, paddingTop: 8, paddingBottom: 28 },
-  webTopSpacer: { height: 48, backgroundColor: colors.background },
+  webTopSpacer: { height: 72, backgroundColor: colors.background },
   brandHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   topBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#161713', borderWidth: 1, borderColor: colors.border },
   wordmark: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -1.1 },
