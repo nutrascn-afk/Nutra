@@ -2365,7 +2365,7 @@ export default function HomeScreen() {
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '70%' }]} contentContainerStyle={styles.detailModalCard}>
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '60%', transform: [{ translateY: 80 }] }]} contentContainerStyle={styles.detailModalCard}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
