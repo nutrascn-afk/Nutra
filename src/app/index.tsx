@@ -1186,7 +1186,7 @@ export default function HomeScreen() {
   const selectedPlanRecipe = proposedMealSlots.includes(selectedCategory) ? dailyRecipePlan[selectedCategory as MealSlot] : undefined;
   const dailyPlanMicroCoverage = (Object.keys(microTargets) as MicronutrientKey[])
     .filter((key) => (dailyPlanMicroTotals[key] || 0) >= microTargets[key] * 0.8).length;
-  function refreshRecommendedRecipes() {
+  useFocusEffect(useCallback(() => { metricsPageIndexRef.current = 0; setMetricsPageIndex(0); metricsScrollX.setValue(0); metricsPagerRef.current?.scrollTo({ x: 0, animated: false }); }, [metricsScrollX])); function refreshRecommendedRecipes() {
     // Exclude the current suggestion from every meal still planned today.
     // Logged and skipped meals are already omitted from proposedMealSlots.
     setRefreshAvoidIds(Object.fromEntries(proposedMealSlots.map((slot) => [slot, dailyRecipePlan[slot]?.id])));
