@@ -26,6 +26,8 @@ export default function Root({ children }: PropsWithChildren) {
           }
           html, body { height: 100%; }
           body { overflow-x: hidden; }
+          * { scrollbar-width: none; -ms-overflow-style: none; }
+          *::-webkit-scrollbar { display: none; width: 0; height: 0; }
           @supports (height: 100dvh) {
             :root, html, body, #root, #expo-root { min-height: 100dvh; }
           }
