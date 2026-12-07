@@ -1,4 +1,4 @@
-import type { CommunityRecipe, MicroKey, RecipeMicros } from './socialRecipes';
+import { completeRecipeMicros, recipeMicroKeys, type CommunityRecipe, type MicroKey, type RecipeMicros } from './socialRecipes';
 
 type FoodProfile = {
   aliases: string[];
@@ -129,12 +129,12 @@ export function estimateRecipeNutrition(recipe: CommunityRecipe): CommunityRecip
     for (const [key, amount] of Object.entries(found.food.micros) as [MicroKey, number][]) totals.micros[key] = (totals.micros[key] || 0) + amount * factor;
     recognized += 1;
   }
-  if (!recognized) return { ...recipe, nutritionAvailable: false, nutritionEstimate: false };
+  if (!recognized) return { ...recipe, micros: completeRecipeMicros(recipe.micros), nutritionAvailable: false, nutritionEstimate: false };
   const serving = servingsFor(recipe);
-  const micros: RecipeMicros = {};
-  for (const [key, value] of Object.entries(totals.micros) as [MicroKey, number][]) micros[key] = Math.round(value / serving.count * 10) / 10;
+  const micros: RecipeMicros = completeRecipeMicros();
+  for (const key of recipeMicroKeys) micros[key] = Math.round((totals.micros[key] || 0) / serving.count * 10) / 10;
   const coverage = recognized / Math.max(1, lines.length);
-  const note = `Estimación con perfiles genéricos de composición de alimentos (referencia: USDA FoodData Central); no refleja variaciones de marca ni pérdidas por cocción. Los micros solo incluyen nutrientes con datos disponibles. ${coverage < 0.8 ? 'Algunos ingredientes no tenían equivalencia nutricional.' : ''}${serving.assumed ? ' Se asumieron 2 raciones.' : ''}`;
+  const note = `Estimación con perfiles genéricos de composición de alimentos (referencia: USDA FoodData Central); los micronutrientes se muestran completos y los no disponibles en el perfil se estiman como 0. No refleja variaciones de marca ni pérdidas por cocción. ${coverage < 0.8 ? 'Algunos ingredientes no tenían equivalencia nutricional.' : ''}${serving.assumed ? ' Se asumieron 2 raciones.' : ''}`;
   return {
     ...recipe,
     calories: Math.round(totals.calories / serving.count),

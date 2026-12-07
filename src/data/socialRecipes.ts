@@ -1,5 +1,9 @@
 export type MicroKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc';
 export type RecipeMicros = Partial<Record<MicroKey, number>>;
+export const recipeMicroKeys: MicroKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
+export function completeRecipeMicros(values: RecipeMicros = {}): RecipeMicros {
+  return Object.fromEntries(recipeMicroKeys.map((key) => [key, Number.isFinite(values[key]) ? values[key] : 0])) as RecipeMicros;
+}
 export type MealSlot = 'Desayuno' | 'Almuerzo' | 'Comida' | 'Merienda' | 'Cena';
 export const mealSlots: MealSlot[] = ['Desayuno', 'Almuerzo', 'Comida', 'Merienda', 'Cena'];
 export type DailyMacroGoals = { calories: number; protein: number; carbs: number; fat: number };
@@ -198,7 +202,7 @@ export function inferRecipeIngredients(name: string, instructions = ''): string[
 }
 
 export function analyzeRecipeIngredients(description: string): RecipeIngredientAnalysis {
-  const result: RecipeIngredientAnalysis = { calories: 0, protein: 0, carbs: 0, fat: 0, micros: {}, ingredients: [], missingWeights: [], unrecognized: [] };
+  const result: RecipeIngredientAnalysis = { calories: 0, protein: 0, carbs: 0, fat: 0, micros: completeRecipeMicros(), ingredients: [], missingWeights: [], unrecognized: [] };
   const countWords: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
   const pieceWeights: [RegExp, number][] = [
     [/\bhuevo\b/, 60], [/\bcalabacin\b/, 196], [/\btomate\b/, 123], [/\bcebolla\b/, 110],
@@ -291,14 +295,15 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
     const slot = recipe.mealSlot || 'Comida';
     const servingGrams = slot === 'Comida' ? 430 : slot === 'Cena' ? 380 : slot === 'Desayuno' ? 310 : 220;
     const ingredientMatches = recipe.ingredients.split(/[,;]+|\b(?:con|y)\b/i).map((part) => normalizeIngredientText(part)).map((part) => orderedNutritionAliases.find(({ alias }) => alias && (` ${part} `).includes(` ${alias} `))?.food).filter((food): food is Ingredient => Boolean(food));
-    const estimatedMicros: RecipeMicros = {};
+    const estimatedMicros: RecipeMicros = completeRecipeMicros();
     if (ingredientMatches.length) {
-      const estimatedGramsPerIngredient = servingGrams / ingredientMatches.length;
+      const totalIngredientAmount = ingredientMatches.reduce((sum, ingredient) => sum + ingredient.amount, 0) || ingredientMatches.length;
       ingredientMatches.forEach((ingredient) => {
-        for (const [key, amount] of Object.entries(ingredient.micros || {}) as [MicroKey, number][]) estimatedMicros[key] = (estimatedMicros[key] || 0) + amount * estimatedGramsPerIngredient / 100;
+        const estimatedGrams = servingGrams * ingredient.amount / totalIngredientAmount;
+        for (const key of recipeMicroKeys) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredient.micros?.[key] || 0) * estimatedGrams / 100;
       });
     }
-    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id] };
+    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados con perfiles genéricos por ración; los datos pueden variar según marca, cantidad y cocción.' };
   });
 }
 
