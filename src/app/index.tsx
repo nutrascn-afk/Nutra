@@ -34,6 +34,7 @@ import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
 import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi'; import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
+import { addRecipeMealToToday } from '../data/recipeMealLog';
 
 const colors = {
   background: '#10110F',
@@ -1640,25 +1641,31 @@ export default function HomeScreen() {
     Keyboard.dismiss();
   }
 
-  function addRecipeToToday(recipe: (typeof recipeLibrary)[number]) {
+  async function addRecipeToToday(recipe: (typeof recipeLibrary)[number]) {
     const grams = recipe.servingGrams || 300;
-    const newMeal: Meal = {
-      id: createMealEntryId(),
-      name: recipe.name,
-      category: selectedCategory,
-      grams,
-      calories: recipe.calories,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-      micronutrients: { ...(commonMicronutrientsForFood(recipe.name) || {}), ...(recipe.micros || {}) } as Micronutrients,
-      isDish: true,
-    };
-    const nextMeals = [...meals, newMeal];
-    setMeals(nextMeals);
-    setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
-    setRefreshAvoidIds({});
-    if (meals.length === 0) setLastMealIgnitionDay(selectedDate);
+    try {
+      const saved = await addRecipeMealToToday({
+        name: recipe.name,
+        grams,
+        servingGrams: grams,
+        category: selectedCategory,
+        calories: recipe.calories,
+        protein: recipe.protein,
+        carbs: recipe.carbs,
+        fat: recipe.fat,
+        micronutrients: { ...(commonMicronutrientsForFood(recipe.name) || {}), ...(recipe.micros || {}) },
+        dayKey: selectedDate,
+      });
+      const nextMeals = saved.meals as Meal[];
+      setMeals(nextMeals);
+      setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
+      setRefreshAvoidIds({});
+      if (nextMeals.length === 1) setLastMealIgnitionDay(selectedDate);
+      return true;
+    } catch {
+      setStatus('No se pudo añadir la receta. Comprueba el almacenamiento e inténtalo otra vez.');
+      return false;
+    }
   }
 
   function applyDishIngredients(ingredients: DishIngredient[], recommendation: string, unrecognized: string[], source: 'local' | 'ia') {
@@ -1720,9 +1727,20 @@ export default function HomeScreen() {
     setLoading(true);
     setStatus('La IA está separando los ingredientes y estimando sus nutrientes…');
     setDishRecommendation('');
+
+    const useLocalEstimate = (reason: string) => {
+      const result = parseDishDescription(dishDescription);
+      applyDishIngredients(result.ingredients, '', result.unrecognized, 'local');
+      setDishRecommendation('Estimación local de Nutra. El análisis avanzado requiere conexión con el servidor de IA.');
+      setStatus(`${reason} He preparado una estimación local; revisa los ingredientes antes de guardar.`);
+    };
+
     try {
       const analyzeUrl = getNutraApiUrl('analyze-dish');
-      if (!analyzeUrl) throw new Error('Falta configurar la URL del servidor de análisis de Nutra.');
+      if (!analyzeUrl) {
+        useLocalEstimate('El servidor de IA no está configurado.');
+        return;
+      }
       const response = await fetch(analyzeUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...await getNutraApiAuthHeaders() },
@@ -1756,10 +1774,8 @@ export default function HomeScreen() {
       });
       applyDishIngredients(ingredients, typeof data.recommendation === 'string' ? data.recommendation : '', Array.isArray(data.unrecognized) ? data.unrecognized.map(String) : [], 'ia');
     } catch (error) {
-      setSelectedFood(null);
-      setDishIngredients([]);
-      setStatus(error instanceof Error ? error.message : 'No se pudo conectar con la IA.');
-      setLoading(false);
+      const reason = error instanceof Error ? `Falló el servidor de IA: ${error.message}.` : 'No se pudo conectar con el servidor de IA.';
+      useLocalEstimate(reason);
     }
   }
   async function searchFoodCatalog() {
@@ -1979,6 +1995,7 @@ export default function HomeScreen() {
   }
 
   function closeScanner() {
+    Keyboard.dismiss();
     setScannerOpen(false);
     setShowMealForm(true);
   }
@@ -1988,6 +2005,7 @@ export default function HomeScreen() {
     scanHandled.current = true;
     setScannerOpen(false);
     setShowMealForm(true);
+    Keyboard.dismiss();
     setBarcode(result.data);
     searchBarcode(result.data);
   }
@@ -2117,7 +2135,7 @@ export default function HomeScreen() {
           {!!insulinProfile.clinicianInsulinPlan?.trim() && <View style={styles.clinicianPlanSummary}><Text style={styles.clinicianPlanSummaryTitle}>Referencia de tu profesional</Text><Text style={styles.clinicianPlanSummaryText}>{insulinProfile.clinicianInsulinPlan}</Text></View>}
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealTabs}>
+        <View style={styles.mealTabs}>
           {mealCategories.map((category, index) => (
             <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
               <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
@@ -2130,7 +2148,7 @@ export default function HomeScreen() {
               ]} />
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
         <View style={styles.mealCard}>
           <View style={styles.mealSummaryHeader}>
@@ -2252,7 +2270,7 @@ export default function HomeScreen() {
             ) : searchMode === 'codigo' ? (
               <>
                 <Text style={styles.inputLabel}>CÓDIGO DEL PRODUCTO</Text>
-                <TextInput style={styles.input} placeholder="Escanea o escribe el código" placeholderTextColor={colors.muted} value={barcode} onChangeText={setBarcode} keyboardType="number-pad" onSubmitEditing={() => searchBarcode()} />
+                <TextInput style={[styles.input, Platform.OS === 'web' && styles.webInput]} placeholder="Escanea o escribe el código" placeholderTextColor={colors.muted} value={barcode} onChangeText={setBarcode} keyboardType="number-pad" onSubmitEditing={() => searchBarcode()} />
                 <Pressable style={styles.searchButton} onPress={openScanner}><Text style={styles.searchButtonText}>▣ Abrir cámara para escanear</Text></Pressable>
                 <Pressable style={styles.searchButton} onPress={() => searchBarcode()} disabled={loading}><Text style={styles.searchButtonText}>Buscar producto</Text></Pressable>
               </>
@@ -2452,7 +2470,7 @@ export default function HomeScreen() {
             </ScrollView>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
-            <Pressable accessibilityRole="button" onPress={() => { addRecipeToToday(selectedRecipeDetail); setSelectedRecipeDetail(null); }} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { if (await addRecipeToToday(selectedRecipeDetail)) setSelectedRecipeDetail(null); }} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={() => { refreshRecommendedRecipes(); setSelectedRecipeDetail(null); }} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar recetas del día</Text></Pressable>
           </>}
         </SwipeDismissScrollView><Pressable style={styles.recipeDismissBottomArea} onPress={() => setSelectedRecipeDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
@@ -2679,11 +2697,12 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabs: { gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 7 },
-  mealTabSlot: { minWidth: 76, height: 60, alignItems: 'center', position: 'relative' },
-  mealTab: { minWidth: 76, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 23, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 15 },
+  mealTabs: { flexDirection: 'row', gap: 5, paddingHorizontal: 0, paddingBottom: 4, paddingTop: 7 },
+  mealTabSlot: { flex: 1, minWidth: 0, height: 60, alignItems: 'center', position: 'relative' },
+  mealTab: { flex: 1, width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 20, backgroundColor: '#1C1D19', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 2 },
+  webInput: { fontSize: 16 }
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
-  mealTabText: { color: '#898B83', fontSize: 11, fontWeight: '500' },
+  mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500' },
   mealTabTextActive: { color: '#F3F4EE' },
   mealTabMark: { position: 'absolute', top: 39.5, alignSelf: 'center', width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
   mealTabMarkChecked: { borderColor: '#E8FF64', backgroundColor: '#E8FF64' },
