@@ -136,7 +136,7 @@ export default function TabTwoScreen() {
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>NUTRA  /  CONSTANCIA</Text>
-        <Text style={styles.title}>Tu progreso</Text>
+        <Text style={styles.title}>Tu racha</Text>
         <Text style={styles.subtitle}>Cada día cuenta. Tu ritmo lo marcas tú.</Text>
 
         <View style={styles.calendarCard}>
@@ -291,7 +291,7 @@ export default function TabTwoScreen() {
 
         <View style={styles.tipCard}>
           <Text style={styles.tipKicker}>UN HÁBITO A LA VEZ</Text>
-          <Text style={styles.tipText}>No hace falta que el día sea perfecto. Entra, registra tu progreso y vuelve mañana.</Text>
+          <Text style={styles.tipText}>No hace falta que el día sea perfecto. Entra, registra Tu racha y vuelve mañana.</Text>
         </View>
       </NutraRefreshScrollView>
     </SafeAreaView>
