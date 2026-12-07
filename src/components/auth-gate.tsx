@@ -46,6 +46,14 @@ import { supportedLanguages } from './locale';
 import { PreferenceDropdown } from './PreferenceDropdown';
 import { intentionOptions } from '../data/intentionOptions';
 
+function showAuthAlert(title: string, message: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert['alert'](title, message);
+}
+
 const colors = {
   background: '#0C0D0B',
   surface: '#151612',
@@ -446,7 +454,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
       else await SecureStore.setItemAsync(AUTH_SESSION_KEY, 'complete');
       onAuthenticated();
     } catch {
-      Alert.alert('No se pudo guardar la sesión', 'Inténtalo de nuevo. Tu cuenta y tus datos seguirán guardados en este teléfono.');
+      showAuthAlert('No se pudo guardar la sesión', 'Inténtalo de nuevo. Tu cuenta y tus datos seguirán guardados en este teléfono.');
     }
   }, [emailAccount, onAuthenticated]);
 
@@ -462,33 +470,33 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
         setScreen('preferences');
       }
     } catch {
-      Alert.alert('No se pudo revisar tu cuenta de Apple', 'Inténtalo de nuevo para continuar con la configuración de Nutra.');
+      showAuthAlert('No se pudo revisar tu cuenta de Apple', 'Inténtalo de nuevo para continuar con la configuración de Nutra.');
     }
   }, [finishSignIn]);
 
   const continueWithApple = async () => {
     if (Platform.OS !== 'ios') {
-      Alert.alert('Apple está disponible en iPhone', 'Abre Nutra en un iPhone o iPad para continuar con Apple.');
+      showAuthAlert('Apple está disponible en iPhone', 'Abre Nutra en un iPhone o iPad para continuar con Apple.');
       return;
     }
     setProviderBusy(true);
     try {
       if (!(await AppleAuthentication.isAvailableAsync())) {
-        Alert.alert('Apple no está disponible', 'Activa iCloud en este dispositivo e inténtalo de nuevo.');
+        showAuthAlert('Apple no está disponible', 'Activa iCloud en este dispositivo e inténtalo de nuevo.');
         return;
       }
       const credential = await AppleAuthentication.signInAsync({
         requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
       });
       if (!credential.identityToken) {
-        Alert.alert('No se pudo verificar Apple', 'Apple no devolvió una credencial válida. Inténtalo de nuevo.');
+        showAuthAlert('No se pudo verificar Apple', 'Apple no devolvió una credencial válida. Inténtalo de nuevo.');
         return;
       }
       await completeProviderSignIn('Apple', credential.user);
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code !== 'ERR_REQUEST_CANCELED') {
-        Alert.alert('No se pudo iniciar sesión con Apple', 'Comprueba tu conexión e inténtalo de nuevo.');
+        showAuthAlert('No se pudo iniciar sesión con Apple', 'Comprueba tu conexión e inténtalo de nuevo.');
       }
     } finally {
       setProviderBusy(false);
@@ -503,11 +511,11 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
   const submitForm = async () => {
     if (formBusy) return;
     if (screen === 'signup' && !name.trim()) {
-      Alert.alert('Escribe tu nombre', 'Necesitamos tu nombre para crear el perfil.');
+      showAuthAlert('Escribe tu nombre', 'Necesitamos tu nombre para crear el perfil.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || password.length < 6) {
-      Alert.alert('Revisa tus datos', 'Escribe un correo válido y una contraseña de al menos 6 caracteres.');
+      showAuthAlert('Revisa tus datos', 'Escribe un correo válido y una contraseña de al menos 6 caracteres.');
       return;
     }
 
@@ -515,11 +523,11 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     try {
       if (screen === 'signup') {
         if (Platform.OS === 'web' && !isSupabaseConfigured) {
-          Alert.alert('Registro por correo no disponible', 'Nutra no está conectado a su servicio de cuentas. No se ha creado una cuenta ni enviado un enlace.');
+          showAuthAlert('Registro por correo no disponible', 'Nutra no está conectado a su servicio de cuentas. No se ha creado una cuenta ni enviado un enlace.');
           return;
         }
         if (!isSupabaseConfigured && await isLocalEmailAccountRegistered(email)) {
-          Alert.alert('Ese correo ya tiene cuenta', 'Inicia sesión con ese correo o utiliza otro para crear una cuenta.');
+          showAuthAlert('Ese correo ya tiene cuenta', 'Inicia sesión con ese correo o utiliza otro para crear una cuenta.');
           return;
         }
         setPendingEmailSignup(true);
@@ -530,7 +538,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
           ? await signInCloudEmailAccount(email, password)
           : await authenticateLocalEmailAccount(email, password);
         if (!account) {
-          Alert.alert('No se pudo iniciar sesión', 'Revisa el correo y la contraseña. Si todavía no tienes cuenta, créala primero.');
+          showAuthAlert('No se pudo iniciar sesión', 'Revisa el correo y la contraseña. Si todavía no tienes cuenta, créala primero.');
           return;
         }
         setEmailAccount(account);
@@ -539,7 +547,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
         await finishSignIn(account);
       }
     } catch {
-      Alert.alert('No se pudo guardar tu cuenta', 'Comprueba que haya espacio disponible en el teléfono e inténtalo de nuevo.');
+      showAuthAlert('No se pudo guardar tu cuenta', 'Comprueba que haya espacio disponible en el teléfono e inténtalo de nuevo.');
     } finally {
       setFormBusy(false);
     }
@@ -547,17 +555,17 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
 
   const advanceOnboarding = useCallback(() => {
     if (onboardingStep === 0 && !intention) {
-      Alert.alert('Elige una intención', 'Selecciona qué te gustaría conseguir con Nutra.');
+      showAuthAlert('Elige una intención', 'Selecciona qué te gustaría conseguir con Nutra.');
       return false;
     }
     if (onboardingStep === 1 && !dietaryPattern) {
-      Alert.alert('Elige tu tipo de dieta', 'Así podremos mostrarte recetas que encajen con tu alimentación.');
+      showAuthAlert('Elige tu tipo de dieta', 'Así podremos mostrarte recetas que encajen con tu alimentación.');
       return false;
     }
     if (onboardingStep === 2) {
       const parsedAge = Number(age);
       if (!Number.isInteger(parsedAge) || parsedAge < 13 || parsedAge > 100 || !biologicalSex) {
-        Alert.alert('Completa tus datos', 'Indica tu edad y elige una opción de sexo biológico.');
+        showAuthAlert('Completa tus datos', 'Indica tu edad y elige una opción de sexo biológico.');
         return false;
       }
     }
@@ -567,12 +575,12 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
       const height = measurementSystem === 'imperial' ? rawHeight * 2.54 : rawHeight;
       const weight = measurementSystem === 'imperial' ? rawWeight / 2.2046226218 : rawWeight;
       if (!Number.isFinite(height) || height < 100 || height > 230 || !Number.isFinite(weight) || weight < 30 || weight > 300) {
-        Alert.alert('Revisa las medidas', measurementSystem === 'imperial' ? 'Usa pulgadas para la altura (39–91) y libras para el peso (66–661).' : 'Usa centímetros para la altura (100–230) y kilos para el peso (30–300).');
+        showAuthAlert('Revisa las medidas', measurementSystem === 'imperial' ? 'Usa pulgadas para la altura (39–91) y libras para el peso (66–661).' : 'Usa centímetros para la altura (100–230) y kilos para el peso (30–300).');
         return false;
       }
     }
     if (onboardingStep === 4 && !activityLevel) {
-      Alert.alert('Elige tu actividad', 'Así podemos estimar un punto de partida más cercano a tu rutina.');
+      showAuthAlert('Elige tu actividad', 'Así podemos estimar un punto de partida más cercano a tu rutina.');
       return false;
     }
     setOnboardingStep((current) => Math.min(current + 1, 5));
@@ -665,7 +673,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
         const account = await createLocalEmailAccount(name, email, password, personalization);
         if (!account) {
           setScreen('signup');
-          Alert.alert('Ese correo ya tiene cuenta', 'Inicia sesión con ese correo o utiliza otro para crear una cuenta.');
+          showAuthAlert('Ese correo ya tiene cuenta', 'Inicia sesión con ese correo o utiliza otro para crear una cuenta.');
           return;
         }
         setEmailAccount(account);
@@ -759,7 +767,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
       setSlide(0);
       setScreen('intro');
     } catch {
-      Alert.alert('No se pudieron guardar las preferencias', 'Inténtalo de nuevo para continuar.');
+      showAuthAlert('No se pudieron guardar las preferencias', 'Inténtalo de nuevo para continuar.');
     }
   };
 
