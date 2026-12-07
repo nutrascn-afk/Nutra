@@ -14,7 +14,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="color-scheme" content="dark" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Nutra" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <link rel="manifest" href="/Nutra/manifest.webmanifest" />
         <link rel="apple-touch-icon" sizes="180x180" href="/Nutra/icons/apple-touch-icon.png" />
         <style>{`
