@@ -23,6 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
+import { supabase } from '../components/supabase';
 import { SwipeDismissScrollView, SwipeDismissView } from '../components/SwipeDismissScrollView';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import {
@@ -33,7 +34,7 @@ import {
 import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
-import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi'; import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
+import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
 import { addRecipeMealToToday } from '../data/recipeMealLog';
 
 const colors = {
@@ -1365,15 +1366,11 @@ export default function HomeScreen() {
 
     setIngredientDetailLoading(true);
     try {
-      const analyzeUrl = getNutraApiUrl('analyze-dish');
-      if (!analyzeUrl) throw new Error('Falta configurar la URL del servidor de análisis de Nutra.');
-      const response = await fetch(analyzeUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...await getNutraApiAuthHeaders() },
-        body: JSON.stringify({ description: meal.name }),
+      const { data, error } = await supabase.functions.invoke('analyze-dish', {
+        body: { description: meal.name },
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'No se pudo analizar el plato.');
+      if (error) throw new Error(data?.error || error.message || 'No se pudo analizar el plato.');
+      if (!data) throw new Error('Supabase no devolvió el análisis.');
       if (!Array.isArray(data.ingredients) || !data.ingredients.length) throw new Error('No se encontraron ingredientes para este plato.');
       const ingredients = data.ingredients.slice(0, 20).map((item: AiDishIngredient) => ({
         name: String(item.name || 'Ingrediente'),
@@ -1761,18 +1758,11 @@ export default function HomeScreen() {
     };
 
     try {
-      const analyzeUrl = getNutraApiUrl('analyze-dish');
-      if (!analyzeUrl) {
-        useLocalEstimate('El servidor de IA no está configurado.');
-        return;
-      }
-      const response = await fetch(analyzeUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...await getNutraApiAuthHeaders() },
-        body: JSON.stringify({ description: dishDescription.trim() }),
+      const { data, error } = await supabase.functions.invoke('analyze-dish', {
+        body: { description: dishDescription.trim() },
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo analizar con IA.');
+      if (error) throw new Error(data?.error || error.message || 'No se pudo analizar con IA.');
+      if (!data) throw new Error('Supabase no devolvió el análisis.');
       if (!Array.isArray(data.ingredients) || !data.ingredients.length) throw new Error('La IA no detectó ingredientes.');
       const ingredients = (data.ingredients as AiDishIngredient[]).slice(0, 20).map((item) => {
         const grams = Math.max(1, Number(item.grams) || 100);
