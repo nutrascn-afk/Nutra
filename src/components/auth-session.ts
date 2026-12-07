@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { createContext } from 'react';
@@ -234,10 +235,15 @@ export async function isLocalEmailAccountRegistered(email: string) {
   return Boolean(await SecureStore.getItemAsync(key));
 }
 
+function getAuthRedirectUrl() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return new URL('/Nutra/', window.location.origin).toString();
+  return Linking.createURL('auth/callback');
+}
+
 export async function startCloudEmailSignup(name: string, email: string, password: string, personalization: PersonalizationData) {
   if (!isSupabaseConfigured) throw new Error('Supabase is not configured');
   const normalizedEmail = email.trim().toLowerCase();
-  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: Linking.createURL('auth/callback'), data: { display_name: name.trim() } } });
+  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: getAuthRedirectUrl(), data: { display_name: name.trim() } } });
   // A previous attempt may have created the Auth user before the app could
   // finish onboarding. Reuse that account instead of trapping the user in a
   // repeated "email already registered" signup failure.
@@ -293,7 +299,7 @@ export async function completeCloudEmailSignup(email?: string, token?: string) {
 }
 
 export async function resendCloudSignupEmail(email: string) {
-  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: Linking.createURL('auth/callback') } });
+  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: getAuthRedirectUrl() } });
   if (error) throw error;
 }
 
