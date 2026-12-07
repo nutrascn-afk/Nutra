@@ -27,6 +27,7 @@ export default function Root({ children }: PropsWithChildren) {
           html, body { height: 100%; width: 100%; max-width: 100%; overflow-x: clip !important; overscroll-behavior-x: none; touch-action: pan-y; }
           body { overflow-x: hidden; }
           #root, #expo-root { width: 100%; max-width: 100vw; overflow-x: clip; }
+          *, *::before, *::after { touch-action: pan-y !important; overscroll-behavior-x: none !important; }
           * { scrollbar-width: none; -ms-overflow-style: none; }
           *::-webkit-scrollbar { display: none; width: 0; height: 0; }
           @supports (height: 100dvh) {
