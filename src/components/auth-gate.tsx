@@ -627,6 +627,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
   const finishOnboarding = async () => {
     if (!intention || !dietaryPattern || !biologicalSex || !activityLevel) return;
     setFormBusy(true);
+    setAuthNotice('');
     try {
       const parsedAge = Number(age);
       const rawHeight = Number(heightCm.replace(',', '.'));
@@ -679,8 +680,16 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
         await finishSignIn(emailAccount);
       }
     } catch (error) {
-      const reason = error instanceof Error && error.message ? `\n\nDetalle: ${error.message}` : '';
-      Alert.alert('No se pudo guardar tu plan', `Tus respuestas siguen en esta pantalla. Inténtalo de nuevo.${reason}`);
+      const detail = error instanceof Error ? error.message : '';
+      const normalized = detail.toLowerCase();
+      const reason = normalized.includes('email_address_not_authorized') || normalized.includes('email address not authorized')
+        ? 'Supabase no puede enviar correos a esta dirección con el servicio de prueba. El proyecto necesita un servidor SMTP propio para enviar a otros usuarios.'
+        : normalized.includes('redirect') && (normalized.includes('allow') || normalized.includes('not permitted'))
+          ? 'Supabase está rechazando el retorno a Nutra. Añade https://nutrascn-afk.github.io/Nutra/ a la lista de URLs permitidas en Authentication > URL Configuration.'
+          : normalized.includes('rate') || normalized.includes('429')
+            ? 'Supabase ha limitado temporalmente el envío. Espera antes de volver a intentarlo o configura SMTP propio.'
+            : `No se pudo completar el registro.${detail ? ` Detalle: ${detail}` : ' Inténtalo de nuevo.'}`;
+      setAuthNotice(reason);
     } finally {
       setFormBusy(false);
     }
@@ -940,6 +949,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
               </>}
 
               <View style={styles.onboardingFooter}>
+                {onboardingStep === 5 && authNotice ? <Text style={styles.authError}>{authNotice}</Text> : null}
                 <Button title={formBusy ? 'Guardando…' : onboardingStep === 5 ? 'Guardar y entrar a Nutra' : 'Continuar'} onPress={() => onboardingStep === 5 ? void finishOnboarding() : advanceOnboarding()} />
                 {onboardingStep === 5 && <Pressable onPress={goBackOnboarding}><Text style={styles.skip}>Revisar mis respuestas</Text></Pressable>}
               </View>
@@ -991,6 +1001,7 @@ const styles = StyleSheet.create({
   link: { color: colors.green, fontWeight: '700' },
   back: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 20 },
   authNotice: { color: '#DFFF70', fontSize: 11, lineHeight: 17, marginVertical: 10 },
+  authError: { color: '#FF9B8F', fontSize: 12, lineHeight: 18, marginBottom: 14 },
   spamHint: { color: '#92958A', fontSize: 12, lineHeight: 18, marginTop: -6, marginBottom: 18 },
   prototypeNote: { color: '#696C62', fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 18 },
   introContent: { flexGrow: 1, alignItems: 'stretch', paddingTop: 35, paddingBottom: 8 },
