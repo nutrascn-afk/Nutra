@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
 import { useFocusEffect } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
-import { getNutraFilePath } from '../components/auth-session';
+import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
+import { calculateDailyMacroGoals, defaultMicronutrientTargets, micronutrientTargetsFor, type NutritionSex } from '../data/nutritionGoals';
 
 type Nutrients = Partial<Record<'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc', number | null>>;
 type AnalyzedMeal = {
@@ -28,20 +29,21 @@ type SavedData = {
   water?: number;
   waterHistory?: Record<string, number>;
 };
+type ProfileData = { age?: number; biologicalSex?: NutritionSex; heightCm?: number; weightKg?: number; weightHistory?: Record<string, number>; activityLevel?: 'sedentary' | 'light' | 'moderate' | 'high'; intention?: string; macroGoals?: Partial<typeof targets>; measurementSystem?: 'metric' | 'imperial' };
 type NutrientKey = keyof Nutrients;
 type Nutrient = { key: NutrientKey; name: string; unit: string; reference: number; suggestion: string };
 
-const references: Nutrient[] = [
-  { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', reference: 800, suggestion: 'verduras de hoja verde, zanahoria o camote' },
-  { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', reference: 80, suggestion: 'cítricos, pimiento o fruta fresca' },
-  { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', reference: 5, suggestion: 'pescado graso, huevo o alimentos fortificados' },
-  { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', reference: 12, suggestion: 'semillas, nueces o aguacate' },
-  { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', reference: 2.5, suggestion: 'pescado, huevo o lácteos' },
-  { key: 'calcium', name: 'Calcio', unit: 'mg', reference: 800, suggestion: 'yogur, leche o tofu con calcio' },
-  { key: 'iron', name: 'Hierro', unit: 'mg', reference: 14, suggestion: 'legumbres, semillas o carne' },
-  { key: 'potassium', name: 'Potasio', unit: 'mg', reference: 2000, suggestion: 'frijoles, papa, plátano o verduras' },
-  { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: 375, suggestion: 'legumbres, granos integrales o semillas' },
-  { key: 'zinc', name: 'Zinc', unit: 'mg', reference: 10, suggestion: 'legumbres, semillas, carne o lácteos' },
+const nutrientDefinitions: Omit<Nutrient, 'reference'>[] = [
+  { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', suggestion: 'verduras de hoja verde, zanahoria o camote' },
+  { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', suggestion: 'cítricos, pimiento o fruta fresca' },
+  { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', suggestion: 'pescado graso, huevo o alimentos fortificados' },
+  { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', suggestion: 'semillas, nueces o aguacate' },
+  { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', suggestion: 'pescado, huevo o lácteos' },
+  { key: 'calcium', name: 'Calcio', unit: 'mg', suggestion: 'yogur, leche o tofu con calcio' },
+  { key: 'iron', name: 'Hierro', unit: 'mg', suggestion: 'legumbres, semillas o carne' },
+  { key: 'potassium', name: 'Potasio', unit: 'mg', suggestion: 'frijoles, papa, plátano o verduras' },
+  { key: 'magnesium', name: 'Magnesio', unit: 'mg', suggestion: 'legumbres, granos integrales o semillas' },
+  { key: 'zinc', name: 'Zinc', unit: 'mg', suggestion: 'legumbres, semillas, carne o lácteos' },
 ];
 const targets = { calories: 2100, protein: 140, carbs: 210, fat: 65 };
 const dayKey = () => {
@@ -65,7 +67,7 @@ function rateFood(name: string) {
   return { score: 6, note: 'Valoración general; el registro no siempre incluye fibra, sodio o azúcares.' };
 }
 
-type TrendDay = { key: string; date: Date; meals: AnalyzedMeal[]; calories: number; protein: number; carbs: number; fat: number; rating: number };
+type TrendDay = { key: string; date: Date; meals: AnalyzedMeal[]; calories: number; protein: number; carbs: number; fat: number; rating: number; weightKg?: number };
 type Period = 'day' | 'week' | 'month' | 'year' | 'always';
 const periodDays: Partial<Record<Period, number>> = { day: 1, week: 7, month: 30, year: 365 };
 function trendDayKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
@@ -99,23 +101,25 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
           const points = days.map((day, index) => ({
             day,
             x: axisWidth + index * pointGap + pointGap / 2,
+            value: day[item.key],
             y: graphHeight - Math.min(1, (Number(day[item.key]) || 0) / maxValue) * graphHeight + 5,
           }));
           return <View key={item.key} pointerEvents="none" style={StyleSheet.absoluteFill}>
             {points.slice(0, -1).map((point, index) => {
               const next = points[index + 1];
+              if (typeof point.value !== 'number' || typeof next.value !== 'number') return null;
               const dx = next.x - point.x; const dy = next.y - point.y;
               const length = Math.sqrt(dx * dx + dy * dy);
               const angle = `${Math.atan2(dy, dx)}rad`;
               return <View key={`${point.day.key}-line`} style={[styles.trendLineSegment, { left: (point.x + next.x - length) / 2, top: (point.y + next.y) / 2, width: length, backgroundColor: item.color, transform: [{ rotate: angle }] }]} />;
             })}
-            {points.map((point) => <View key={`${point.day.key}-point`} style={[styles.trendPoint, { left: point.x - 4, top: point.y - 4, borderColor: item.color }]} />)}
+            {points.filter((point) => typeof point.value === 'number').map((point) => <View key={`${point.day.key}-point`} style={[styles.trendPoint, { left: point.x - 4, top: point.y - 4, borderColor: item.color }]} />)}
           </View>;
         })}
         {days.map((day, index) => <Pressable key={day.key} onPress={() => onSelect(day.key)} style={[styles.trendTapTarget, { left: axisWidth + index * pointGap, width: pointGap, height: graphHeight + 28 }]}><Text style={[styles.tickLabel, day.key === selectedKey && styles.tickLabelActive]} numberOfLines={1}>{tickLabel(day)}</Text></Pressable>)}
       </View>
     </ScrollView>
-    <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · {series.map((item) => `${item.label} ${format(Number(days.find((day) => day.key === selectedKey)?.[item.key]) || 0)}`).join('  ·  ')}</Text>
+    <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · {series.map((item) => { const value = days.find((day) => day.key === selectedKey)?.[item.key]; return `${item.label} ${typeof value === 'number' ? format(value) : '—'}`; }).join('  ·  ')}</Text>
   </View>;
 }
 
@@ -125,26 +129,45 @@ export default function AnalysisScreen() {
   const [meals, setMeals] = useState<AnalyzedMeal[]>([]);
   const [selectedDay, setSelectedDay] = useState(dayKey());
   const [mealHistory, setMealHistory] = useState<Record<string, AnalyzedMeal[]>>({});
+  const [weightHistory, setWeightHistory] = useState<Record<string, number>>({});
+  const [profile, setProfile] = useState<ProfileData>({});
+  const [weightInput, setWeightInput] = useState('');
+  const [weightMessage, setWeightMessage] = useState('');
+  const [savingWeight, setSavingWeight] = useState(false);
   const [period, setPeriod] = useState<Period>('week');
+  const weightUnit = profile.measurementSystem === 'imperial' ? 'lb' : 'kg';
+  const profileMicroTargets = useMemo(() => micronutrientTargetsFor(profile.age, profile.biologicalSex), [profile.age, profile.biologicalSex]);
+  const references = useMemo(() => nutrientDefinitions.map((item) => ({ ...item, reference: profileMicroTargets[item.key] ?? defaultMicronutrientTargets[item.key] })), [profileMicroTargets]);
+  const personalTargets = {
+    calories: Number(profile.macroGoals?.calories) > 0 ? Number(profile.macroGoals.calories) : targets.calories,
+    protein: Number(profile.macroGoals?.protein) > 0 ? Number(profile.macroGoals.protein) : targets.protein,
+    carbs: Number(profile.macroGoals?.carbs) > 0 ? Number(profile.macroGoals.carbs) : targets.carbs,
+    fat: Number(profile.macroGoals?.fat) > 0 ? Number(profile.macroGoals.fat) : targets.fat,
+  };
 
   useFocusEffect(useCallback(() => {
     let mounted = true;
     async function load() {
       try {
         const path = getNutraFilePath('nutra-data.json');
-        if (!path || !(await FileSystem.getInfoAsync(path)).exists) return;
-        const saved = JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedData;
+        const profilePath = getNutraFilePath('nutra-profile.json');
+        const saved: SavedData = path && (await FileSystem.getInfoAsync(path)).exists ? JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedData : {};
+        const savedProfile: ProfileData = profilePath && (await FileSystem.getInfoAsync(profilePath)).exists ? JSON.parse(await FileSystem.readAsStringAsync(profilePath)) as ProfileData : {};
         const day = saved.selectedDate || dayKey();
         const dayMeals = saved.mealHistory?.[day] || (saved.day === day ? saved.meals : []) || [];
         if (mounted) {
           const history = { ...(saved.mealHistory || {}) };
           if (!history[saved.day || day] && Array.isArray(saved.meals)) history[saved.day || day] = saved.meals;
           setMealHistory(history);
+          const weights = savedProfile.weightHistory || {};
+          setWeightHistory(weights);
+          setProfile(savedProfile);
+          setWeightInput(savedProfile.weightKg ? String(Number((savedProfile.weightKg * (savedProfile.measurementSystem === 'imperial' ? 2.2046226218 : 1)).toFixed(1))) : '');
           setSelectedDay(day);
           setMeals(Array.isArray(dayMeals) ? dayMeals : []);
         }
       } catch {
-        if (mounted) { setMeals([]); setMealHistory({}); }
+        if (mounted) { setMeals([]); setMealHistory({}); setWeightHistory({}); }
       }
     }
     void load();
@@ -175,20 +198,20 @@ export default function AnalysisScreen() {
     if (!meals.length) return ['Registra lo que comiste para ver el balance del día y recibir recomendaciones basadas en tus alimentos.'];
     const tips: string[] = [];
     if (!hasProduceOrLegumes) tips.push('No aparece fruta, verdura ni legumbres en el registro. Añadir alguna opción de estos grupos puede aportar variedad y fibra.');
-    if (totals.protein < targets.protein * 0.7) tips.push('La proteína registrada va por debajo de tu referencia de Hoy. Comprueba que hayas anotado todas tus comidas.');
-    if (totals.carbs < targets.carbs * 0.65) tips.push('Los carbohidratos anotados están por debajo de tu referencia. Revisa si registraste todas las porciones del día.');
-    if (totals.fat > targets.fat * 1.2) tips.push('Las grasas superan la referencia de Hoy; puedes revisar aceites, salsas y porciones anotadas.');
-    if (totals.calories < targets.calories * 0.65) tips.push('El total de energía está lejos de la referencia diaria; revisa si el registro está completo antes de sacar conclusiones.');
+    if (totals.protein < personalTargets.protein * 0.7) tips.push('La proteína registrada va por debajo de tu referencia de Hoy. Comprueba que hayas anotado todas tus comidas.');
+    if (totals.carbs < personalTargets.carbs * 0.65) tips.push('Los carbohidratos anotados están por debajo de tu referencia. Revisa si registraste todas las porciones del día.');
+    if (totals.fat > personalTargets.fat * 1.2) tips.push('Las grasas superan la referencia de Hoy; puedes revisar aceites, salsas y porciones anotadas.');
+    if (totals.calories < personalTargets.calories * 0.65) tips.push('El total de energía está lejos de la referencia diaria; revisa si el registro está completo antes de sacar conclusiones.');
     const lowMicros = nutrientTotals.filter((item) => item.sources > 0 && item.total / item.reference < 0.6).sort((a, b) => a.total / a.reference - b.total / b.reference).slice(0, 2);
     lowMicros.forEach((item) => tips.push(`El registro muestra poco ${item.name} frente a la referencia orientativa. Puedes variar con ${item.suggestion}.`));
     if (!tips.length) tips.push('El registro se ve variado. Mantén la variedad y completa las porciones para que el análisis sea más útil.');
     return tips;
-  }, [hasProduceOrLegumes, meals.length, nutrientTotals, totals.calories, totals.carbs, totals.fat, totals.protein]);
+  }, [hasProduceOrLegumes, meals.length, nutrientTotals, personalTargets.calories, personalTargets.carbs, personalTargets.fat, personalTargets.protein, totals.calories, totals.carbs, totals.fat, totals.protein]);
 
   const dateLabel = new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const chartDays = useMemo(() => {
     const end = period === 'always' ? new Date(`${dayKey()}T12:00:00`) : new Date(`${selectedDay}T12:00:00`);
-    const savedDays = Object.keys(mealHistory).filter((key) => key <= trendDayKey(end)).sort();
+    const savedDays = [...new Set([...Object.keys(mealHistory), ...Object.keys(weightHistory)])].filter((key) => key <= trendDayKey(end)).sort();
     const start = period === 'always' && savedDays.length ? new Date(`${savedDays[0]}T12:00:00`) : new Date(end);
     const count = period === 'always'
       ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1)
@@ -198,9 +221,38 @@ export default function AnalysisScreen() {
       const date = new Date(start); date.setDate(start.getDate() + index);
       const key = trendDayKey(date); const dayMeals = mealHistory[key] || [];
       const totals = dayMeals.reduce((sum, meal) => ({ calories: sum.calories + (Number(meal.calories) || 0), protein: sum.protein + (Number(meal.protein) || 0), carbs: sum.carbs + (Number(meal.carbs) || 0), fat: sum.fat + (Number(meal.fat) || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-      return { key, date, meals: dayMeals, ...totals, rating: dayMeals.length ? dayMeals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / dayMeals.length : 0 };
+      return { key, date, meals: dayMeals, ...totals, rating: dayMeals.length ? dayMeals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / dayMeals.length : 0, ...(Number.isFinite(weightHistory[key]) ? { weightKg: weightHistory[key] * (weightUnit === 'lb' ? 2.2046226218 : 1) } : {}) };
     });
-  }, [mealHistory, period, selectedDay]);
+  }, [mealHistory, period, selectedDay, weightHistory, weightUnit]);
+  const saveWeight = async () => {
+    const entered = Number(weightInput.trim().replace(',', '.'));
+    const weightKg = weightUnit === 'lb' ? entered / 2.2046226218 : entered;
+    if (!Number.isFinite(weightKg) || weightKg < 30 || weightKg > 300) {
+      setWeightMessage(weightUnit === 'lb' ? 'Indica un peso entre 66 y 661 lb.' : 'Indica un peso entre 30 y 300 kg.');
+      return;
+    }
+    setSavingWeight(true);
+    setWeightMessage('');
+    try {
+      const profilePath = getNutraFilePath('nutra-profile.json');
+      if (!profilePath) throw new Error('No se pudo acceder al almacenamiento de la cuenta.');
+      const savedProfile: ProfileData = (await FileSystem.getInfoAsync(profilePath)).exists ? JSON.parse(await FileSystem.readAsStringAsync(profilePath)) as ProfileData : {};
+      const history = { ...(savedProfile.weightHistory || {}), [dayKey()]: weightKg };
+      const goals = savedProfile.age !== undefined && savedProfile.biologicalSex && savedProfile.heightCm && savedProfile.activityLevel && savedProfile.intention
+        ? calculateDailyMacroGoals({ age: savedProfile.age, biologicalSex: savedProfile.biologicalSex, heightCm: savedProfile.heightCm, weightKg, activityLevel: savedProfile.activityLevel, intention: savedProfile.intention })
+        : null;
+      const updatedProfile = { ...savedProfile, weightKg, weightHistory: history, ...(goals ? { macroGoals: goals } : {}) };
+      await writeNutraFile(profilePath, JSON.stringify(updatedProfile));
+      setWeightHistory(history);
+      setProfile(updatedProfile);
+      setWeightMessage(goals ? 'Peso y objetivos diarios actualizados.' : savedProfile.age !== undefined && savedProfile.age < 18 ? 'Peso guardado. Los objetivos para menores no se recalculan aquí.' : 'Peso guardado. Completa tus datos de perfil para calcular objetivos personalizados.');
+      setSelectedDay(dayKey());
+    } catch (error) {
+      setWeightMessage(error instanceof Error ? error.message : 'No se pudo guardar el peso. Inténtalo de nuevo.');
+    } finally {
+      setSavingWeight(false);
+    }
+  };
   const selectChartDay = (key: string) => {
     setSelectedDay(key);
     setMeals(mealHistory[key] || []);
@@ -224,8 +276,16 @@ export default function AnalysisScreen() {
 
         <View style={styles.periodPicker}>{(['day', 'week', 'month', 'year', 'always'] as Period[]).map((value) => <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodButtonActive]}><Text style={[styles.periodText, period === value && styles.periodTextActive]}>{({ day: 'Día', week: 'Semana', month: 'Mes', year: 'Año', always: 'Siempre' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
         {period === 'day' && <View style={styles.dayPicker}><Pressable accessibilityLabel="Día anterior" onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() - 1); setSelectedDay(trendDayKey(date)); }} style={styles.dayArrow}><Text style={styles.dayArrowText}>‹</Text></Pressable><Text style={styles.dayPickerLabel}>{dateLabel}</Text><Pressable accessibilityLabel="Día siguiente" disabled={selectedDay >= dayKey()} onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() + 1); setSelectedDay(trendDayKey(date)); }} style={[styles.dayArrow, selectedDay >= dayKey() && styles.dayArrowDisabled]}><Text style={styles.dayArrowText}>›</Text></Pressable></View>}
-        <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(targets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
-        <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(targets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
+        <View style={styles.weightEntryCard}>
+          <Text style={styles.sectionTitle}>Peso actual</Text>
+          <Text style={styles.sectionCaption}>Registra tu peso para actualizar tus objetivos diarios y seguir su evolución.</Text>
+          <View style={styles.weightEntryRow}><TextInput accessibilityLabel={`Peso actual en ${weightUnit}`} value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" placeholder={weightUnit === 'lb' ? '150' : '68'} placeholderTextColor="#777970" style={styles.weightInput} /><Text style={styles.weightUnit}>{weightUnit}</Text><Pressable accessibilityRole="button" disabled={savingWeight} onPress={() => void saveWeight()} style={[styles.weightSaveButton, savingWeight && styles.weightSaveButtonDisabled]}><Text style={styles.weightSaveText}>{savingWeight ? 'Guardando…' : 'Guardar'}</Text></Pressable></View>
+          {!!weightMessage && <Text style={styles.weightMessage}>{weightMessage}</Text>}
+          <Text style={styles.weightNote}>Los macros usan tu peso, edad, altura, actividad y objetivo. Las referencias de vitaminas y minerales se adaptan por edad y sexo.</Text>
+        </View>
+        <TrendChart title="Evolución del peso" caption={`Peso registrado por día · ${weightUnit}`} days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'weightKg', label: weightUnit, color: '#E8FF64' }]} maxValue={Math.max(weightUnit === 'lb' ? 220 : 100, ...chartDays.map((day) => day.weightKg || 0))} period={period} axisUnit={weightUnit} />
+        <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(personalTargets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
+        <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(personalTargets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
         <TrendChart title="Valoración de la comida" caption="Promedio diario de valoración orientativa de los alimentos, sobre 10" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'rating', label: 'Valoración /10', color: '#E8FF64' }]} maxValue={10} period={period} axisUnit="/10" />
 
         <View style={styles.recommendationCard}>
@@ -273,6 +333,15 @@ const styles = StyleSheet.create({
   periodButtonActive: { borderColor: '#E8FF64', backgroundColor: '#292B22' },
   periodText: { color: '#92948A', fontSize: 8, fontWeight: '700' },
   periodTextActive: { color: '#E8FF64' },
+  weightEntryCard: { backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 19, padding: 15, marginBottom: 10 },
+  weightEntryRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  weightInput: { flex: 1, minWidth: 0, color: '#F3F4EE', backgroundColor: '#10110F', borderWidth: 1, borderColor: '#3B3D35', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, fontSize: 14, fontWeight: '700' },
+  weightUnit: { color: '#92948A', fontSize: 11, fontWeight: '700' },
+  weightSaveButton: { backgroundColor: '#E8FF64', borderRadius: 12, paddingHorizontal: 15, paddingVertical: 12 },
+  weightSaveButtonDisabled: { opacity: 0.6 },
+  weightSaveText: { color: '#202119', fontSize: 10, fontWeight: '900' },
+  weightMessage: { color: '#E8FF64', fontSize: 9, lineHeight: 14, marginTop: 9 },
+  weightNote: { color: '#85877F', fontSize: 8, lineHeight: 13, marginTop: 9 },
   dayPicker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11, paddingHorizontal: 4 },
   dayArrow: { width: 34, height: 34, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#1A1B19', alignItems: 'center', justifyContent: 'center' },
   dayArrowDisabled: { opacity: 0.35 },
