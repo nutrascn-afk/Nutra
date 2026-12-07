@@ -768,7 +768,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
             {screen === 'intro' || screen === 'onboarding' || screen === 'preferences' ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => screen === 'onboarding' ? goBackOnboarding() : goBackJourney()} style={styles.topBackButton}><Text style={styles.onboardingBackText}>‹</Text></Pressable>
             ) : null}
-            <Text style={[styles.wordmark, screen === 'welcome' && styles.welcomeWordmark]}>nutra<Text style={styles.wordmarkDot}>.</Text></Text>
+            <Text style={[styles.wordmark, screen === 'welcome' && styles.welcomeWordmark, screen === 'signup' && styles.signupWordmark]}>nutra<Text style={styles.wordmarkDot}>.</Text></Text>
           </View>
 
           {screen === 'welcome' && (
@@ -959,6 +959,7 @@ const styles = StyleSheet.create({
   wordmark: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -1.1 },
   wordmarkDot: { color: colors.green },
   welcomeWordmark: { transform: [{ translateY: 48 }] },
+  signupWordmark: { transform: [{ translateY: -40 }] },
   welcomeContainer: { paddingTop: 68 },
   welcomeContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 48, paddingBottom: 16 },
 
