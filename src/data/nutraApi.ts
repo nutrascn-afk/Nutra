@@ -5,7 +5,6 @@ export function getNutraApiUrl(route: string) {
   const normalizedRoute = route.replace(/^\/+/, '');
   const configuredBase = process.env.EXPO_PUBLIC_CONTENT_SAFETY_API_URL?.trim().replace(/\/+$/, '');
   if (configuredBase) return `${configuredBase}/${normalizedRoute}`;
-  if (typeof window !== 'undefined') return `/${normalizedRoute}`;
   return null;
 }
 
