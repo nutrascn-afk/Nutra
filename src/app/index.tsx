@@ -2161,7 +2161,7 @@ export default function HomeScreen() {
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mealTabs}>
-          {mealCategories.map((category, index) => ()
+          {mealCategories.map((category, index) => (
             <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
               <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
                 <Text style={[styles.mealTabText, selectedCategory === category.name && styles.mealTabTextActive]}>{category.name}</Text>
