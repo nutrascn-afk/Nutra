@@ -292,7 +292,7 @@ export default function ProfileScreen() {
   }
 
   function confirmDeleteAccount() {
-    Alert.alert('Eliminar cuenta y datos', 'Se eliminarán la cuenta y sus datos de Nutra de forma permanente. Esta acción no se puede deshacer.', [
+    if (Platform.OS === 'web') { if (typeof window !== 'undefined' && window.confirm('Se eliminarán la cuenta y sus datos de Nutra de forma permanente. Esta acción no se puede deshacer.')) { void authSession?.deleteAccount().catch(() => setSavedMessage('No se pudo eliminar la cuenta. Comprueba la conexión e inténtalo de nuevo.')); } return; } Alert.alert('Eliminar cuenta y datos', 'Se eliminarán la cuenta y sus datos de Nutra de forma permanente. Esta acción no se puede deshacer.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar cuenta', style: 'destructive', onPress: () => { void authSession?.deleteAccount().catch(() => setSavedMessage('No se pudo eliminar la cuenta. Comprueba la conexión e inténtalo de nuevo.')); } },
     ]);
