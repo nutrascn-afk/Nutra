@@ -1071,6 +1071,12 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<MealCategory>('Comida');
   const recipeLibrary = useMemo(() => generateRecipeLibrary(), []);
   const [selectedRecipeDetail, setSelectedRecipeDetail] = useState<(typeof recipeLibrary)[number] | null>(null);
+  const [recipeToLog, setRecipeToLog] = useState<(typeof recipeLibrary)[number] | null>(null);
+  const [recipeLogGrams, setRecipeLogGrams] = useState('');
+  const [recipeLogCategory, setRecipeLogCategory] = useState<MealCategory>('Comida');
+  const [recipeLogError, setRecipeLogError] = useState('');
+  const [recipeLogSaved, setRecipeLogSaved] = useState('');
+  const [recipeLogSaving, setRecipeLogSaving] = useState(false);
   const fontsLoaded = useNutraFonts();
   const [mealHistory, setMealHistory] = useState<Record<string, Meal[]>>({});
   const [selectedDate, setSelectedDate] = useState(localDayKey());
@@ -1641,30 +1647,47 @@ export default function HomeScreen() {
     Keyboard.dismiss();
   }
 
-  async function addRecipeToToday(recipe: (typeof recipeLibrary)[number]) {
-    const grams = recipe.servingGrams || 300;
+  function openTodayRecipeLog(recipe: (typeof recipeLibrary)[number]) {
+    setRecipeToLog(recipe);
+    setRecipeLogGrams(String(recipe.servingGrams || 300));
+    setRecipeLogCategory(mealCategories.find((category) => category.name === recipe.mealSlot)?.name || selectedCategory);
+    setRecipeLogError('');
+    setRecipeLogSaved('');
+  }
+
+  async function addRecipeToToday() {
+    if (!recipeToLog) return;
+    const grams = Number(recipeLogGrams.trim().replace(',', '.'));
+    if (!Number.isFinite(grams) || grams <= 0) {
+      setRecipeLogError('Indica una cantidad en gramos mayor que cero.');
+      return;
+    }
+    setRecipeLogSaving(true);
+    setRecipeLogError('');
     try {
+      const servingGrams = recipeToLog.servingGrams || 300;
       const saved = await addRecipeMealToToday({
-        name: recipe.name,
+        name: recipeToLog.name,
         grams,
-        servingGrams: grams,
-        category: selectedCategory,
-        calories: recipe.calories,
-        protein: recipe.protein,
-        carbs: recipe.carbs,
-        fat: recipe.fat,
-        micronutrients: { ...(commonMicronutrientsForFood(recipe.name) || {}), ...(recipe.micros || {}) },
+        servingGrams,
+        category: recipeLogCategory,
+        calories: recipeToLog.calories,
+        protein: recipeToLog.protein,
+        carbs: recipeToLog.carbs,
+        fat: recipeToLog.fat,
+        micronutrients: { ...(commonMicronutrientsForFood(recipeToLog.name) || {}), ...(recipeToLog.micros || {}) },
         dayKey: selectedDate,
       });
       const nextMeals = saved.meals as Meal[];
       setMeals(nextMeals);
-      setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
+      setMealHistory((history) => ({ ...history, [saved.day]: nextMeals }));
       setRefreshAvoidIds({});
-      if (nextMeals.length === 1) setLastMealIgnitionDay(selectedDate);
-      return true;
-    } catch {
-      setStatus('No se pudo añadir la receta. Comprueba el almacenamiento e inténtalo otra vez.');
-      return false;
+      if (nextMeals.length === 1) setLastMealIgnitionDay(saved.day);
+      setRecipeLogSaved(`Añadida a ${recipeLogCategory.toLowerCase()} · ${grams} g. Ya aparece en el registro del día.`);
+    } catch (error) {
+      setRecipeLogError(error instanceof Error ? error.message : 'No se pudo guardar la receta. Inténtalo otra vez.');
+    } finally {
+      setRecipeLogSaving(false);
     }
   }
 
@@ -2470,10 +2493,42 @@ export default function HomeScreen() {
             </ScrollView>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
-            <Pressable accessibilityRole="button" onPress={async () => { if (await addRecipeToToday(selectedRecipeDetail)) setSelectedRecipeDetail(null); }} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { openTodayRecipeLog(selectedRecipeDetail); setSelectedRecipeDetail(null); }} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={() => { refreshRecommendedRecipes(); setSelectedRecipeDetail(null); }} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar recetas del día</Text></Pressable>
           </>}
         </SwipeDismissScrollView><Pressable style={styles.recipeDismissBottomArea} onPress={() => setSelectedRecipeDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
+      </Modal>
+
+      <Modal visible={recipeToLog !== null} transparent animationType="fade" onRequestClose={() => setRecipeToLog(null)}>
+        <View style={styles.recipeLogBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRecipeToLog(null)} accessibilityRole="button" accessibilityLabel="Cerrar" />
+          <View style={styles.recipeLogSheet}>
+            <Text style={styles.recipeLogKicker}>REGISTRO DEL DÍA</Text>
+            <Text style={styles.recipeLogTitle}>Añadir receta</Text>
+            <Text style={styles.recipeLogCaption}>{recipeToLog?.name || 'Receta'} · indica la cantidad que comiste.</Text>
+            {recipeLogSaved ? (
+              <>
+                <Text style={styles.recipeLogSuccess}>{recipeLogSaved}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setRecipeToLog(null)} style={styles.recipeLogSave}><Text style={styles.recipeLogSaveText}>Listo</Text></Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={styles.recipeLogLabel}>CANTIDAD (G)</Text>
+                <TextInput value={recipeLogGrams} onChangeText={setRecipeLogGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.recipeLogInput} />
+                <Text style={styles.recipeLogLabel}>COMIDA</Text>
+                <View style={styles.recipeLogCategories}>
+                  {mealCategories.map((category) => (
+                    <Pressable key={category.name} onPress={() => setRecipeLogCategory(category.name)} style={[styles.recipeLogCategory, recipeLogCategory === category.name && styles.recipeLogCategoryActive]}>
+                      <Text style={[styles.recipeLogCategoryText, recipeLogCategory === category.name && styles.recipeLogCategoryTextActive]}>{category.name}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {!!recipeLogError && <Text style={styles.recipeLogError}>{recipeLogError}</Text>}
+                <Pressable accessibilityRole="button" onPress={() => void addRecipeToToday()} disabled={recipeLogSaving} style={[styles.recipeLogSave, recipeLogSaving && { opacity: 0.6 }]}><Text style={styles.recipeLogSaveText}>{recipeLogSaving ? 'Guardando…' : 'Añadir a Hoy'}</Text></Pressable>
+              </>
+            )}
+          </View>
+        </View>
       </Modal>
 
       <Modal visible={scannerOpen} transparent animationType="fade" onRequestClose={closeScanner}>
@@ -2799,6 +2854,22 @@ const styles = StyleSheet.create({
   recipeNutritionSwipeHint: { color: '#92948A', fontSize: 8, fontWeight: '600', marginTop: 10, textAlign: 'right' },
   recipeIngredientList: { gap: 6 },
   recipeIngredientLine: { color: '#D4D6CD', fontSize: 10, lineHeight: 15 },
+  recipeLogBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 22, backgroundColor: 'rgba(0,0,0,0.68)' },
+  recipeLogSheet: { width: '100%', maxWidth: 430, borderRadius: 24, padding: 21, backgroundColor: '#1C1D1A', borderWidth: 1, borderColor: '#353630' },
+  recipeLogKicker: { color: '#E8FF64', fontSize: 9, letterSpacing: 1.5, fontWeight: '800' },
+  recipeLogTitle: { color: '#F3F4EE', fontSize: 22, fontWeight: '800', marginTop: 6 },
+  recipeLogCaption: { color: '#A8AAA2', fontSize: 12, lineHeight: 18, marginTop: 6, marginBottom: 8 },
+  recipeLogLabel: { color: '#C6C7C0', fontSize: 9, letterSpacing: 1, fontWeight: '700', marginBottom: 6, marginTop: 11 },
+  recipeLogInput: { backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  recipeLogCategories: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  recipeLogCategory: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 15, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
+  recipeLogCategoryActive: { backgroundColor: '#E8FF64', borderColor: '#E8FF64' },
+  recipeLogCategoryText: { color: '#A8AAA2', fontSize: 10, fontWeight: '700' },
+  recipeLogCategoryTextActive: { color: '#202119' },
+  recipeLogError: { color: '#FF9A8B', fontSize: 11, marginTop: 10 },
+  recipeLogSuccess: { color: '#E8FF64', fontSize: 12, lineHeight: 18, marginTop: 15 },
+  recipeLogSave: { alignItems: 'center', justifyContent: 'center', borderRadius: 16, paddingVertical: 13, marginTop: 15, backgroundColor: '#E8FF64' },
+  recipeLogSaveText: { color: '#202119', fontSize: 13, fontWeight: '800' },
   todayRecipeDetailPanel: { backgroundColor: '#222320', borderRadius: 16, borderWidth: 1, borderColor: '#353630', padding: 13, marginTop: 11 },
   todayRecipeDetailSection: { color: '#E8FF64', fontSize: 8, fontWeight: '800', letterSpacing: 1, marginBottom: 9 },
   todayRecipeDetailBody: { flex: 1, color: '#D4D6CD', fontSize: 10, lineHeight: 16 },
