@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 import { getNutraApiAuthHeaders, getNutraApiUrl } from './nutraApi';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;

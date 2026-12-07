@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 import { useFocusEffect } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';

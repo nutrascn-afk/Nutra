@@ -2,7 +2,7 @@ import { useCallback, useContext, useRef, useState, type ReactNode } from 'react
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 import * as SecureStore from 'expo-secure-store';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';

@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 import { useFocusEffect } from 'expo-router';
 import { getNutraFilePath } from '../components/auth-session';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';

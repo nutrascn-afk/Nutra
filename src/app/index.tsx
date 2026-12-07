@@ -29,7 +29,7 @@ import {
   useCameraPermissions,
   type BarcodeScanningResult,
 } from 'expo-camera';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
 import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';

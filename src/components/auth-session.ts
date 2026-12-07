@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from './nutra-file-system';
 import * as SecureStore from 'expo-secure-store';
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';

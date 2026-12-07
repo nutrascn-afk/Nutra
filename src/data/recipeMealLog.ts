@@ -1,5 +1,5 @@
 import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
-import * as FileSystem from 'expo-file-system/legacy';
+import * as FileSystem from '../components/nutra-file-system';
 
 export type RecipeMealLogInput = {
   name: string;
