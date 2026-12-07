@@ -2716,7 +2716,7 @@ const styles = StyleSheet.create({
   foodGrams: { color: '#ECEDE7', fontSize: 10, fontWeight: '700' },
   addMealInline: { alignItems: 'center', borderTopWidth: 1, borderTopColor: '#343530', paddingVertical: 13 },
   addMealInlineText: { color: '#E8FF64', fontSize: 12, fontWeight: '700' },
-  todayRecipesSection: { marginTop: 22, paddingHorizontal: 13, paddingTop: 20, paddingBottom: 18, borderTopWidth: 1, borderTopColor: '#343530' },
+  todayRecipesSection: { marginTop: 96, marginTop: 22, paddingHorizontal: 13, paddingTop: 20, paddingBottom: 18, borderTopWidth: 1, borderTopColor: '#343530' },
   todayRecipesHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   todayRecipeSuggestionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   todayRecipeRefreshInline: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: '#292A27', borderWidth: 1, borderColor: '#515448' },
