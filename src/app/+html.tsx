@@ -24,8 +24,9 @@ export default function Root({ children }: PropsWithChildren) {
             margin: 0;
             background: #0C0D0B;
           }
-          html, body { height: 100%; }
+          html, body { height: 100%; width: 100%; max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; }
           body { overflow-x: hidden; }
+          #root, #expo-root { width: 100%; max-width: 100vw; overflow-x: clip; }
           * { scrollbar-width: none; -ms-overflow-style: none; }
           *::-webkit-scrollbar { display: none; width: 0; height: 0; }
           @supports (height: 100dvh) {
