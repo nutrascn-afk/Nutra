@@ -61,7 +61,7 @@ export async function POST(request: Request) {
           'Separa todos los ingredientes comestibles mencionados. No inventes ingredientes ni cantidades exactas.',
           'Convierte medidas caseras a gramos y marca inferred=true cuando la cantidad se haya deducido o asumido.',
           'Devuelve calorías, proteína, carbohidratos, grasas y micronutrientes totales para los gramos de cada ingrediente, no por 100 g.',
-          'Usa kcal, gramos para macros, mg para micronutrientes y µg para vitaminas A, D y B12. Omite los micronutrientes que no se puedan estimar con confianza.',
+          'Usa kcal, gramos para macros, mg para micronutrientes y µg para vitaminas A, D y B12. Incluye siempre las 10 claves vitaminA, vitaminC, vitaminD, vitaminE, vitaminB12, calcium, iron, potassium, magnesium y zinc. Si falta un dato, devuelve una estimación razonable según el alimento; si no es posible, devuelve 0 y no omitas la clave.',
           'Son estimaciones de alimentos genéricos, no afirmes precisión clínica. Distingue el peso cocido del crudo si la descripción lo permite.',
           'No incluyas sal, agua ni condimentos sin aporte energético; sí incluye aceites, salsas y aderezos mencionados.',
           'Si falta información, usa confianza baja y pide brevemente en recommendation el detalle necesario. Evita consejos médicos o juicios sobre el cuerpo.',

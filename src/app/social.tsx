@@ -11,10 +11,7 @@ import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraDirectoryPath, getNutraFilePath, writeNutraFile } from '../components/auth-session';
 import { addRecipeMealToToday } from '../data/recipeMealLog';
 import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
-import { fetchMealDbCatalogue } from '../data/mealDbCatalogue';
-import { fetchWikibooksCatalogue } from '../data/wikibooksCatalogue';
-import { estimateRecipeNutrition } from '../data/recipeNutritionEstimate';
-import { analyzeRecipeIngredients, detectPotentialRecipeAllergens, dietaryPatterns, generateRecipeLibrary, mealSlots, recipeFitsDiet, shuffleRecipes, type CommunityRecipe as Recipe, type RecipeComment, type DietaryPattern, type MealSlot, type MicroKey } from '../data/socialRecipes';
+import { analyzeRecipeIngredients, completeRecipeMicros, detectPotentialRecipeAllergens, dietaryPatterns, generateRecipeLibrary, mealSlots, recipeFitsDiet, shuffleRecipes, type CommunityRecipe as Recipe, type RecipeComment, type DietaryPattern, type MealSlot, type MicroKey } from '../data/socialRecipes';
 import { getUserContentSafetyIssue } from '../data/contentSafety';
 import { isSupabaseConfigured, supabase } from '../components/supabase';
 
@@ -22,7 +19,6 @@ type DraftRecipe = { name: string; ingredients: string; instructions: string; im
 const recipeFile = () => getNutraFilePath('nutra-recipes.json');
 const profileFile = () => getNutraFilePath('nutra-profile.json');
 const reportsFile = () => getNutraFilePath('nutra-community-reports.json');
-const catalogueCacheFile = () => getNutraFilePath('recipe-catalogue-v2.json');
 const likedRecipesFile = () => getNutraFilePath('nutra-liked-recipes.json');
 const imageDirectory = () => getNutraDirectoryPath('recipe-images/');
 const blankRecipe = (): DraftRecipe => ({ name: '', ingredients: '', instructions: '', private: false, commentsEnabled: true, mealSlot: 'Comida' });
@@ -48,7 +44,7 @@ function mapSharedRecipe(row: any, likes: string[], likeCount: number, comments:
   return {
     id: String(row.id), name: String(row.title || 'Receta'), ingredients: String(row.ingredients || ''), instructions: String(row.instructions || ''),
     calories: Number(nutrition.calories) || 0, protein: Number(nutrition.protein) || 0, carbs: Number(nutrition.carbs) || 0, fat: Number(nutrition.fat) || 0,
-    micros: nutrition.micros && typeof nutrition.micros === 'object' ? nutrition.micros : {}, author: String(row.author_name || 'Usuario Nutra'),
+    micros: completeRecipeMicros(nutrition.micros && typeof nutrition.micros === 'object' ? nutrition.micros : {}), author: String(row.author_name || 'Usuario Nutra'),
     image: typeof row.image_path === 'string' ? row.image_path : undefined, mine: row.author_id === userId, private: false,
     commentsEnabled: row.comments_enabled !== false, likes, likeCount, comments, mealSlot: mealSlots.includes(row.meal_slot) ? row.meal_slot : 'Comida',
     nutritionEstimate: row.nutrition_is_estimated !== false, nutritionNote: typeof nutrition.note === 'string' ? nutrition.note : undefined,
@@ -165,49 +161,21 @@ export default function SocialScreen() {
     let mounted = true;
     async function loadRecipes() {
       let saved: Recipe[] = [];
-      let cachedCatalogue: { savedAt: number; recipes: Recipe[] } | null = null;
       try {
         const path = recipeFile();
         if (path && (await FileSystem.getInfoAsync(path)).exists) {
           const stored = JSON.parse(await FileSystem.readAsStringAsync(path)) as Recipe[];
           if (Array.isArray(stored)) {
             const ownRecipes = stored.filter((recipe) => recipe && recipe.mine);
-            saved = ownRecipes.map((recipe) => recipe.likes?.includes('local-user') ? { ...recipe, likes: recipe.likes.filter((id) => id !== 'local-user'), likeCount: Math.max(0, (recipe.likeCount ?? recipe.likes.length) - 1) } : recipe);
+            saved = ownRecipes.map((recipe) => ({ ...recipe, micros: completeRecipeMicros(recipe.micros), ...(recipe.likes?.includes('local-user') ? { likes: recipe.likes.filter((id) => id !== 'local-user'), likeCount: Math.max(0, (recipe.likeCount ?? recipe.likes.length) - 1) } : {}) }));
             if (saved.some((recipe, index) => recipe !== ownRecipes[index]) && path) await writeNutraFile(path, JSON.stringify(saved));
           }
         }
       } catch { /* Keep the generated catalog available when local storage cannot be read. */ }
-      try {
-        const path = catalogueCacheFile();
-        if (path && (await FileSystem.getInfoAsync(path)).exists) {
-          const stored = JSON.parse(await FileSystem.readAsStringAsync(path)) as { savedAt?: number; recipes?: Recipe[] };
-          if (Array.isArray(stored.recipes)) cachedCatalogue = { savedAt: Number(stored.savedAt) || 0, recipes: stored.recipes.map(estimateRecipeNutrition) };
-        }
-      } catch { /* Fetch the catalog again if its local copy cannot be read. */ }
       if (mounted) {
-        setCommunityRecipes(shuffleRecipes([...recipeLibrary, ...(cachedCatalogue?.recipes || [])]));
+        setCommunityRecipes(shuffleRecipes(recipeLibrary));
         setRecipes(saved);
-        setLoading(!cachedCatalogue?.recipes.length);
-      }
-      if (cachedCatalogue?.recipes.length && Date.now() - cachedCatalogue.savedAt < 30 * 24 * 60 * 60 * 1000) return;
-      const [mealDbResult, wikibooksResult] = await Promise.allSettled([fetchMealDbCatalogue(), fetchWikibooksCatalogue()]);
-      const importedMealDb = mealDbResult.status === 'fulfilled' ? mealDbResult.value : [];
-      const knownNames = new Set([...recipeLibrary, ...importedMealDb].map((recipe) => normalizeSocialSearch(recipe.name)));
-      const importedWikibooks = (wikibooksResult.status === 'fulfilled' ? wikibooksResult.value : []).filter((recipe) => !knownNames.has(normalizeSocialSearch(recipe.name)));
-      const imported = [...importedMealDb, ...importedWikibooks].map(estimateRecipeNutrition);
-      if (!mounted) return;
-      if (imported.length) {
-        setCommunityRecipes(shuffleRecipes([...recipeLibrary, ...imported]));
         setLoading(false);
-        if (importedMealDb.length !== 465 || importedWikibooks.length !== 500) setNotice(`Hay ${recipeLibrary.length + imported.length} recetas disponibles. La fuente externa devolvió ${importedWikibooks.length} de las 500 nuevas con imagen; puedes volver a cargar con conexión estable.`);
-        const path = catalogueCacheFile();
-        if (path) {
-          try { await FileSystem.writeAsStringAsync(path, JSON.stringify({ savedAt: Date.now(), recipes: imported })); }
-          catch { setNotice('Recetas listas; no se pudo guardar el catálogo sin conexión.'); }
-        }
-      } else if (mounted) {
-        setLoading(false);
-        if (!cachedCatalogue?.recipes.length) setNotice('No se pudo conectar al catálogo de recetas. Comprueba la conexión e inténtalo de nuevo.');
       }
     }
     void loadRecipes();

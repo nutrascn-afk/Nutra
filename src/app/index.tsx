@@ -77,6 +77,10 @@ type Micronutrients = {
   zinc?: number | null;
 };
 type MicronutrientKey = keyof Micronutrients;
+const micronutrientKeys: MicronutrientKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
+function completeMicronutrients(values?: Partial<Micronutrients> | null): Micronutrients {
+  return Object.fromEntries(micronutrientKeys.map((key) => [key, typeof values?.[key] === 'number' && Number.isFinite(values[key]) ? values[key] : 0])) as Micronutrients;
+}
 type MicroItem = { key: MicronutrientKey; name: string; unit: string; reference: number };
 const swipeMicroPages: { title: string; caption: string; items: MicroItem[] }[] = [
   {
@@ -173,7 +177,7 @@ function MacroProgressCard({ label, value, goal, unit, featured = false, overCol
     <View style={[styles.metricTile, featured && styles.metricTileFeatured]}>
       <View style={styles.metricTileCopy}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={[styles.metricTitle, featured && styles.metricTitleFeatured, overColor ? { color: overColor } : null]}>{label}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, featured && styles.metricValueFeatured, overColor ? { color: overColor } : null]}>
+        <Text adjustsFontSizeToFit minimumFontScale={0.68} style={[styles.metricValue, featured && styles.metricValueFeatured, overColor ? { color: overColor } : null]}>
           {format(value)} <Text style={[featured ? styles.metricGoalFeatured : styles.metricGoal, overColor ? { color: overColor } : null]}>/ {format(goal)} {unit}</Text>
         </Text>
       </View>
@@ -215,20 +219,9 @@ function countCurrentStreak(checkIns: string[]) {
   return streak;
 }
 
-function scaleMicronutrients(values: Micronutrients | undefined, factor: number): Micronutrients | undefined {
-  if (!values) return undefined;
-  return {
-    vitaminA: values.vitaminA === null ? null : values.vitaminA * factor,
-    vitaminC: values.vitaminC === null ? null : values.vitaminC * factor,
-    vitaminD: values.vitaminD === null ? null : values.vitaminD * factor,
-    calcium: values.calcium === null ? null : values.calcium * factor,
-    iron: values.iron === null ? null : values.iron * factor,
-    potassium: values.potassium === null ? null : values.potassium * factor,
-    vitaminE: values.vitaminE == null ? null : values.vitaminE * factor,
-    vitaminB12: values.vitaminB12 == null ? null : values.vitaminB12 * factor,
-    magnesium: values.magnesium == null ? null : values.magnesium * factor,
-    zinc: values.zinc == null ? null : values.zinc * factor,
-  };
+function scaleMicronutrients(values: Micronutrients | undefined, factor: number): Micronutrients {
+  const complete = completeMicronutrients(values);
+  return Object.fromEntries(micronutrientKeys.map((key) => [key, (complete[key] ?? 0) * factor])) as Micronutrients;
 }
 
 const commonFoods: NutritionFood[] = [
@@ -386,10 +379,10 @@ const commonMicronutrients: Record<string, Micronutrients> = {
   'Yogur natural': { vitaminA: 27, vitaminC: 0.5, vitaminD: 0.1, calcium: 121, iron: 0.05, potassium: 155 },
 };
 
-function commonMicronutrientsForFood(name: string): Micronutrients | undefined {
+function commonMicronutrientsForFood(name: string): Micronutrients {
   const normalized = normalizeFoodName(name);
   const isPasta = normalized.includes('macarron') || normalized.includes('espaguet') || normalized.includes('codito');
-  if (!isPasta) return commonMicronutrients[name];
+  if (!isPasta) return completeMicronutrients(commonMicronutrients[name]);
   const cooked = normalized.includes('cocido');
   if (normalized.includes('lenteja')) return cooked
     ? { vitaminA: 1, vitaminC: 0, vitaminD: 0, vitaminE: 0.2, vitaminB12: 0, calcium: 12, iron: 2.2, potassium: 230, magnesium: 27, zinc: 1.2 }
@@ -500,7 +493,7 @@ function foodIconFor(name: string) {
 }
 
 function addMissingCommonMicronutrients(meal: Meal): Meal {
-  if (meal.micronutrients) return meal;
+  if (meal.micronutrients) return { ...meal, micronutrients: completeMicronutrients(meal.micronutrients) };
   return { ...meal, micronutrients: scaleMicronutrients(commonMicronutrientsForFood(meal.name), meal.grams / 100) };
 }
 
@@ -1608,12 +1601,11 @@ export default function HomeScreen() {
     }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
     const keys: MicronutrientKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
     const micros = Object.fromEntries(keys.map((key) => {
-      const available = ingredients.some((item) => typeof item.food.micronutrients?.[key] === 'number');
       const amount = ingredients.reduce((sum, item) => {
         const value = item.food.micronutrients?.[key];
         return sum + (typeof value === 'number' ? value * item.grams / 100 : 0);
       }, 0) / (totalGrams / 100);
-      return [key, available ? amount : null];
+      return [key, amount];
     })) as Micronutrients;
     const name = dishDescription.trim().slice(0, 80) || 'Plato descrito';
     setDishIngredients(ingredients);
@@ -1660,7 +1652,7 @@ export default function HomeScreen() {
       if (!Array.isArray(data.ingredients) || !data.ingredients.length) throw new Error('La IA no detectó ingredientes.');
       const ingredients = (data.ingredients as AiDishIngredient[]).slice(0, 20).map((item) => {
         const grams = Math.max(1, Number(item.grams) || 100);
-        const per100 = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? value * 100 / grams : null;
+        const per100 = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? value * 100 / grams : 0;
         return {
           grams,
           inferred: Boolean(item.inferred),
@@ -1730,16 +1722,16 @@ export default function HomeScreen() {
               carbs: value('carbohydrates_100g'),
               fat: value('fat_100g'),
               micronutrients: {
-                vitaminA: Number.isFinite(value('vitamin-a_100g')) ? value('vitamin-a_100g') : null,
-                vitaminC: Number.isFinite(value('vitamin-c_100g')) ? value('vitamin-c_100g') : null,
-                vitaminD: Number.isFinite(value('vitamin-d_100g')) ? value('vitamin-d_100g') : null,
-                calcium: Number.isFinite(value('calcium_100g')) ? value('calcium_100g') : null,
-                iron: Number.isFinite(value('iron_100g')) ? value('iron_100g') : null,
-                potassium: Number.isFinite(value('potassium_100g')) ? value('potassium_100g') : null,
-                vitaminE: Number.isFinite(value('vitamin-e_100g')) ? value('vitamin-e_100g') : null,
-                vitaminB12: Number.isFinite(value('vitamin-b12_100g')) ? value('vitamin-b12_100g') : null,
-                magnesium: Number.isFinite(value('magnesium_100g')) ? value('magnesium_100g') : null,
-                zinc: Number.isFinite(value('zinc_100g')) ? value('zinc_100g') : null,
+                vitaminA: Number.isFinite(value('vitamin-a_100g')) ? value('vitamin-a_100g') : 0,
+                vitaminC: Number.isFinite(value('vitamin-c_100g')) ? value('vitamin-c_100g') : 0,
+                vitaminD: Number.isFinite(value('vitamin-d_100g')) ? value('vitamin-d_100g') : 0,
+                calcium: Number.isFinite(value('calcium_100g')) ? value('calcium_100g') : 0,
+                iron: Number.isFinite(value('iron_100g')) ? value('iron_100g') : 0,
+                potassium: Number.isFinite(value('potassium_100g')) ? value('potassium_100g') : 0,
+                vitaminE: Number.isFinite(value('vitamin-e_100g')) ? value('vitamin-e_100g') : 0,
+                vitaminB12: Number.isFinite(value('vitamin-b12_100g')) ? value('vitamin-b12_100g') : 0,
+                magnesium: Number.isFinite(value('magnesium_100g')) ? value('magnesium_100g') : 0,
+                zinc: Number.isFinite(value('zinc_100g')) ? value('zinc_100g') : 0,
               } as Micronutrients,
             };
             if (food.name && [food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)) {
@@ -1785,7 +1777,7 @@ export default function HomeScreen() {
           };
           const findOptionalNutrient = (ids: string[], names: string[]) => {
             const value = findNutrient(ids, names);
-            return Number.isFinite(value) ? value : null;
+            return Number.isFinite(value) ? value : 0;
           };
           const food = {
             name: item.description || query,
@@ -1850,7 +1842,7 @@ export default function HomeScreen() {
       );
       const optionalNutrient = (key: string) => {
         const value = Number(nutrients[key]);
-        return Number.isFinite(value) ? value : null;
+        return Number.isFinite(value) ? value : 0;
       };
       const food: NutritionFood = {
         name: product.product_name || product.product_name_es || `Producto ${code}`,
@@ -2344,7 +2336,7 @@ export default function HomeScreen() {
                     <View style={styles.healthScore}><Text style={styles.healthScoreNumber}>{rating.score}</Text><Text style={styles.healthScoreOutOf}>/10</Text></View>
                     <View style={styles.healthCopy}><Text style={styles.detailEyebrow}>VALORACIÓN ORIENTATIVA</Text><Text style={styles.healthReason}>{rating.reason}</Text></View>
                   </View>
-                  <Text style={styles.detailDisclaimer}>Estimación según el tipo de alimento y los datos disponibles. No considera siempre fibra, azúcares, sodio ni la preparación.</Text>
+                  <Text style={styles.detailDisclaimer}>Estimación según el tipo de alimento y los datos disponibles. Los micronutrientes que la fuente no aporta se muestran como 0 estimado. No considera siempre fibra, azúcares, sodio ni la preparación.</Text>
                 </>
               );
             })()}
