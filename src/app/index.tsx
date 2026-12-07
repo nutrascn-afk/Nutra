@@ -379,10 +379,69 @@ const commonMicronutrients: Record<string, Micronutrients> = {
   'Yogur natural': { vitaminA: 27, vitaminC: 0.5, vitaminD: 0.1, calcium: 121, iron: 0.05, potassium: 155 },
 };
 
+function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
+  const name = normalizeFoodName(food.name);
+  const empty = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0, vitaminB12: 0, calcium: 0, iron: 0, potassium: 0, magnesium: 0, zinc: 0 };
+  let estimate: Micronutrients = empty;
+
+  if (/^(agua|agua mineral|agua con gas)$/.test(name) || /refresco|cola|bebida energetica|bebida isotonica|caramelo|golosina|chuche/.test(name)) {
+    estimate = empty;
+  } else if (/aceite|oil|mantequilla|margarina/.test(name)) {
+    estimate = { ...empty, vitaminE: /aceite de oliva|olive oil/.test(name) ? 14.4 : 2.3 };
+  } else if (/batata|boniato|camote|sweet potato/.test(name)) {
+    estimate = { vitaminA: 709, vitaminC: 2.4, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 38, iron: 0.7, potassium: 475, magnesium: 27, zinc: 0.3 };
+  } else if (/papa|patata|potato/.test(name)) {
+    estimate = { vitaminA: 0, vitaminC: 13, vitaminD: 0, vitaminE: 0.01, vitaminB12: 0, calcium: 5, iron: 0.31, potassium: 379, magnesium: 22, zinc: 0.3 };
+  } else if (/higado|viscera/.test(name)) {
+    estimate = { vitaminA: 6500, vitaminC: 20, vitaminD: 1, vitaminE: 0.6, vitaminB12: 60, calcium: 8, iron: 6.5, potassium: 300, magnesium: 20, zinc: 4 };
+  } else if (/salmon|atun|pescado|merluza|bacalao|sardina|trucha|dorada|lubina|marisco|gamba|camaron|langostino|pulpo|calamar|mejillon|almeja|ostra/.test(name)) {
+    estimate = { vitaminA: 20, vitaminC: 0, vitaminD: 4, vitaminE: 1.5, vitaminB12: 3, calcium: 25, iron: 1, potassium: 300, magnesium: 30, zinc: 1 };
+  } else if (/pollo|pavo|ternera|vacuno|res|cerdo|cordero|carne|hamburguesa|jamon|chorizo|salchicha|bacon|salami|panceta|conejo|venado|ciervo|pato|pavo|higado/.test(name)) {
+    const proteinFactor = Math.max(0.5, Math.min(1.8, food.protein / 20));
+    estimate = { vitaminA: 5, vitaminC: 0, vitaminD: 0.2, vitaminE: 0.4, vitaminB12: 2.5 * proteinFactor, calcium: 15, iron: 1.5 * proteinFactor, potassium: 280 * proteinFactor, magnesium: 25, zinc: 2.5 * proteinFactor };
+  } else if (/lenteja|garbanzo|frijol|alubia|soja|soya|tofu|legumbre/.test(name)) {
+    estimate = { vitaminA: 2, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 35, iron: 3, potassium: 350, magnesium: 45, zinc: 1.5 };
+  } else if (/huevo|leche|queso|yogur|yogurt|crema/.test(name)) {
+    estimate = { vitaminA: 70, vitaminC: 0.5, vitaminD: 1, vitaminE: 0.5, vitaminB12: 0.8, calcium: 120, iron: 0.5, potassium: 140, magnesium: 15, zinc: 1 };
+  } else if (/manzana|pera|platano|banana|naranja|mandarina|limon|lima|pomelo|uva|fresa|arandano|frambuesa|mora|cereza|melocoton|nectarina|albaricoque|ciruela|mango|pina|papaya|sandia|melon|kiwi|coco|granada|guayaba|maracuya|lichi|caqui|higo|datil|carambola|guanabana|chirimoya|membrillo|nispero|kumquat|yaca|jackfruit|durian|fruta|tuna de nopal/.test(name)) {
+    const citrusOrBerry = /naranja|mandarina|limon|lima|pomelo|fresa|arandano|frambuesa|kiwi|guayaba|papaya/.test(name);
+    const orangeFruit = /mango|papaya|albaricoque|melon|mamey/.test(name);
+    estimate = { vitaminA: orangeFruit ? 50 : 5, vitaminC: citrusOrBerry ? 35 : 8, vitaminD: 0, vitaminE: 0.4, vitaminB12: 0, calcium: 15, iron: 0.3, potassium: 180, magnesium: 15, zinc: 0.2 };
+  } else if (/brocoli|coliflor|repollo|espinaca|lechuga|col rizada|acelga|berza|coles|tomate|pimiento|pepino|calabacin|berenjena|zanahoria|cebolla|ajo|puerro|apio|esparrago|judia|guisante|maiz|calabaza|champi|seta|rabano|remolacha|nabo|chirivia|alcachofa|hinojo|okra|quingombo|yuca|mandioca|taro|name|berro|rucula|endibia|escarola|chayote|jicama|palmito|nopal/.test(name)) {
+    const leafy = /espinaca|lechuga|col rizada|acelga|berza|berro|rucula|endibia|escarola/.test(name);
+    const carotenoid = leafy || /zanahoria|calabaza/.test(name);
+    const vitaminC = /brocoli|pimiento|coliflor|berro|coles/.test(name) ? 45 : 12;
+    estimate = { vitaminA: carotenoid ? 250 : 15, vitaminC, vitaminD: /champi|seta/.test(name) ? 0.2 : 0, vitaminE: 0.5, vitaminB12: 0, calcium: leafy ? 70 : 25, iron: leafy ? 1.5 : 0.6, potassium: 260, magnesium: leafy ? 35 : 18, zinc: 0.4 };
+  } else if (/arroz|avena|pasta|macarron|espaguet|codito|pan|tortilla|quinoa|cereal|harina|maiz/.test(name)) {
+    const whole = /integral|avena|quinoa/.test(name);
+    estimate = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: whole ? 0.4 : 0.1, vitaminB12: 0, calcium: 20, iron: whole ? 2 : 1, potassium: whole ? 180 : 90, magnesium: whole ? 70 : 25, zinc: whole ? 1.5 : 0.7 };
+  } else if (food.protein > 8) {
+    estimate = { vitaminA: 5, vitaminC: 0, vitaminD: 0.2, vitaminE: 0.3, vitaminB12: 1.2, calcium: 20, iron: 1.2, potassium: 220, magnesium: 25, zinc: 1.5 };
+  } else {
+    estimate = { vitaminA: 2, vitaminC: 1, vitaminD: 0, vitaminE: 0.2, vitaminB12: 0, calcium: 10, iron: 0.3, potassium: 60, magnesium: 8, zinc: 0.2 };
+  }
+
+  const provided = { ...commonMicronutrients[food.name], ...commonMicronutrientsForAlias(name), ...food.micronutrients };
+  return Object.fromEntries(micronutrientKeys.map((key) => {
+    const value = provided[key];
+    return [key, typeof value === 'number' && Number.isFinite(value) && (value > 0 || estimate[key] === 0) ? value : estimate[key]];
+  })) as Micronutrients;
+}
+
+function commonMicronutrientsForAlias(name: string): Partial<Micronutrients> | undefined {
+  if (/^(papa|patata) cocida$/.test(name)) return { vitaminA: 0, vitaminC: 13, vitaminD: 0, vitaminE: 0.01, vitaminB12: 0, calcium: 5, iron: 0.31, potassium: 379, magnesium: 22, zinc: 0.3 };
+  if (/^(papa|patata) frita/.test(name)) return { vitaminA: 0, vitaminC: 8, vitaminD: 0, vitaminE: 2, vitaminB12: 0, calcium: 15, iron: 0.8, potassium: 535, magnesium: 25, zinc: 0.4 };
+  if (/^(batata|boniato) cocida$/.test(name)) return { vitaminA: 709, vitaminC: 2.4, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 38, iron: 0.7, potassium: 475, magnesium: 27, zinc: 0.3 };
+  return undefined;
+}
+
 function commonMicronutrientsForFood(name: string): Micronutrients {
   const normalized = normalizeFoodName(name);
   const isPasta = normalized.includes('macarron') || normalized.includes('espaguet') || normalized.includes('codito');
-  if (!isPasta) return completeMicronutrients(commonMicronutrients[name]);
+  if (!isPasta) {
+    const food = commonFoods.find((candidate) => normalizeFoodName(candidate.name) === normalized);
+    return estimatedMicronutrientsForFood(food || { name, calories: 0, protein: 0, carbs: 0, fat: 0 });
+  }
   const cooked = normalized.includes('cocido');
   if (normalized.includes('lenteja')) return cooked
     ? { vitaminA: 1, vitaminC: 0, vitaminD: 0, vitaminE: 0.2, vitaminB12: 0, calcium: 12, iron: 2.2, potassium: 230, magnesium: 27, zinc: 1.2 }
@@ -493,8 +552,21 @@ function foodIconFor(name: string) {
 }
 
 function addMissingCommonMicronutrients(meal: Meal): Meal {
-  if (meal.micronutrients) return { ...meal, micronutrients: completeMicronutrients(meal.micronutrients) };
-  return { ...meal, micronutrients: scaleMicronutrients(commonMicronutrientsForFood(meal.name), meal.grams / 100) };
+  const grams = Math.max(meal.grams, 1);
+  const estimate = estimatedMicronutrientsForFood({
+    name: meal.name,
+    calories: meal.calories * 100 / grams,
+    protein: meal.protein * 100 / grams,
+    carbs: meal.carbs * 100 / grams,
+    fat: meal.fat * 100 / grams,
+  });
+  const availablePer100 = meal.micronutrients ? Object.fromEntries(micronutrientKeys.map((key) => {
+    const stored = meal.micronutrients?.[key];
+    const estimated = estimate[key];
+    const storedPer100 = typeof stored === 'number' && Number.isFinite(stored) ? stored * 100 / grams : NaN;
+    return [key, Number.isFinite(storedPer100) && (storedPer100 > 0 || estimated === 0) ? storedPer100 : estimated];
+  })) as Micronutrients : commonMicronutrientsForFood(meal.name);
+  return { ...meal, micronutrients: scaleMicronutrients(availablePer100, grams / 100) };
 }
 
 const format = (value: number) =>
@@ -925,6 +997,9 @@ for (const food of [...generatedFishFoods, ...generatedFruitFoods, ...generatedV
     existingCatalogNames.add(name);
   }
 }
+
+// Every built-in food, including generated preparation variants, is ready with all ten micronutrients.
+for (const food of commonFoods) food.micronutrients = estimatedMicronutrientsForFood(food);
 
 function getHealthRating(name: string) {
   const food = normalizeFoodName(name);
@@ -1552,7 +1627,7 @@ export default function HomeScreen() {
   }
 
   function chooseFood(food: NutritionFood) {
-    setSelectedFood(food);
+    setSelectedFood({ ...food, micronutrients: estimatedMicronutrientsForFood(food) });
     if (food.recipeServingGrams) setGrams(String(Math.round(food.recipeServingGrams)));
     setFoodQuery(food.name);
     setStatus('Valores nutricionales por cada 100 g.');
@@ -1653,23 +1728,24 @@ export default function HomeScreen() {
       const ingredients = (data.ingredients as AiDishIngredient[]).slice(0, 20).map((item) => {
         const grams = Math.max(1, Number(item.grams) || 100);
         const per100 = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? value * 100 / grams : 0;
+        const food: NutritionFood = {
+          name: String(item.name || 'Ingrediente'),
+          calories: per100(item.calories),
+          protein: per100(item.protein),
+          carbs: per100(item.carbs),
+          fat: per100(item.fat),
+          micronutrients: {
+            vitaminA: per100(item.micronutrients?.vitaminA), vitaminC: per100(item.micronutrients?.vitaminC),
+            vitaminD: per100(item.micronutrients?.vitaminD), vitaminE: per100(item.micronutrients?.vitaminE),
+            vitaminB12: per100(item.micronutrients?.vitaminB12), calcium: per100(item.micronutrients?.calcium),
+            iron: per100(item.micronutrients?.iron), potassium: per100(item.micronutrients?.potassium),
+            magnesium: per100(item.micronutrients?.magnesium), zinc: per100(item.micronutrients?.zinc),
+          },
+        };
         return {
           grams,
           inferred: Boolean(item.inferred),
-          food: {
-            name: String(item.name || 'Ingrediente'),
-            calories: per100(item.calories) ?? 0,
-            protein: per100(item.protein) ?? 0,
-            carbs: per100(item.carbs) ?? 0,
-            fat: per100(item.fat) ?? 0,
-            micronutrients: {
-              vitaminA: per100(item.micronutrients?.vitaminA), vitaminC: per100(item.micronutrients?.vitaminC),
-              vitaminD: per100(item.micronutrients?.vitaminD), vitaminE: per100(item.micronutrients?.vitaminE),
-              vitaminB12: per100(item.micronutrients?.vitaminB12), calcium: per100(item.micronutrients?.calcium),
-              iron: per100(item.micronutrients?.iron), potassium: per100(item.micronutrients?.potassium),
-              magnesium: per100(item.micronutrients?.magnesium), zinc: per100(item.micronutrients?.zinc),
-            },
-          },
+          food: { ...food, micronutrients: estimatedMicronutrientsForFood(food) },
         };
       });
       applyDishIngredients(ingredients, typeof data.recommendation === 'string' ? data.recommendation : '', Array.isArray(data.unrecognized) ? data.unrecognized.map(String) : [], 'ia');
@@ -1867,7 +1943,7 @@ export default function HomeScreen() {
         throw new Error('incomplete');
       }
 
-      setSelectedFood(food);
+      setSelectedFood({ ...food, micronutrients: estimatedMicronutrientsForFood(food) });
       setFoodQuery(food.name);
       setStatus('Producto encontrado. Ajusta los gramos consumidos.');
     } catch (error: any) {
@@ -2066,7 +2142,7 @@ export default function HomeScreen() {
               {selectedMeals.map((meal) => (
                 <View key={meal.id} style={styles.loggedMealEntry}>
                   <View style={styles.foodRow}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => setSelectedMealDetail(meal)} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => setSelectedMealDetail(addMissingCommonMicronutrients(meal))} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
                       <View style={styles.foodIconBadge}><Text style={styles.foodIcon}>{foodIconFor(meal.name)}</Text></View>
                       <View style={styles.foodCopy}>
                         <Text style={styles.foodName}>{meal.name}</Text>
@@ -2229,6 +2305,7 @@ export default function HomeScreen() {
                 <View style={styles.dishMicrosGrid}>
                   {([
                     ['Vit. A', 'vitaminA', 'µg'], ['Vit. C', 'vitaminC', 'mg'], ['Vit. D', 'vitaminD', 'µg'],
+                    ['Vit. E', 'vitaminE', 'mg'], ['Vit. B12', 'vitaminB12', 'µg'],
                     ['Calcio', 'calcium', 'mg'], ['Hierro', 'iron', 'mg'], ['Potasio', 'potassium', 'mg'],
                     ['Magnesio', 'magnesium', 'mg'], ['Zinc', 'zinc', 'mg'],
                   ] as const).map(([label, key, unit]) => {
@@ -2730,7 +2807,7 @@ const styles = StyleSheet.create({
   recipeDismissTopArea: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%', zIndex: 0, elevation: 0 }, recipeDismissBottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '25%', zIndex: 0, elevation: 0 },
   modalKeyboardArea: { flex: 1, justifyContent: 'center' },
   modalScroll: { width: '100%', maxHeight: '96%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
-  detailModalScroll: { zIndex: 1, width: '100%', maxHeight: '84%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
+  detailModalScroll: { zIndex: 1, width: '100%', maxHeight: '78%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', marginTop: 16, borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   detailModalCard: { backgroundColor: '#1A1B19', borderRadius: 28, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
   detailTitleBlock: { maxWidth: 220 },
   detailCaloriesCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#292B22', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 15, marginTop: 8, borderWidth: 1, borderColor: '#41452C' },
@@ -2790,9 +2867,9 @@ const styles = StyleSheet.create({
   dishMicroItem: { width: '48%', color: '#D5D7CC', fontSize: 10 },
   amountHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 9 },
   amountHint: { color: '#9B9D94', fontSize: 9, marginTop: 1 },
-  gramInputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630', borderRadius: 13, paddingHorizontal: 11, minWidth: 84, justifyContent: 'center' },
-  gramInput: { fontFamily: 'Inter_700Bold', color: '#F3F4EE', minWidth: 38, textAlign: 'right', paddingVertical: 8, fontSize: 14, fontWeight: '700' },
-  gramUnit: { color: '#E8FF64', fontSize: 12, fontWeight: '700', marginLeft: 5 },
+  gramInputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630', borderRadius: 11, paddingHorizontal: 7, width: 72, minWidth: 72, justifyContent: 'center' },
+  gramInput: { fontFamily: 'Inter_700Bold', color: '#F3F4EE', minWidth: 32, width: 36, textAlign: 'right', paddingVertical: 6, fontSize: 13, fontWeight: '700' },
+  gramUnit: { color: '#E8FF64', fontSize: 11, fontWeight: '700', marginLeft: 4 },
   searchButton: { backgroundColor: '#292B22', borderWidth: 1, borderColor: '#777F3A', borderRadius: 13, padding: 12, alignItems: 'center', marginTop: 8 },
   searchButtonText: { color: '#E8FF64', fontSize: 11, fontWeight: '700' },
   resultRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, marginTop: 5, borderRadius: 13, backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630' },
