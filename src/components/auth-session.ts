@@ -166,7 +166,7 @@ export async function deleteCurrentAccount() {
   if (session) {
     const { error } = await supabase.rpc('delete_my_account');
     if (error) throw error;
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   }
   const stored = await SecureStore.getItemAsync(AUTH_SESSION_KEY);
   let localAccount: LocalEmailAccount | null = null;
