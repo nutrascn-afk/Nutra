@@ -14,8 +14,9 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
+      blurEffect="systemMaterialDark"
       indicatorColor={colors.backgroundElement}
+      iconColor="#8D9085"
       labelStyle={{ selected: { color: '#E8FF64' } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{labels.today[language]}</NativeTabs.Trigger.Label>

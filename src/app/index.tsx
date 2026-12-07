@@ -13,6 +13,7 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   TextInput,
   View,
@@ -161,6 +162,24 @@ function NutrientSwipePage({
           </View>
         );
       })}
+      </View>
+    </View>
+  );
+}
+
+function MacroProgressCard({ label, value, goal, unit, featured = false, overColor }: { label: string; value: number; goal: number; unit: string; featured?: boolean; overColor?: string }) {
+  const progress = Math.max(0, Math.min(1, value / Math.max(goal, 1)));
+  const foreground = overColor || (featured ? '#30351A' : colors.green);
+  return (
+    <View style={[styles.metricTile, featured && styles.metricTileFeatured]}>
+      <View style={styles.metricTileCopy}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={[styles.metricTitle, featured && styles.metricTitleFeatured, overColor ? { color: overColor } : null]}>{label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, featured && styles.metricValueFeatured, overColor ? { color: overColor } : null]}>
+          {format(value)} <Text style={[featured ? styles.metricGoalFeatured : styles.metricGoal, overColor ? { color: overColor } : null]}>/ {format(goal)} {unit}</Text>
+        </Text>
+      </View>
+      <View style={[styles.metricTrack, featured && styles.metricTrackFeatured]}>
+        <View style={[styles.metricFill, featured && styles.metricFillFeatured, { width: `${progress * 100}%`, backgroundColor: foreground }]} />
       </View>
     </View>
   );
@@ -1000,6 +1019,7 @@ export default function HomeScreen() {
   const [metricsPageWidth, setMetricsPageWidth] = useState(0);
   const [metricsPageIndex, setMetricsPageIndex] = useState(0);
   const [metricsPageHeights, setMetricsPageHeights] = useState<number[]>([]);
+  const metricsPagerRef = useRef<ScrollViewInstance | null>(null);
   const [metricsScrollX] = useState(() => new Animated.Value(0));
   const [weekSlide] = useState(() => new Animated.Value(0));
   const [weekDayScales] = useState(() => Array.from({ length: 7 }, () => new Animated.Value(1)));
@@ -1156,6 +1176,10 @@ export default function HomeScreen() {
     outputRange: [baseMetricsHeight, metricsPageHeights[1] || baseMetricsHeight, metricsPageHeights[2] || metricsPageHeights[1] || baseMetricsHeight],
     extrapolate: 'clamp',
   });
+  const openMetricsPage = (index: number) => {
+    setMetricsPageIndex(index);
+    if (metricsPageWidth > 0) metricsPagerRef.current?.scrollTo({ x: metricsPageWidth * index, animated: true });
+  };
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
     return () => {
@@ -1962,10 +1986,18 @@ export default function HomeScreen() {
         </Animated.View>
 
         <View style={styles.metricsPagerFrame}>
+          <View style={styles.metricPageTabs}>
+            {['Macros', 'Vitaminas', 'Minerales'].map((label, index) => <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: metricsPageIndex === index }} onPress={() => openMetricsPage(index)} style={[styles.metricPageTab, metricsPageIndex === index && styles.metricPageTabActive]}><Text style={[styles.metricPageTabText, metricsPageIndex === index && styles.metricPageTabTextActive]}>{label}</Text></Pressable>)}
+          </View>
           <Animated.View style={{ height: metricsAnimatedHeight, overflow: 'hidden' }}>
           <ScrollView
+            ref={metricsPagerRef}
             horizontal
             pagingEnabled
+            nestedScrollEnabled
+            directionalLockEnabled
+            bounces={false}
+            decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
             style={styles.metricsPager}
             onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: metricsScrollX } } }], { useNativeDriver: false })}
@@ -1974,35 +2006,19 @@ export default function HomeScreen() {
             onMomentumScrollEnd={({ nativeEvent }) => {
               if (metricsPageWidth > 0) setMetricsPageIndex(Math.round(nativeEvent.contentOffset.x / metricsPageWidth));
             }}>
-            <View style={{ width: metricsPageWidth, paddingHorizontal: 12 }}>
+            <View style={{ width: metricsPageWidth, paddingHorizontal: 8 }}>
               <View onLayout={({ nativeEvent }) => setMetricsPageHeights((heights) => { if (heights[0] === nativeEvent.layout.height) return heights; const next = [...heights]; next[0] = nativeEvent.layout.height; return next; })} style={styles.metricGrid}>
-                <View style={[styles.metricTile, styles.metricTileFeatured]}>
-                  <View style={styles.metricTileCopy}><Text style={[styles.metricTitle, styles.metricTitleFeatured, caloriesOver ? { color: caloriesOver } : null]}>Calorías</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, styles.metricValueFeatured, caloriesOver ? { color: caloriesOver } : null]}>{format(totals.calories)} <Text style={[styles.metricGoalFeatured, caloriesOver ? { color: caloriesOver } : null]}>/ {format(macroGoals.calories)} kcal</Text></Text></View>
-                  <RingProgress progress={totals.calories / macroGoals.calories} featured overColor={caloriesOver} />
-                </View>
-                <View style={styles.metricTile}>
-                  <View style={styles.metricTileCopy}><Text style={[styles.metricTitle, proteinOver ? { color: proteinOver } : null]}>Proteína</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, proteinOver ? { color: proteinOver } : null]}>{format(totals.protein)}<Text style={[styles.metricGoal, proteinOver ? { color: proteinOver } : null]}> / {format(macroGoals.protein)} g</Text></Text></View>
-                  <RingProgress progress={totals.protein / macroGoals.protein} overColor={proteinOver} />
-                </View>
-                <View style={styles.metricTile}>
-                  <View style={styles.metricTileCopy}><Text style={[styles.metricTitle, fatOver ? { color: fatOver } : null]}>Grasas</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, fatOver ? { color: fatOver } : null]}>{format(totals.fat)}<Text style={[styles.metricGoal, fatOver ? { color: fatOver } : null]}> / {format(macroGoals.fat)} g</Text></Text></View>
-                  <RingProgress progress={totals.fat / macroGoals.fat} overColor={fatOver} />
-                </View>
-                <View style={styles.metricTile}>
-                  <View style={styles.metricTileCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={[styles.metricTitle, carbsOver ? { color: carbsOver } : null]}>Carbohidratos</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, carbsOver ? { color: carbsOver } : null]}>{format(totals.carbs)}<Text style={[styles.metricGoal, carbsOver ? { color: carbsOver } : null]}> / {format(macroGoals.carbs)} g</Text></Text></View>
-                  <RingProgress progress={totals.carbs / macroGoals.carbs} overColor={carbsOver} />
-                </View>
+                <MacroProgressCard label="Calorías" value={totals.calories} goal={macroGoals.calories} unit="kcal" featured overColor={caloriesOver} />
+                <MacroProgressCard label="Proteína" value={totals.protein} goal={macroGoals.protein} unit="g" overColor={proteinOver} />
+                <MacroProgressCard label="Grasas" value={totals.fat} goal={macroGoals.fat} unit="g" overColor={fatOver} />
+                <MacroProgressCard label="Carbohidratos" value={totals.carbs} goal={macroGoals.carbs} unit="g" overColor={carbsOver} />
               </View>
             </View>
             {swipeMicroPages.map((page, index) => <View key={page.title} style={{ width: metricsPageWidth }}><NutrientSwipePage page={page} meals={meals} width={metricsPageWidth} onContentHeight={(height) => setMetricsPageHeights((heights) => { if (heights[index + 1] === height) return heights; const next = [...heights]; next[index + 1] = height; return next; })} /></View>)}
           </ScrollView>
           </Animated.View>
           <View style={styles.metricPagerFooter}>
-            <Text style={styles.metricPagerHint}>{['Desliza para vitaminas', 'Desliza para minerales', 'Desliza para volver'][metricsPageIndex] || 'Desliza para explorar'}</Text>
+            <Text style={styles.metricPagerHint}>Desliza o toca una sección</Text>
             <View style={styles.metricPagerDots}>{[0, 1, 2].map((index) => <View key={index} style={[styles.metricPagerDot, index === metricsPageIndex && styles.metricPagerDotActive]} />)}</View>
           </View>
         </View>
@@ -2452,7 +2468,7 @@ function RingProgress({ progress, featured = false, overColor }: { progress: num
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 26 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: Platform.OS === 'web' ? 112 : 26 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 },
   eyebrow: { color: colors.muted, fontSize: 9, letterSpacing: 1.7, fontWeight: '700' },
   greeting: { color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.8, marginTop: 7 },
@@ -2486,6 +2502,11 @@ const styles = StyleSheet.create({
   weekDayMarkCheck: { color: '#202119', fontSize: 10, lineHeight: 12, fontWeight: '900' },
   metricsPagerFrame: { marginTop: 0, marginBottom: 12 },
   metricsPager: { width: '100%', height: '100%' },
+  metricPageTabs: { flexDirection: 'row', gap: 5, padding: 4, marginBottom: 9, borderRadius: 13, backgroundColor: '#191A17', borderWidth: 1, borderColor: '#292A26' },
+  metricPageTab: { flex: 1, minHeight: 31, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingHorizontal: 5 },
+  metricPageTabActive: { backgroundColor: '#E8FF64' },
+  metricPageTabText: { color: '#A3A69C', fontSize: 9, fontWeight: '700' },
+  metricPageTabTextActive: { color: '#202119' },
   metricPageTitle: { color: '#85877F', fontSize: 8, fontWeight: '800', letterSpacing: 1.4, marginBottom: 8 },
   metricGrid: { width: '100%', maxWidth: 440, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7, marginBottom: 8 },
   metricPagerFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3, paddingTop: 7 },
@@ -2506,7 +2527,7 @@ const styles = StyleSheet.create({
   nutrientProgressDash: { flex: 1, height: 5, borderRadius: 4, backgroundColor: '#383A33', transform: [{ skewX: '-30deg' }] },
   nutrientProgressDashActive: { height: 6, borderRadius: 4, backgroundColor: '#E8FF64', shadowColor: '#E8FF64', shadowOpacity: 0.35, shadowRadius: 3, elevation: 1 },
   nutrientSwipeReference: { color: '#85877F', fontSize: 7, marginTop: 4 },
-  metricTile: { width: '49%', minHeight: 101, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, backgroundColor: '#1C1D1B', borderRadius: 17, padding: 13, borderWidth: 1, borderColor: '#20211F' },
+  metricTile: { width: '49%', minHeight: 88, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center', gap: 10, backgroundColor: '#1C1D1B', borderRadius: 17, padding: 12, borderWidth: 1, borderColor: '#292A26' },
   metricTileCopy: { flex: 1, minWidth: 0 },
   metricTileFeatured: { backgroundColor: '#E8FF64', borderColor: '#E8FF64' },
   metricTitle: { color: '#E1E2DC', fontSize: 12, fontWeight: '500' },
@@ -2515,14 +2536,16 @@ const styles = StyleSheet.create({
   metricValueFeatured: { color: '#202119', fontSize: 16 },
   metricGoal: { color: '#92948A', fontSize: 11, fontWeight: '500' },
   metricGoalFeatured: { color: '#788044', fontSize: 12, fontWeight: '600' },
+  metricTrack: { height: 6, width: '100%', borderRadius: 5, overflow: 'hidden', backgroundColor: '#383A33' },
+  metricTrackFeatured: { backgroundColor: 'rgba(32,33,25,0.18)' },
+  metricFill: { height: '100%', borderRadius: 5 },
+  metricFillFeatured: { backgroundColor: '#30351A' },
   staircaseRings: { width: 54, height: 50, position: 'relative', flexShrink: 0, marginHorizontal: 2, transform: [{ rotate: '-30deg' }] },
   ringTrack: { position: 'absolute', backgroundColor: '#4A4C43', overflow: 'hidden' },
   ringTrackFeatured: { backgroundColor: 'rgba(48,53,26,0.3)' },
   ringActive: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   metricHint: { color: '#85877F', fontSize: 9, marginTop: 5 },
   metricHintFeatured: { color: '#62683C' },
-  metricTrackFeatured: { height: 3, backgroundColor: 'rgba(32,33,25,0.18)', borderRadius: 3, overflow: 'hidden', marginTop: 8 },
-  metricFillFeatured: { height: '100%', backgroundColor: '#30351A', borderRadius: 3 },
   daySummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 12 },
   daySummaryText: { color: '#92948A', fontSize: 9 },
   daySummaryDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#E8FF64' },
