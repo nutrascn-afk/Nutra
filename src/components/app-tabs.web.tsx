@@ -14,7 +14,7 @@ function TabGlyph({ glyph, focused }: { glyph: string; focused: boolean }) {
 }
 
 function GlassBackground() {
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]} />;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]}><View style={styles.glassHighlight} /></View>;
 }
 
 export default function AppTabsWeb() {
@@ -45,30 +45,32 @@ export default function AppTabsWeb() {
 const styles = StyleSheet.create({
   tabBar: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
-    height: 68,
-    paddingTop: 7,
-    paddingBottom: 5,
-    backgroundColor: 'rgba(27, 29, 26, 0.72)',
+    left: 16,
+    right: 16,
+    bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+    height: 72,
+    paddingTop: 8,
+    paddingBottom: 6,
+    backgroundColor: 'transparent',
     borderTopWidth: 0,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 24,
+    borderColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 28,
     overflow: 'hidden',
     elevation: 0,
     shadowColor: '#000000',
-    shadowOpacity: 0.24,
-    shadowRadius: 22,
+    shadowOpacity: 0.32,
+    shadowRadius: 28,
     shadowOffset: { width: 0, height: 7 },
   },
   glassBackground: {
-    backgroundColor: 'rgba(27, 29, 26, 0.72)',
-    borderRadius: 24,
-    backdropFilter: 'blur(24px) saturate(180%)',
-    WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+    backgroundColor: 'rgba(28, 30, 27, 0.54)',
+    backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.045) 40%, rgba(12,13,12,0.18) 100%)',
+    borderRadius: 28,
+    backdropFilter: 'blur(32px) saturate(200%)',
+    WebkitBackdropFilter: 'blur(32px) saturate(200%)',
   } as any,
+  glassHighlight: { position: 'absolute', top: 0, left: 22, right: 22, height: 1, backgroundColor: 'rgba(255,255,255,0.38)' },
   item: { paddingTop: 2 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },

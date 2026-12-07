@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -188,7 +188,7 @@ export default function MicronutrientsScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#10110F' },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 38 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: Platform.OS === 'web' ? 148 : 38 },
   eyebrow: { color: '#9B9D94', fontSize: 9, letterSpacing: 1.7, fontWeight: '800' },
   title: { color: '#F3F4EE', fontSize: 27, fontWeight: '800', letterSpacing: -0.8, marginTop: 9 },
   subtitle: { color: '#9B9D94', fontSize: 11, marginTop: 6, marginBottom: 20 },

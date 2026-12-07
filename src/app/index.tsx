@@ -13,6 +13,7 @@ import {
   Pressable,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   TextInput,
   View,
@@ -1015,6 +1016,9 @@ export default function HomeScreen() {
   const [metricsPageWidth, setMetricsPageWidth] = useState(0);
   const [metricsPageIndex, setMetricsPageIndex] = useState(0);
   const [metricsPageHeights, setMetricsPageHeights] = useState<number[]>([]);
+  const metricsPagerRef = useRef<ScrollViewInstance | null>(null);
+  const metricsPageIndexRef = useRef(0);
+  const metricsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
   const [metricsScrollX] = useState(() => new Animated.Value(0));
   const [weekSlide] = useState(() => new Animated.Value(0));
   const [weekDayScales] = useState(() => Array.from({ length: 7 }, () => new Animated.Value(1)));
@@ -1979,6 +1983,7 @@ export default function HomeScreen() {
         <View style={styles.metricsPagerFrame}>
           <Animated.View style={{ height: metricsAnimatedHeight, overflow: 'hidden' }}>
           <ScrollView
+            ref={metricsPagerRef}
             horizontal
             pagingEnabled
             nestedScrollEnabled
@@ -1991,8 +1996,27 @@ export default function HomeScreen() {
             onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: metricsScrollX } } }], { useNativeDriver: false })}
             scrollEventThrottle={16}
             onLayout={({ nativeEvent }) => setMetricsPageWidth((width) => width === nativeEvent.layout.width ? width : nativeEvent.layout.width)}
+            onTouchStart={({ nativeEvent }) => { metricsTouchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY, page: metricsPageIndexRef.current }; }}
+            onTouchEnd={({ nativeEvent }) => {
+              const start = metricsTouchStart.current;
+              metricsTouchStart.current = null;
+              if (!start || !metricsPageWidth) return;
+              const dx = nativeEvent.pageX - start.x;
+              const dy = nativeEvent.pageY - start.y;
+              if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+              const nextPage = Math.max(0, Math.min(2, start.page + (dx < 0 ? 1 : -1)));
+              if (nextPage !== metricsPageIndexRef.current) {
+                metricsPageIndexRef.current = nextPage;
+                setMetricsPageIndex(nextPage);
+                metricsPagerRef.current?.scrollTo({ x: metricsPageWidth * nextPage, animated: true });
+              }
+            }}
             onMomentumScrollEnd={({ nativeEvent }) => {
-              if (metricsPageWidth > 0) setMetricsPageIndex(Math.round(nativeEvent.contentOffset.x / metricsPageWidth));
+              if (metricsPageWidth > 0) {
+                const nextPage = Math.max(0, Math.min(2, Math.round(nativeEvent.contentOffset.x / metricsPageWidth)));
+                metricsPageIndexRef.current = nextPage;
+                setMetricsPageIndex(nextPage);
+              }
             }}>
             <View style={{ width: metricsPageWidth, paddingHorizontal: 8 }}>
               <View onLayout={({ nativeEvent }) => setMetricsPageHeights((heights) => { if (heights[0] === nativeEvent.layout.height) return heights; const next = [...heights]; next[0] = nativeEvent.layout.height; return next; })} style={styles.metricGrid}>
@@ -2456,7 +2480,7 @@ function RingProgress({ progress, featured = false, overColor }: { progress: num
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: Platform.OS === 'web' ? 112 : 26 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: Platform.OS === 'web' ? 148 : 26 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 },
   eyebrow: { color: colors.muted, fontSize: 9, letterSpacing: 1.7, fontWeight: '700' },
   greeting: { color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.8, marginTop: 7 },
