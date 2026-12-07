@@ -10,6 +10,19 @@ import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
 type ReportTarget = { kind: 'recipe' | 'comment'; id: string; title?: string; author_name?: string; ingredients?: string; instructions?: string; image_path?: string; body?: string; moderation_status?: string };
 type Report = { id: string; target_ref?: string | null; reason: string; status: 'open' | 'reviewing'; created_at: string; target: ReportTarget | null };
 
+function showModerationAlert(title: string, message: string, onConfirm?: () => void) {
+  if (typeof window !== 'undefined') {
+    if (onConfirm) { if (window.confirm(`${title}\n\n${message}`)) onConfirm(); }
+    else window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  if (onConfirm) Alert['alert'](title, message, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Retirar', style: 'destructive', onPress: onConfirm },
+  ]);
+  else Alert['alert'](title, message);
+}
+
 async function requestModeration(method: 'GET' | 'POST', data?: Record<string, string>) {
   const endpoint = getNutraApiUrl('moderation-queue');
   if (!endpoint) throw new Error('El servidor de moderación no está conectado.');
@@ -49,7 +62,7 @@ export default function ModerationScreen({ onClose }: { onClose?: () => void }) 
     try {
       await requestModeration('POST', { reportId: report.id, action });
       await loadReports(true);
-    } catch (cause) { Alert.alert('No se pudo guardar', cause instanceof Error ? cause.message : 'Inténtalo de nuevo.'); }
+    } catch (cause) { showModerationAlert('No se pudo guardar', cause instanceof Error ? cause.message : 'Inténtalo de nuevo.'); }
     finally { setBusyId(''); }
   }
 
@@ -78,7 +91,7 @@ export default function ModerationScreen({ onClose }: { onClose?: () => void }) 
             {report.status === 'open' && <Pressable disabled={busyId === report.id} onPress={() => void act(report, 'reviewing')} style={styles.secondary}><Text style={styles.secondaryText}>Revisar</Text></Pressable>}
             <Pressable disabled={busyId === report.id} onPress={() => void act(report, 'dismiss')} style={styles.secondary}><Text style={styles.secondaryText}>Descartar</Text></Pressable>
             <Pressable disabled={busyId === report.id} onPress={() => void act(report, 'resolve')} style={styles.secondary}><Text style={styles.secondaryText}>Resolver</Text></Pressable>
-            {!!target && <Pressable disabled={busyId === report.id} onPress={() => Alert.alert('Retirar contenido', 'Se ocultará esta receta o comentario de la comunidad.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Retirar', style: 'destructive', onPress: () => void act(report, 'remove') }])} style={styles.remove}><Text style={styles.removeText}>{busyId === report.id ? 'Guardando…' : 'Retirar'}</Text></Pressable>}
+            {!!target && <Pressable disabled={busyId === report.id} onPress={() => showModerationAlert('Retirar contenido', 'Se ocultará esta receta o comentario de la comunidad.', () => void act(report, 'remove'))} style={styles.remove}><Text style={styles.removeText}>{busyId === report.id ? 'Guardando…' : 'Retirar'}</Text></Pressable>}
           </View>
         </View>;
       })}
