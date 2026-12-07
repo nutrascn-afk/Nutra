@@ -341,10 +341,10 @@ export async function sendPasswordRecoveryCode(email: string) {
 }
 
 export async function handleSupabaseAuthRedirect(url: string) {
-  const { queryParams } = Linking.parse(url);
-  const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
-  if (!code) return null;
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  const parsedUrl = new URL(url); const queryParams = Object.fromEntries(new URLSearchParams(parsedUrl.search)); const hashParams = Object.fromEntries(new URLSearchParams(parsedUrl.hash.replace(/^#/, ''))); const params = { ...queryParams, ...hashParams };
+  const code = typeof params.code === 'string' ? params.code : null; const accessToken = typeof params.access_token === 'string' ? params.access_token : null; const refreshToken = typeof params.refresh_token === 'string' ? params.refresh_token : null;
+  if (!code && !(accessToken && refreshToken)) return null;
+  const { data, error } = code ? await supabase.auth.exchangeCodeForSession(code) : await supabase.auth.setSession({ access_token: accessToken!, refresh_token: refreshToken! });
   if (error) throw error;
   if (!data.session) return null;
   const pendingSignup = await restorePendingCloudSignup();
@@ -352,7 +352,7 @@ export async function handleSupabaseAuthRedirect(url: string) {
     await completeCloudEmailSignup();
     return { type: 'signup' } as const;
   }
-  return { type: 'recovery', email: data.session.user.email ?? '' } as const;
+  if (params.type === 'recovery') return { type: 'recovery', email: data.session.user.email ?? '' } as const; const account: LocalEmailAccount = { id: data.session.user.id, email: data.session.user.email ?? '', name: String(data.session.user.user_metadata?.display_name || data.session.user.user_metadata?.name || data.session.user.email || 'Nutra').trim() }; activeAccountId = account.id; await prepareAccountData(account); await restoreCloudAccountData(account.id).catch(() => undefined); await saveLocalAccountSession(account); return { type: 'signup' } as const;
 }
 
 export async function verifyPasswordRecoveryCode(email: string, token: string) {
