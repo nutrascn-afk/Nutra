@@ -33,7 +33,7 @@ import {
 import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
-import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
+import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi'; import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
 
 const colors = {
   background: '#10110F',
@@ -59,10 +59,10 @@ const mealCategories = [
 ] as const;
 
 type MealCategory = (typeof mealCategories)[number]['name'];
-type InsulinProfile = { focus?: string; dietaryPattern?: DietaryPattern; clinicianInsulinPlan?: string };
+type InsulinProfile = { focus?: string; dietaryPattern?: DietaryPattern; clinicianInsulinPlan?: string; age?: number; biologicalSex?: 'female' | 'male' | 'unspecified' };
 type MacroGoals = { calories: number; protein: number; fat: number; carbs: number };
 const defaultMacroGoals: MacroGoals = { calories: 2100, protein: 140, fat: 65, carbs: 210 };
-const microTargets: Record<MicronutrientKey, number> = { vitaminA: 800, vitaminC: 80, vitaminD: 5, vitaminE: 12, vitaminB12: 2.5, calcium: 800, iron: 14, potassium: 2000, magnesium: 375, zinc: 10 };
+const fallbackMicroTargets: Record<MicronutrientKey, number> = defaultMicronutrientTargets;
 const createMealEntryId = () => `${Date.now()}-${Math.random()}`;
 type Micronutrients = {
   vitaminA: number | null;
@@ -1099,7 +1099,7 @@ export default function HomeScreen() {
   const currentDayRef = useRef(currentDay);
   const [savedRecipeFoods, setSavedRecipeFoods] = useState<NutritionFood[]>([]);
   const [insulinProfile, setInsulinProfile] = useState<InsulinProfile | null>(null);
-  const [macroGoals, setMacroGoals] = useState<MacroGoals>(defaultMacroGoals);
+  const [macroGoals, setMacroGoals] = useState<MacroGoals>(defaultMacroGoals); const [microTargets, setMicroTargets] = useState<Record<MicronutrientKey, number>>(fallbackMicroTargets);
   const [dietaryPattern, setDietaryPattern] = useState<DietaryPattern>('omnivore');
   const [planRefreshCount, setPlanRefreshCount] = useState(0);
   const [refreshAvoidIds, setRefreshAvoidIds] = useState<Partial<Record<MealSlot, string>>>({});
@@ -1197,14 +1197,14 @@ export default function HomeScreen() {
     async function loadWaterSoundPreference() {
       try {
         const path = getNutraFilePath('nutra-profile.json');
-        if (!path || !(await FileSystem.getInfoAsync(path)).exists) { if (active) { setInsulinProfile(null); setMacroGoals(defaultMacroGoals); } return; }
+        if (!path || !(await FileSystem.getInfoAsync(path)).exists) { if (active) { setInsulinProfile(null); setMacroGoals(defaultMacroGoals); setMicroTargets(fallbackMicroTargets); } return; }
         const profile = JSON.parse(await FileSystem.readAsStringAsync(path)) as InsulinProfile & { waterSoundEnabled?: boolean; macroGoals?: Partial<MacroGoals> };
         if (active) {
-          setWaterSoundEnabled(profile.waterSoundEnabled !== false); setInsulinProfile(profile); setDietaryPattern(profile.dietaryPattern || 'omnivore');
+          setWaterSoundEnabled(profile.waterSoundEnabled !== false); setInsulinProfile(profile); setDietaryPattern(profile.dietaryPattern || 'omnivore'); setMicroTargets(micronutrientTargetsFor(profile.age, profile.biologicalSex));
           setMacroGoals({ calories: Number(profile.macroGoals?.calories) > 0 ? Number(profile.macroGoals?.calories) : defaultMacroGoals.calories, protein: Number(profile.macroGoals?.protein) > 0 ? Number(profile.macroGoals?.protein) : defaultMacroGoals.protein, fat: Number(profile.macroGoals?.fat) > 0 ? Number(profile.macroGoals?.fat) : defaultMacroGoals.fat, carbs: Number(profile.macroGoals?.carbs) > 0 ? Number(profile.macroGoals?.carbs) : defaultMacroGoals.carbs });
         }
       } catch {
-        if (active) { setWaterSoundEnabled(true); setInsulinProfile(null); setMacroGoals(defaultMacroGoals); setDietaryPattern('omnivore'); }
+        if (active) { setWaterSoundEnabled(true); setInsulinProfile(null); setMacroGoals(defaultMacroGoals); setMicroTargets(fallbackMicroTargets); setDietaryPattern('omnivore'); }
       }
     }
     void loadWaterSoundPreference();
@@ -2094,7 +2094,7 @@ export default function HomeScreen() {
                 <MacroProgressCard label="Carbohidratos" value={totals.carbs} goal={macroGoals.carbs} unit="g" overColor={carbsOver} />
               </View>
             </View>
-            {swipeMicroPages.map((page, index) => <View key={page.title} style={{ width: metricsPageWidth }}><NutrientSwipePage page={page} meals={meals} width={metricsPageWidth} onContentHeight={(height) => setMetricsPageHeights((heights) => { if (heights[index + 1] === height) return heights; const next = [...heights]; next[index + 1] = height; return next; })} /></View>)}
+            {swipeMicroPages.map((page, index) => <View key={page.title} style={{ width: metricsPageWidth }}><NutrientSwipePage page={{ ...page, items: page.items.map((item) => ({ ...item, reference: microTargets[item.key] })) }} meals={meals} width={metricsPageWidth} onContentHeight={(height) => setMetricsPageHeights((heights) => { if (heights[index + 1] === height) return heights; const next = [...heights]; next[index + 1] = height; return next; })} /></View>)}
           </ScrollView>
           </Animated.View>
           <View style={styles.metricPagerFooter}>
@@ -2365,7 +2365,7 @@ export default function HomeScreen() {
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '70%' }]} contentContainerStyle={styles.detailModalCard}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
