@@ -514,6 +514,10 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     setFormBusy(true);
     try {
       if (screen === 'signup') {
+        if (Platform.OS === 'web' && !isSupabaseConfigured) {
+          Alert.alert('Registro por correo no disponible', 'Nutra no está conectado a su servicio de cuentas. No se ha creado una cuenta ni enviado un enlace.');
+          return;
+        }
         if (!isSupabaseConfigured && await isLocalEmailAccountRegistered(email)) {
           Alert.alert('Ese correo ya tiene cuenta', 'Inicia sesión con ese correo o utiliza otro para crear una cuenta.');
           return;
