@@ -46,13 +46,20 @@ Deno.serve(async (request: Request) => {
   if (!apiKey) return json({ error: "Falta configurar GEMINI_API_KEY en los secretos de Supabase." }, 503);
 
   let description: unknown;
+  let imageBase64: unknown;
+  let mimeType: unknown;
   try {
-    ({ description } = await request.json());
+    ({ description, imageBase64, mimeType } = await request.json());
   } catch {
     return json({ error: "La solicitud no contiene un JSON válido." }, 400);
   }
-  if (typeof description !== "string" || description.trim().length < 3 || description.length > 1500) {
-    return json({ error: "Escribe una descripción de entre 3 y 1.500 caracteres." }, 400);
+  const cleanDescription = typeof description === "string" ? description.trim() : "";
+  const hasImage = typeof imageBase64 === "string" && imageBase64.length > 0;
+  if ((!hasImage && cleanDescription.length < 3) || cleanDescription.length > 1500) {
+    return json({ error: "Escribe una descripción de hasta 1.500 caracteres o adjunta una foto." }, 400);
+  }
+  if (hasImage && (imageBase64.length > 9_000_000 || typeof mimeType !== "string" || !["image/jpeg", "image/png", "image/webp"].includes(mimeType))) {
+    return json({ error: "La foto es demasiado grande o su formato no es compatible." }, 400);
   }
 
   try {
@@ -61,8 +68,10 @@ Deno.serve(async (request: Request) => {
       headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: [
-          "Analiza descripciones de platos para una app nutricional. Responde solo con el esquema JSON solicitado.",
-          "Separa todos los ingredientes comestibles mencionados. No inventes ingredientes ni cantidades exactas.",
+          "Analiza descripciones y fotos de platos para una app nutricional. Responde solo con el esquema JSON solicitado.",
+          "Si recibes una foto, identifica únicamente los alimentos e ingredientes visibles; no inventes ingredientes ocultos. Estima la cantidad en gramos según la porción visible y marca inferred=true.",
+          "Usa la descripción escrita como contexto adicional de la foto cuando se proporcione.",
+          "Separa todos los ingredientes comestibles mencionados o identificables. No inventes cantidades exactas.",
           "Convierte medidas caseras a gramos y marca inferred=true cuando la cantidad se haya deducido o asumido.",
           "Devuelve calorías, proteína, carbohidratos, grasas y micronutrientes totales para los gramos de cada ingrediente, no por 100 g.",
           "Usa kcal, gramos para macros, mg para micronutrientes y µg para vitaminas A, D y B12. Incluye siempre vitaminA, vitaminC, vitaminD, vitaminE, vitaminB12, calcium, iron, potassium, magnesium y zinc. Si falta un dato, devuelve una estimación razonable según el alimento; si no es posible, devuelve 0.",
@@ -70,7 +79,10 @@ Deno.serve(async (request: Request) => {
           "No incluyas sal, agua ni condimentos sin aporte energético; sí incluye aceites, salsas y aderezos mencionados.",
           "Si falta información, usa confianza baja y pide brevemente en recommendation el detalle necesario. Evita consejos médicos.",
         ].join(" ") }] },
-        contents: [{ role: "user", parts: [{ text: description.trim() }] }],
+        contents: [{ role: "user", parts: [
+          { text: cleanDescription || "Analiza esta foto de comida, identifica los ingredientes visibles y estima el peso de la porción." },
+          ...(hasImage ? [{ inlineData: { mimeType, data: imageBase64 } }] : []),
+        ] }],
         generationConfig: { responseMimeType: "application/json", responseSchema: analysisSchema, maxOutputTokens: 1800, temperature: 0.2 },
       }),
     });
