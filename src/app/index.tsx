@@ -2304,7 +2304,7 @@ export default function HomeScreen() {
               <>
                 <Text style={styles.inputLabel}>{searchMode === 'ia' ? 'DESCRIBE EL PLATO' : 'AÑADE LOS INGREDIENTES Y SUS CANTIDADES'}</Text>
                 <TextInput
-                  style={[styles.dishDescriptionInput, Platform.OS === 'web' && styles.webInput]
+                  style={[styles.dishDescriptionInput, Platform.OS === 'web' && styles.webInput]}
                   placeholder={searchMode === 'ia' ? 'Ej. paella con pollo, verduras y marisco' : 'Ej. 150 g de pollo, 200 g de arroz y 1 huevo'}
                   placeholderTextColor={colors.muted}
                   value={dishDescription}
