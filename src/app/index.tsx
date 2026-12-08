@@ -1607,6 +1607,12 @@ export default function HomeScreen() {
       .map((food) => ({ ...food, micronutrients: commonMicronutrientsForFood(food.name) }))];
   }, [dietaryPattern, foodQuery, selectedFood, savedRecipeFoods]);
   const portionFactor = Math.max(0, Number(grams) || 0) / 100;
+  const recipeLogAmount = Math.max(0, Number(recipeLogGrams.trim().replace(',', '.')) || 0);
+  const recipeLogServingGrams = recipeToLog?.servingGrams || 300;
+  const recipeLogFactor = recipeLogAmount / recipeLogServingGrams;
+  const recipeLogMicros = recipeToLog
+    ? completeMicronutrients({ ...(commonMicronutrientsForFood(recipeToLog.name) || {}), ...(recipeToLog.micros || {}) })
+    : completeMicronutrients();
   const portion = selectedFood
     ? {
         calories: selectedFood.calories * portionFactor,
@@ -1685,7 +1691,9 @@ export default function HomeScreen() {
       setSelectedCategory(recipeLogCategory);
       setRefreshAvoidIds({});
       if (meals.length === 0) setLastMealIgnitionDay(selectedDate);
-      setRecipeLogSaved(`Añadida a ${recipeLogCategory.toLowerCase()} · ${grams} g. Ya aparece en el registro del día.`);
+      setRecipeLogSaved(`Añadida a ${recipeLogCategory.toLowerCase()} · ${grams} g.`);
+      // Return to Hoy so the saved recipe is immediately visible in its meal section.
+      closeTodayRecipeModal();
     } catch (error) {
       setRecipeLogError(error instanceof Error ? error.message : 'No se pudo guardar la receta. Inténtalo otra vez.');
     } finally {
@@ -2256,7 +2264,8 @@ export default function HomeScreen() {
         <View style={styles.modalBackdrop}>
           <KeyboardAvoidingView style={styles.modalKeyboardArea} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable style={StyleSheet.absoluteFill} onPress={closeMealForm} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={closeMealForm} style={styles.modalScroll} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="always" keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'} automaticallyAdjustKeyboardInsets>
+          <ScrollView style={[styles.modalScroll, styles.mealFormScroll]} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="always" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets nestedScrollEnabled scrollEnabled showsVerticalScrollIndicator bounces={false}>
+            <View style={styles.modalGrip} />
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>✳</Text></View>
@@ -2373,7 +2382,7 @@ export default function HomeScreen() {
             </Pressable>
             {!!status && (searchMode === 'nombre' || searchMode === 'codigo') && <Text style={styles.modalStatus}>{status}</Text>}
             <Text style={styles.modalHint}>{searchMode === 'plato' ? 'Análisis local con los alimentos conocidos por la app; no usa IA. Añade cantidades para mejorar la estimación.' : searchMode === 'ia' ? 'La IA interpreta el plato y estima ingredientes; revisa los alimentos y sus cantidades antes de registrar.' : 'Busca alimentos y marcas por nombre, por ejemplo: Steinburg, Mahou, vino tinto, Coca-Cola o Powerade. Los valores pueden variar por producto; revisa su etiqueta.'}</Text>
-          </SwipeDismissScrollView>
+          </ScrollView>
           </KeyboardAvoidingView>
         </View>
       </Modal>
@@ -2475,7 +2484,7 @@ export default function HomeScreen() {
 
       <Modal visible={selectedRecipeDetail !== null} transparent animationType="fade" onRequestClose={closeTodayRecipeModal}>
         <View style={styles.modalBackdrop}><Pressable style={styles.recipeDismissTopArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" />{recipeLogMode && recipeToLog ? (
-            <View style={styles.recipeLogInlineCard}>
+            <ScrollView style={styles.recipeLogScroll} contentContainerStyle={styles.recipeLogInlineCard} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator>
               <Text style={styles.recipeLogKicker}>REGISTRO DEL DÍA</Text>
               <Text style={styles.recipeLogTitle}>Añadir receta</Text>
               <Text style={styles.recipeLogCaption}>{recipeToLog.name} · indica la cantidad que comiste.</Text>
@@ -2488,6 +2497,19 @@ export default function HomeScreen() {
                 <>
                   <Text style={styles.recipeLogLabel}>CANTIDAD (G)</Text>
                   <TextInput value={recipeLogGrams} onChangeText={setRecipeLogGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.recipeLogInput} />
+                  <Text style={styles.recipeLogLabel}>NUTRIENTES PARA {format(recipeLogAmount)} G</Text>
+                  <View style={styles.recipeLogPreviewCard}>
+                    <View style={styles.todayRecipeDetailMacros}>
+                      <NutritionValue label="kcal" value={format(recipeToLog.calories * recipeLogFactor)} />
+                      <NutritionValue label="Proteína" value={`${format(recipeToLog.protein * recipeLogFactor)} g`} />
+                      <NutritionValue label="Carbos" value={`${format(recipeToLog.carbs * recipeLogFactor)} g`} />
+                      <NutritionValue label="Grasas" value={`${format(recipeToLog.fat * recipeLogFactor)} g`} />
+                    </View>
+                    <Text style={styles.recipeLogMicroHeading}>VITAMINAS Y MINERALES · ESTIMADOS</Text>
+                    <View style={styles.recipeLogPreviewMicros}>
+                      {micronutrientKeys.map((key) => <View key={key} style={styles.recipeLogPreviewMicro}><Text style={styles.recipeLogPreviewMicroName}>{microDisplayName(key)}</Text><Text style={styles.recipeLogPreviewMicroValue}>{format((recipeLogMicros[key] || 0) * recipeLogFactor)} {microDisplayUnit(key)}</Text></View>)}
+                    </View>
+                  </View>
                   <Text style={styles.recipeLogLabel}>COMIDA</Text>
                   <View style={styles.recipeLogCategories}>
                     {mealCategories.map((category) => (
@@ -2497,11 +2519,11 @@ export default function HomeScreen() {
                     ))}
                   </View>
                   {!!recipeLogError && <Text style={styles.recipeLogError}>{recipeLogError}</Text>}
-                  <Pressable accessibilityRole="button" onPress={() => void addRecipeToToday()} disabled={recipeLogSaving} style={[styles.recipeLogSave, recipeLogSaving && { opacity: 0.6 }]}><Text style={styles.recipeLogSaveText}>{recipeLogSaving ? 'Guardando…' : 'Añadir a Hoy'}</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => void addRecipeToToday()} disabled={recipeLogSaving} style={[styles.recipeLogSave, recipeLogSaving && { opacity: 0.6 }]}><Text style={styles.recipeLogSaveText}>{recipeLogSaving ? 'Guardando…' : `Añadir a ${recipeLogCategory}`}</Text></Pressable>
                   <Pressable accessibilityRole="button" onPress={() => { setRecipeLogMode(false); setRecipeLogError(''); }} style={styles.recipeLogBack}><Text style={styles.recipeLogBackText}>← Volver a la receta</Text></Pressable>
                 </>
               )}
-            </View>
+            </ScrollView>
           ) : <SwipeDismissScrollView onSwipeDismiss={closeTodayRecipeModal} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
 
           {selectedRecipeDetail && <>
@@ -2525,7 +2547,7 @@ export default function HomeScreen() {
             </ScrollView>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
-            <Pressable accessibilityRole="button" onPress={() => openTodayRecipeLog(selectedRecipeDetail)} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => openTodayRecipeLog(selectedRecipeDetail)} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir a {selectedCategory}</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={() => { refreshRecommendedRecipes(); closeTodayRecipeModal(); }} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar recetas del día</Text></Pressable>
           </>}
         </SwipeDismissScrollView>}<Pressable style={styles.recipeDismissBottomArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
@@ -2905,7 +2927,16 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.84)', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   recipeDismissTopArea: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%', zIndex: 0, elevation: 0 }, recipeDismissBottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '25%', zIndex: 0, elevation: 0 },
   modalKeyboardArea: { flex: 1, justifyContent: 'center' },
-  modalScroll: { width: '100%', maxHeight: '96%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
+  modalScroll: { width: '100%', height: '88%', maxHeight: '88%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
+  mealFormScroll: Platform.OS === 'web' ? { overflow: 'scroll' } : {},
+  recipeLogScroll: { zIndex: 1, width: '100%', maxWidth: 430, height: '78%', maxHeight: '78%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', transform: [{ translateY: 24 }], borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630' },
+  recipeLogInlineCard: { padding: 21, paddingBottom: 26 },
+  recipeLogPreviewCard: { backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630', borderRadius: 15, padding: 11, marginTop: 1 },
+  recipeLogMicroHeading: { color: '#E8FF64', fontSize: 8, letterSpacing: 0.8, fontWeight: '800', marginTop: 12, marginBottom: 7 },
+  recipeLogPreviewMicros: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6 },
+  recipeLogPreviewMicro: { width: '48%', flexDirection: 'row', justifyContent: 'space-between', gap: 5 },
+  recipeLogPreviewMicroName: { flex: 1, color: '#A8AAA2', fontSize: 8 },
+  recipeLogPreviewMicroValue: { color: '#E8FF64', fontSize: 8, fontWeight: '700' },
   detailModalScroll: { zIndex: 1, width: '100%', maxHeight: '78%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', transform: [{ translateY: 56 }], borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   detailModalCard: { backgroundColor: '#1A1B19', borderRadius: 28, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
   detailTitleBlock: { maxWidth: 220 },
@@ -2952,7 +2983,7 @@ const styles = StyleSheet.create({
   searchTabText: { color: '#F3F4EE', fontSize: 9, fontWeight: '700' },
   inputLabel: { color: '#C6C7C0', fontSize: 9, letterSpacing: 1, fontWeight: '700', marginBottom: 5, marginTop: 10 },
   input: { fontFamily: 'Inter_400Regular', backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 14 },
-  dishDescriptionInput: { minHeight: 88, fontFamily: 'Inter_400Regular', backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 14, lineHeight: 20 },
+  dishDescriptionInput: { minHeight: 88, fontFamily: 'Inter_400Regular', backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, lineHeight: 22 },
   dishIngredientsPanel: { backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 10, marginTop: 12 },
   dishIngredientsTitle: { color: '#E8FF64', fontSize: 9, letterSpacing: 1, fontWeight: '700', marginBottom: 5 },
   dishIngredientRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#353630' },
