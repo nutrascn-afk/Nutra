@@ -1071,6 +1071,10 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<MealCategory>('Comida');
   const recipeLibrary = useMemo(() => generateRecipeLibrary(), []);
   const [selectedRecipeDetail, setSelectedRecipeDetail] = useState<(typeof recipeLibrary)[number] | null>(null);
+  const [recipeNutritionPage, setRecipeNutritionPage] = useState(0);
+  const [recipeNutritionWidth, setRecipeNutritionWidth] = useState(0);
+  const recipeNutritionPagerRef = useRef<ScrollViewInstance | null>(null);
+  const recipeNutritionTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [recipeToLog, setRecipeToLog] = useState<(typeof recipeLibrary)[number] | null>(null);
   const [recipeLogGrams, setRecipeLogGrams] = useState('');
   const [recipeLogCategory, setRecipeLogCategory] = useState<MealCategory>('Comida');
@@ -1651,6 +1655,7 @@ export default function HomeScreen() {
   }
 
   function closeTodayRecipeModal() {
+    setRecipeNutritionPage(0);
     setSelectedRecipeDetail(null);
     setRecipeToLog(null);
     setRecipeLogMode(false);
@@ -2528,7 +2533,36 @@ export default function HomeScreen() {
 
           {selectedRecipeDetail && <>
             <View style={styles.todayRecipeDetailHero}>{selectedRecipeDetail.image ? <Image source={{ uri: selectedRecipeDetail.image }} style={styles.todayRecipeDetailImage} /> : <View style={styles.todayRecipeDetailImageFallback}><Text style={styles.todayRecipeExpandedImageFallbackText}>NUTRA · RECETA</Text></View>}<View style={styles.todayRecipeDetailShade} /><Pressable accessibilityRole="button" accessibilityLabel="Cerrar receta" onPress={closeTodayRecipeModal} style={styles.todayRecipeDetailClose}><Text style={styles.modalClose}>✕</Text></Pressable><View style={styles.todayRecipeDetailTitle}><Text style={styles.modalEyebrow}>{selectedRecipeDetail.mealSlot?.toUpperCase()} · 1 PORCIÓN</Text><Text style={styles.todayRecipeDetailName}>{selectedRecipeDetail.name}</Text></View></View>
-            <ScrollView horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} style={styles.recipeNutritionSwipe} contentContainerStyle={styles.recipeNutritionSwipeContent}>
+            <ScrollView
+              ref={recipeNutritionPagerRef}
+              horizontal
+              pagingEnabled
+              nestedScrollEnabled
+              directionalLockEnabled
+              bounces={false}
+              decelerationRate="fast"
+              scrollEnabled
+              showsHorizontalScrollIndicator={false}
+              style={styles.recipeNutritionSwipe}
+              contentContainerStyle={styles.recipeNutritionSwipeContent}
+              onLayout={({ nativeEvent }) => setRecipeNutritionWidth(nativeEvent.layout.width)}
+              onTouchStart={({ nativeEvent }) => { recipeNutritionTouchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY }; }}
+              onTouchEnd={({ nativeEvent }) => {
+                const start = recipeNutritionTouchStart.current;
+                recipeNutritionTouchStart.current = null;
+                if (!start) return;
+                const dx = nativeEvent.pageX - start.x;
+                const dy = nativeEvent.pageY - start.y;
+                if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+                const nextPage = Math.max(0, Math.min(2, recipeNutritionPage + (dx < 0 ? 1 : -1)));
+                if (nextPage === recipeNutritionPage) return;
+                setRecipeNutritionPage(nextPage);
+                requestAnimationFrame(() => recipeNutritionPagerRef.current?.scrollTo({ x: nextPage * recipeNutritionWidth, animated: true }));
+              }}
+              onMomentumScrollEnd={({ nativeEvent }) => {
+                if (recipeNutritionWidth > 0) setRecipeNutritionPage(Math.round(nativeEvent.contentOffset.x / recipeNutritionWidth));
+              }}
+            >
               <View style={[styles.recipeNutritionSwipeSlot, { width: Math.min(Dimensions.get('window').width - 84, 484) }]}><View style={styles.recipeNutritionSwipePage}>
                 <Text style={styles.todayRecipeDetailSection}>MACROS</Text>
                 <View style={styles.todayRecipeDetailMacros}><NutritionValue label="kcal" value={`${selectedRecipeDetail.calories}`} /><NutritionValue label="Proteína" value={`${selectedRecipeDetail.protein} g`} /><NutritionValue label="Carbos" value={`${selectedRecipeDetail.carbs} g`} /><NutritionValue label="Grasas" value={`${selectedRecipeDetail.fat} g`} /></View>
@@ -2869,7 +2903,7 @@ const styles = StyleSheet.create({
   recipeMicroName: { color: '#85877F', fontSize: 7, letterSpacing: 0.25, fontWeight: '700' },
   recipeMicroAmount: { color: '#E6E8DC', fontSize: 8, fontWeight: '800' },
   recipeMicrosEmpty: { color: '#AEB0A6', fontSize: 9, lineHeight: 14, paddingVertical: 12 },
-  recipeNutritionSwipe: { marginTop: 11, flexGrow: 0 },
+  recipeNutritionSwipe: { width: '100%', marginTop: 11, flexGrow: 0, flexShrink: 0, overflow: 'scroll' },
   recipeNutritionSwipeContent: { alignItems: 'stretch' },
   recipeNutritionSwipeSlot: { paddingHorizontal: 6 },
   recipeNutritionSwipePage: { flex: 1, minHeight: 138, justifyContent: 'center', padding: 12, borderRadius: 16, backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630' },
