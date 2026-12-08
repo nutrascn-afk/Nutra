@@ -1115,6 +1115,7 @@ export default function HomeScreen() {
   const [macroGoals, setMacroGoals] = useState<MacroGoals>(defaultMacroGoals); const [microTargets, setMicroTargets] = useState<Record<MicronutrientKey, number>>(fallbackMicroTargets);
   const [dietaryPattern, setDietaryPattern] = useState<DietaryPattern>('omnivore');
   const [planRefreshCount, setPlanRefreshCount] = useState(0);
+  const [forcedPlanRecipeBySlot, setForcedPlanRecipeBySlot] = useState<Partial<Record<MealSlot, string>>>({});
   const [refreshAvoidIds, setRefreshAvoidIds] = useState<Partial<Record<MealSlot, string>>>({});
   const recipesForDiet = useMemo(() => recipeLibrary.filter((recipe) => recipeFitsDiet(recipe, dietaryPattern)), [dietaryPattern, recipeLibrary]);
   const savedRecipeCards = useMemo(() => savedRecipeFoods.filter((food) => food.mealSlot).map((food) => {
@@ -1143,6 +1144,8 @@ export default function HomeScreen() {
     const best = {} as Partial<Record<MealSlot, (typeof todayRecipeLibrary)[number]>>;
     const options = proposedMealSlots.map((slot) => {
       const available = todayRecipeLibrary.filter((recipe) => recipe.mealSlot === slot && !usedRecipeNames.has(normalizeFoodName(recipe.name)));
+      const forced = available.find((recipe) => recipe.id === forcedPlanRecipeBySlot[slot]);
+      if (forced) return [forced];
       const refreshed = available.filter((recipe) => recipe.id !== refreshAvoidIds[slot]);
       return (refreshed.length ? refreshed : available).sort((a, b) => a.id.localeCompare(b.id));
     });
@@ -1183,7 +1186,7 @@ export default function HomeScreen() {
     };
     search(0);
     return best;
-  }, [loggedMealTotals, loggedMicroTotals, macroGoals, planRefreshCount, proposedMealSlots, refreshAvoidIds, todayRecipeLibrary, usedRecipeNames]);
+  }, [forcedPlanRecipeBySlot, loggedMealTotals, loggedMicroTotals, macroGoals, planRefreshCount, proposedMealSlots, refreshAvoidIds, todayRecipeLibrary, usedRecipeNames]);
   const dailyPlanTotals = mealCategories.reduce((totals, category) => {
     const recipe = dailyRecipePlan[category.name as MealSlot];
     return recipe ? { calories: totals.calories + recipe.calories, protein: totals.protein + recipe.protein, carbs: totals.carbs + recipe.carbs, fat: totals.fat + recipe.fat } : totals;
@@ -1205,10 +1208,27 @@ export default function HomeScreen() {
     metricsScrollX.setValue(0);
     setMetricsPagerKey((key) => key + 1);
   }, [metricsScrollX])); function refreshRecommendedRecipes() {
-    // Exclude the current suggestion from every meal still planned today.
-    // Logged and skipped meals are already omitted from proposedMealSlots.
+    // Exclude current suggestions from the planned meals and let the planner choose replacements.
     setRefreshAvoidIds(Object.fromEntries(proposedMealSlots.map((slot) => [slot, dailyRecipePlan[slot]?.id])));
+    setForcedPlanRecipeBySlot({});
     setPlanRefreshCount((count) => count + 1);
+  }
+
+  function changeRecipeFromDetail() {
+    if (!selectedRecipeDetail?.mealSlot) return;
+    const slot = selectedRecipeDetail.mealSlot;
+    const currentId = selectedRecipeDetail.id;
+    const alternatives = todayRecipeLibrary
+      .filter((recipe) => recipe.mealSlot === slot && !usedRecipeNames.has(normalizeFoodName(recipe.name)))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    if (alternatives.length < 2) return;
+    const currentIndex = alternatives.findIndex((recipe) => recipe.id === currentId);
+    const nextRecipe = alternatives[(currentIndex + 1 + alternatives.length) % alternatives.length];
+    setForcedPlanRecipeBySlot((current) => ({ ...current, [slot]: nextRecipe.id }));
+    setRefreshAvoidIds((current) => ({ ...current, [slot]: currentId }));
+    setPlanRefreshCount((count) => count + 1);
+    setRecipeNutritionPage(0);
+    setSelectedRecipeDetail(nextRecipe);
   }
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -2582,7 +2602,7 @@ export default function HomeScreen() {
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
             <Pressable accessibilityRole="button" onPress={() => openTodayRecipeLog(selectedRecipeDetail)} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir a {selectedCategory}</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { refreshRecommendedRecipes(); closeTodayRecipeModal(); }} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar recetas del día</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={changeRecipeFromDetail} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar esta receta</Text></Pressable>
           </>}
         </SwipeDismissScrollView>}<Pressable style={styles.recipeDismissBottomArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
       </Modal>
