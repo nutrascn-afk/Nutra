@@ -35,6 +35,7 @@ import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
 import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
+import * as ImagePicker from 'expo-image-picker';
 
 const colors = {
   background: '#10110F',
@@ -1262,6 +1263,7 @@ export default function HomeScreen() {
   const [ingredientDetailError, setIngredientDetailError] = useState('');
   const [searchMode, setSearchMode] = useState<'nombre' | 'codigo' | 'plato' | 'ia'>('nombre');
   const [dishDescription, setDishDescription] = useState('');
+  const [dishPhoto, setDishPhoto] = useState<{ uri: string; base64: string; mimeType: string } | null>(null);
   const [dishIngredients, setDishIngredients] = useState<DishIngredient[]>([]);
   const [dishRecommendation, setDishRecommendation] = useState('');
   const [dishUnrecognized, setDishUnrecognized] = useState<string[]>([]);
@@ -1615,6 +1617,7 @@ export default function HomeScreen() {
     setSearchMode('nombre');
     setFoodQuery('');
     setDishDescription('');
+    setDishPhoto(null);
     setDishIngredients([]);
     setDishRecommendation('');
     setDishUnrecognized([]);
@@ -1693,7 +1696,7 @@ export default function HomeScreen() {
     }
   }
 
-  function applyDishIngredients(ingredients: DishIngredient[], recommendation: string, unrecognized: string[], source: 'local' | 'ia') {
+  function applyDishIngredients(ingredients: DishIngredient[], recommendation: string, unrecognized: string[], source: 'local' | 'ia', dishName?: string) {
     if (!ingredients.length) {
       setSelectedFood(null);
       setDishIngredients([]);
@@ -1720,7 +1723,7 @@ export default function HomeScreen() {
       }, 0) / (totalGrams / 100);
       return [key, amount];
     })) as Micronutrients;
-    const name = dishDescription.trim().slice(0, 80) || 'Plato descrito';
+    const name = dishDescription.trim().slice(0, 80) || dishName?.trim().slice(0, 80) || 'Plato descrito';
     setDishIngredients(ingredients);
     setDishRecommendation(recommendation);
     setDishUnrecognized(unrecognized);
@@ -1752,18 +1755,68 @@ export default function HomeScreen() {
     applyDishIngredients(result.ingredients, '', result.unrecognized, 'local');
   }
 
+  async function captureDishPhoto() {
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setStatus('Permite el acceso a la cámara para fotografiar el plato.');
+          return;
+        }
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.55,
+        base64: true,
+        cameraType: 'back',
+      });
+      if (result.canceled) return;
+      const asset = result.assets?.[0];
+      if (!asset?.base64) {
+        setStatus('No se pudo leer la foto. Inténtalo otra vez.');
+        return;
+      }
+      if (asset.base64.length > 9_000_000) {
+        setStatus('La foto pesa demasiado. Toma otra con menor resolución.');
+        return;
+      }
+      const mimeType = asset.mimeType || 'image/jpeg';
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        setStatus('Usa una foto JPG, PNG o WebP.');
+        return;
+      }
+      setDishPhoto({ uri: asset.uri, base64: asset.base64, mimeType });
+      setSelectedFood(null);
+      setDishIngredients([]);
+      setDishRecommendation('');
+      setDishUnrecognized([]);
+      setStatus('Foto lista. Pulsa «Analizar con IA».');
+    } catch (error) {
+      setStatus(error instanceof Error ? `No se pudo abrir la cámara: ${error.message}` : 'No se pudo abrir la cámara.');
+    }
+  }
+
   async function analyzeDishWithAI() {
-    if (dishDescription.trim().length < 3) {
-      setStatus('Describe el plato con algo más de detalle para poder analizarlo.');
+    const description = dishDescription.trim();
+    const photo = dishPhoto;
+    if (description.length < 3 && !photo) {
+      setStatus('Describe el plato o haz una foto para poder analizarlo.');
       return;
     }
     dismissDishKeyboard();
     setLoading(true);
-    setStatus('La IA está separando los ingredientes y estimando sus nutrientes…');
+    setStatus(photo ? 'La IA está analizando la foto y estimando sus nutrientes…' : 'La IA está separando los ingredientes y estimando sus nutrientes…');
     setDishRecommendation('');
 
     const useLocalEstimate = (reason: string) => {
-      const result = parseDishDescription(dishDescription);
+      if (!description) {
+        setLoading(false);
+        setDishRecommendation('');
+        setStatus(`${reason} No se pudo analizar la foto; vuelve a intentarlo o añade una descripción.`);
+        return;
+      }
+      const result = parseDishDescription(description);
       applyDishIngredients(result.ingredients, '', result.unrecognized, 'local');
       setDishRecommendation('Estimación local de Nutra. El análisis avanzado requiere conexión con el servidor de IA.');
       setStatus(`${reason} He preparado una estimación local; revisa los ingredientes antes de guardar.`);
@@ -1771,7 +1824,10 @@ export default function HomeScreen() {
 
     try {
       const { data, error } = await supabase.functions.invoke('analyze-dish', {
-        body: { description: dishDescription.trim() },
+        body: {
+          description: description || 'Analiza los alimentos y las cantidades visibles en esta foto.',
+          ...(photo ? { imageBase64: photo.base64, mimeType: photo.mimeType } : {}),
+        },
       });
       if (error) throw new Error(data?.error || error.message || 'No se pudo analizar con IA.');
       if (!data) throw new Error('Supabase no devolvió el análisis.');
@@ -1799,7 +1855,15 @@ export default function HomeScreen() {
           food: { ...food, micronutrients: estimatedMicronutrientsForFood(food) },
         };
       });
-      applyDishIngredients(ingredients, typeof data.recommendation === 'string' ? data.recommendation : '', Array.isArray(data.unrecognized) ? data.unrecognized.map(String) : [], 'ia');
+      const dishName = typeof data.dishName === 'string' ? data.dishName : '';
+      if (!description && dishName) setDishDescription(dishName);
+      applyDishIngredients(
+        ingredients,
+        typeof data.recommendation === 'string' ? data.recommendation : '',
+        Array.isArray(data.unrecognized) ? data.unrecognized.map(String) : [],
+        'ia',
+        dishName,
+      );
     } catch (error) {
       const reason = error instanceof Error ? `Falló el servidor de IA: ${error.message}.` : 'No se pudo conectar con el servidor de IA.';
       useLocalEstimate(reason);
@@ -2303,7 +2367,7 @@ export default function HomeScreen() {
               </>
             ) : (
               <>
-                <Text style={styles.inputLabel}>{searchMode === 'ia' ? 'DESCRIBE EL PLATO' : 'AÑADE LOS INGREDIENTES Y SUS CANTIDADES'}</Text>
+                <Text style={styles.inputLabel}>{searchMode === 'ia' ? 'DESCRIBE EL PLATO O HAZ UNA FOTO' : 'AÑADE LOS INGREDIENTES Y SUS CANTIDADES'}</Text>
                 <TextInput
                   style={[styles.dishDescriptionInput, Platform.OS === 'web' && styles.webInput]}
                   placeholder={searchMode === 'ia' ? 'Ej. paella con pollo, verduras y marisco' : 'Ej. 150 g de pollo, 200 g de arroz y 1 huevo'}
@@ -2313,6 +2377,22 @@ export default function HomeScreen() {
                   multiline
                   textAlignVertical="top"
                 />
+                {searchMode === 'ia' && (
+                  <View style={styles.dishPhotoTools}>
+                    <Pressable accessibilityRole="button" onPress={() => void captureDishPhoto()} disabled={loading} style={[styles.dishPhotoButton, loading && { opacity: 0.55 }]}>
+                      <Text style={styles.dishPhotoButtonText}>{dishPhoto ? '📷 Hacer otra foto' : '📷 Hacer una foto del plato'}</Text>
+                    </Pressable>
+                    {dishPhoto && (
+                      <View style={styles.dishPhotoPreview}>
+                        <Image source={{ uri: dishPhoto.uri }} style={styles.dishPhotoThumbnail} resizeMode="cover" />
+                        <Text style={styles.dishPhotoReady}>Foto lista para analizar</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Quitar foto" onPress={() => { setDishPhoto(null); setStatus(''); }} style={styles.dishPhotoRemove}>
+                          <Text style={styles.dishPhotoRemoveText}>Quitar</Text>
+                        </Pressable>
+                      </View>
+                    )}
+                  </View>
+                )}
                 <Pressable style={styles.searchButton} onPress={searchMode === 'ia' ? analyzeDishWithAI : analyzeDishLocally} disabled={loading}>
                   {loading ? <ActivityIndicator color={colors.green} /> : <Text style={styles.searchButtonText}>{searchMode === 'ia' ? 'Analizar con IA' : 'Analizar ingredientes'}</Text>}
                 </Pressable>
@@ -2983,6 +3063,14 @@ const styles = StyleSheet.create({
   inputLabel: { color: '#C6C7C0', fontSize: 9, letterSpacing: 1, fontWeight: '700', marginBottom: 5, marginTop: 10 },
   input: { fontFamily: 'Inter_400Regular', backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 14 },
   dishDescriptionInput: { minHeight: 88, fontFamily: 'Inter_400Regular', backgroundColor: '#121310', color: '#F3F4EE', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, lineHeight: 22 },
+  dishPhotoTools: { marginTop: 10, gap: 9 },
+  dishPhotoButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: '#515448', backgroundColor: '#20211E', paddingHorizontal: 14, paddingVertical: 11 },
+  dishPhotoButtonText: { color: '#E8FF64', fontSize: 11, fontWeight: '800' },
+  dishPhotoPreview: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 13, backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630' },
+  dishPhotoThumbnail: { width: 52, height: 52, borderRadius: 9, backgroundColor: '#121310' },
+  dishPhotoReady: { flex: 1, color: '#C6C7C0', fontSize: 10 },
+  dishPhotoRemove: { paddingHorizontal: 9, paddingVertical: 8 },
+  dishPhotoRemoveText: { color: '#FFB1A5', fontSize: 10, fontWeight: '700' },
   dishIngredientsPanel: { backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 10, marginTop: 12 },
   dishIngredientsTitle: { color: '#E8FF64', fontSize: 9, letterSpacing: 1, fontWeight: '700', marginBottom: 5 },
   dishIngredientRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#353630' },
