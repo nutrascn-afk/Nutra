@@ -35,7 +35,6 @@ import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
 import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
-import { addRecipeMealToToday } from '../data/recipeMealLog';
 
 const colors = {
   background: '#10110F',
@@ -221,7 +220,7 @@ function countCurrentStreak(checkIns: string[]) {
   return streak;
 }
 
-function scaleMicronutrients(values: Micronutrients | undefined, factor: number): Micronutrients {
+function scaleMicronutrients(values: Partial<Micronutrients> | null | undefined, factor: number): Micronutrients {
   const complete = completeMicronutrients(values);
   return Object.fromEntries(micronutrientKeys.map((key) => [key, (complete[key] ?? 0) * factor])) as Micronutrients;
 }
@@ -1654,7 +1653,8 @@ export default function HomeScreen() {
   function openTodayRecipeLog(recipe: (typeof recipeLibrary)[number]) {
     setRecipeToLog(recipe);
     setRecipeLogGrams(String(recipe.servingGrams || 300));
-    setRecipeLogCategory(mealCategories.find((category) => category.name === recipe.mealSlot)?.name || selectedCategory);
+    // The suggestion is shown inside the selected meal, so keep that meal as the destination.
+    setRecipeLogCategory(selectedCategory);
     setRecipeLogError('');
     setRecipeLogSaved('');
     setRecipeLogMode(true);
@@ -1671,18 +1671,20 @@ export default function HomeScreen() {
     setRecipeLogError('');
     try {
       const servingGrams = recipeToLog.servingGrams || 300;
-      const saved = await addRecipeMealToToday({
-        name: recipeToLog.name, grams, servingGrams, category: recipeLogCategory,
-        calories: recipeToLog.calories, protein: recipeToLog.protein, carbs: recipeToLog.carbs, fat: recipeToLog.fat,
-        micronutrients: { ...(commonMicronutrientsForFood(recipeToLog.name) || {}), ...(recipeToLog.micros || {}) },
-        dayKey: selectedDate,
-      });
-      const nextMeals = saved.meals as Meal[];
+      const factor = grams / servingGrams;
+      const micros = { ...(commonMicronutrientsForFood(recipeToLog.name) || {}), ...(recipeToLog.micros || {}) } as Partial<Micronutrients>;
+      const meal: Meal = {
+        id: createMealEntryId(), name: recipeToLog.name, category: recipeLogCategory, grams,
+        calories: recipeToLog.calories * factor, protein: recipeToLog.protein * factor,
+        carbs: recipeToLog.carbs * factor, fat: recipeToLog.fat * factor,
+        micronutrients: scaleMicronutrients(micros, factor), isDish: true,
+      };
+      const nextMeals = [...meals, meal];
       setMeals(nextMeals);
-      setMealHistory((history) => ({ ...history, [saved.day]: nextMeals }));
+      setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
       setSelectedCategory(recipeLogCategory);
       setRefreshAvoidIds({});
-      if (nextMeals.length === 1) setLastMealIgnitionDay(saved.day);
+      if (meals.length === 0) setLastMealIgnitionDay(selectedDate);
       setRecipeLogSaved(`Añadida a ${recipeLogCategory.toLowerCase()} · ${grams} g. Ya aparece en el registro del día.`);
     } catch (error) {
       setRecipeLogError(error instanceof Error ? error.message : 'No se pudo guardar la receta. Inténtalo otra vez.');
@@ -1729,11 +1731,19 @@ export default function HomeScreen() {
     setLoading(false);
   }
 
+  function dismissDishKeyboard() {
+    Keyboard.dismiss();
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+  }
+
   function analyzeDishLocally() {
     if (dishDescription.trim().length < 3) {
       setStatus('Escribe los ingredientes y sus cantidades para analizar el plato.');
       return;
     }
+    dismissDishKeyboard();
     setLoading(true);
     setStatus('Calculando con la base local de alimentos…');
     setDishRecommendation('');
@@ -1746,6 +1756,7 @@ export default function HomeScreen() {
       setStatus('Describe el plato con algo más de detalle para poder analizarlo.');
       return;
     }
+    dismissDishKeyboard();
     setLoading(true);
     setStatus('La IA está separando los ingredientes y estimando sus nutrientes…');
     setDishRecommendation('');
@@ -2245,7 +2256,7 @@ export default function HomeScreen() {
         <View style={styles.modalBackdrop}>
           <KeyboardAvoidingView style={styles.modalKeyboardArea} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <Pressable style={StyleSheet.absoluteFill} onPress={closeMealForm} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={closeMealForm} style={styles.modalScroll} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="always" automaticallyAdjustKeyboardInsets>
+          <SwipeDismissScrollView onSwipeDismiss={closeMealForm} style={styles.modalScroll} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="always" keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'} automaticallyAdjustKeyboardInsets>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>✳</Text></View>
@@ -2293,7 +2304,7 @@ export default function HomeScreen() {
               <>
                 <Text style={styles.inputLabel}>{searchMode === 'ia' ? 'DESCRIBE EL PLATO' : 'AÑADE LOS INGREDIENTES Y SUS CANTIDADES'}</Text>
                 <TextInput
-                  style={styles.dishDescriptionInput}
+                  style={[styles.dishDescriptionInput, Platform.OS === 'web' && styles.webInput]
                   placeholder={searchMode === 'ia' ? 'Ej. paella con pollo, verduras y marisco' : 'Ej. 150 g de pollo, 200 g de arroz y 1 huevo'}
                   placeholderTextColor={colors.muted}
                   value={dishDescription}
