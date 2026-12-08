@@ -1114,9 +1114,6 @@ export default function HomeScreen() {
   const [insulinProfile, setInsulinProfile] = useState<InsulinProfile | null>(null);
   const [macroGoals, setMacroGoals] = useState<MacroGoals>(defaultMacroGoals); const [microTargets, setMicroTargets] = useState<Record<MicronutrientKey, number>>(fallbackMicroTargets);
   const [dietaryPattern, setDietaryPattern] = useState<DietaryPattern>('omnivore');
-  const [planRefreshCount, setPlanRefreshCount] = useState(0);
-  const [forcedPlanRecipeBySlot, setForcedPlanRecipeBySlot] = useState<Partial<Record<MealSlot, string>>>({});
-  const [refreshAvoidIds, setRefreshAvoidIds] = useState<Partial<Record<MealSlot, string>>>({});
   const recipesForDiet = useMemo(() => recipeLibrary.filter((recipe) => recipeFitsDiet(recipe, dietaryPattern)), [dietaryPattern, recipeLibrary]);
   const savedRecipeCards = useMemo(() => savedRecipeFoods.filter((food) => food.mealSlot).map((food) => {
     const servingGrams = food.recipeServingGrams || 300;
@@ -1143,11 +1140,7 @@ export default function HomeScreen() {
   const dailyRecipePlan = useMemo(() => {
     const best = {} as Partial<Record<MealSlot, (typeof todayRecipeLibrary)[number]>>;
     const options = proposedMealSlots.map((slot) => {
-      const available = todayRecipeLibrary.filter((recipe) => recipe.mealSlot === slot && !usedRecipeNames.has(normalizeFoodName(recipe.name)));
-      const forced = available.find((recipe) => recipe.id === forcedPlanRecipeBySlot[slot]);
-      if (forced) return [forced];
-      const refreshed = available.filter((recipe) => recipe.id !== refreshAvoidIds[slot]);
-      return (refreshed.length ? refreshed : available).sort((a, b) => a.id.localeCompare(b.id));
+      return todayRecipeLibrary.filter((recipe) => recipe.mealSlot === slot && !usedRecipeNames.has(normalizeFoodName(recipe.name))).sort((a, b) => a.id.localeCompare(b.id));
     });
     if (!options.length || options.some((items) => !items.length)) return best;
     let bestScore = Number.POSITIVE_INFINITY;
@@ -1174,10 +1167,7 @@ export default function HomeScreen() {
         }
         return;
       }
-      const shuffled = [...options[index]];
-      const offset = shuffled.length ? planRefreshCount % shuffled.length : 0;
-      const rotated = [...shuffled.slice(offset), ...shuffled.slice(0, offset)];
-      for (const recipe of rotated) {
+      for (const recipe of options[index]) {
         chosen[index] = recipe;
         totals.calories += recipe.calories; totals.protein += recipe.protein; totals.carbs += recipe.carbs; totals.fat += recipe.fat;
         search(index + 1);
@@ -1186,7 +1176,7 @@ export default function HomeScreen() {
     };
     search(0);
     return best;
-  }, [forcedPlanRecipeBySlot, loggedMealTotals, loggedMicroTotals, macroGoals, planRefreshCount, proposedMealSlots, refreshAvoidIds, todayRecipeLibrary, usedRecipeNames]);
+  }, [loggedMealTotals, loggedMicroTotals, macroGoals, proposedMealSlots, todayRecipeLibrary, usedRecipeNames]);
   const dailyPlanTotals = mealCategories.reduce((totals, category) => {
     const recipe = dailyRecipePlan[category.name as MealSlot];
     return recipe ? { calories: totals.calories + recipe.calories, protein: totals.protein + recipe.protein, carbs: totals.carbs + recipe.carbs, fat: totals.fat + recipe.fat } : totals;
@@ -1207,29 +1197,7 @@ export default function HomeScreen() {
     setMetricsPageIndex(0);
     metricsScrollX.setValue(0);
     setMetricsPagerKey((key) => key + 1);
-  }, [metricsScrollX])); function refreshRecommendedRecipes() {
-    // Exclude current suggestions from the planned meals and let the planner choose replacements.
-    setRefreshAvoidIds(Object.fromEntries(proposedMealSlots.map((slot) => [slot, dailyRecipePlan[slot]?.id])));
-    setForcedPlanRecipeBySlot({});
-    setPlanRefreshCount((count) => count + 1);
-  }
-
-  function changeRecipeFromDetail() {
-    if (!selectedRecipeDetail?.mealSlot) return;
-    const slot = selectedRecipeDetail.mealSlot;
-    const currentId = selectedRecipeDetail.id;
-    const alternatives = todayRecipeLibrary
-      .filter((recipe) => recipe.mealSlot === slot && !usedRecipeNames.has(normalizeFoodName(recipe.name)))
-      .sort((a, b) => a.id.localeCompare(b.id));
-    if (alternatives.length < 2) return;
-    const currentIndex = alternatives.findIndex((recipe) => recipe.id === currentId);
-    const nextRecipe = alternatives[(currentIndex + 1 + alternatives.length) % alternatives.length];
-    setForcedPlanRecipeBySlot((current) => ({ ...current, [slot]: nextRecipe.id }));
-    setRefreshAvoidIds((current) => ({ ...current, [slot]: currentId }));
-    setPlanRefreshCount((count) => count + 1);
-    setRecipeNutritionPage(0);
-    setSelectedRecipeDetail(nextRecipe);
-  }
+  }, [metricsScrollX]));
   useFocusEffect(useCallback(() => {
     let active = true;
     async function loadWaterSoundPreference() {
@@ -2245,7 +2213,7 @@ export default function HomeScreen() {
           )}
           {selectedMeals.length > 0 && <Pressable style={styles.addMealInline} onPress={() => openMealForm(selectedCategory)}><Text style={styles.addMealInlineText}>＋  Añadir a {selectedCategory.toLowerCase()}</Text></Pressable>}
           {selectedPlanRecipe && <View style={styles.todayRecipesSection}>
-            <View style={styles.todayRecipeSuggestionHeading}><Text style={styles.todayRecipesTitle}>Sugerencia para {selectedCategory.toLowerCase()}</Text><Pressable accessibilityRole="button" onPress={refreshRecommendedRecipes} style={styles.todayRecipeRefreshInline}><Text style={styles.todayRecipeRefreshInlineText}>↻ Cambiar</Text></Pressable></View>
+            <View style={styles.todayRecipeSuggestionHeading}><Text style={styles.todayRecipesTitle}>Sugerencia para {selectedCategory.toLowerCase()}</Text></View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ficha de ${selectedPlanRecipe.name}`} onPress={() => setSelectedRecipeDetail(selectedPlanRecipe)} style={styles.todayRecipeNutritionToggle}>
               {selectedPlanRecipe.image ? <Image source={{ uri: selectedPlanRecipe.image }} style={styles.todayRecipeThumbnail} resizeMode="cover" /> : <View style={styles.todayRecipeThumbnailFallback}><Text style={styles.todayRecipeExpandedImageFallbackText}>✦</Text></View>}
               <View style={styles.todayRecipeCompactCopy}><Text style={styles.todayRecipeName}>{selectedPlanRecipe.name}</Text><Text style={styles.todayRecipeMiniMacros}>{selectedPlanRecipe.calories} kcal  ·  P {selectedPlanRecipe.protein} g  ·  G {selectedPlanRecipe.fat} g  ·  C {selectedPlanRecipe.carbs} g</Text><Text style={styles.todayRecipeViewLink}>Toca para ver la receta  →</Text></View>
@@ -2602,7 +2570,7 @@ export default function HomeScreen() {
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
             <Pressable accessibilityRole="button" onPress={() => openTodayRecipeLog(selectedRecipeDetail)} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir a {selectedCategory}</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={changeRecipeFromDetail} style={styles.todayRecipeRefresh}><Text style={styles.todayRecipeRefreshText}>↻ Cambiar esta receta</Text></Pressable>
+            
           </>}
         </SwipeDismissScrollView>}<Pressable style={styles.recipeDismissBottomArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
       </Modal>
@@ -2877,8 +2845,6 @@ const styles = StyleSheet.create({
   todayRecipesSection: { paddingHorizontal: 13, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: '#343530' },
   todayRecipesHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   todayRecipeSuggestionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  todayRecipeRefreshInline: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: '#292A27', borderWidth: 1, borderColor: '#515448' },
-  todayRecipeRefreshInlineText: { color: '#E8FF64', fontSize: 9, fontWeight: '700' },
   todayPlanFitText: { color: '#A3A68F', fontSize: 8, lineHeight: 13, marginTop: 8, paddingHorizontal: 2 },
   todayRecipesHeadingCopy: { flex: 1 },
   todayRecipesTitle: { color: '#F3F4EE', fontSize: 14, fontWeight: '800' },
@@ -2906,8 +2872,6 @@ const styles = StyleSheet.create({
   todayRecipeMicros: { color: '#B8BAAE', fontSize: 8, lineHeight: 13, marginTop: 9 },
   todayRecipeAdd: { alignItems: 'center', borderRadius: 11, backgroundColor: '#E8FF64', paddingVertical: 9, marginTop: 9 },
   todayRecipeAddText: { color: '#202119', fontSize: 9, fontWeight: '800' },
-  todayRecipeRefresh: { alignItems: 'center', borderRadius: 11, borderWidth: 1, borderColor: '#515448', backgroundColor: '#292A27', paddingVertical: 9, marginTop: 7 },
-  todayRecipeRefreshText: { color: '#E0E2D7', fontSize: 9, fontWeight: '700' },
   todayRecipeViewLink: { color: '#E8FF64', fontSize: 8, fontWeight: '800', marginTop: 8 },
   todayRecipeDetailHero: { height: 190, borderRadius: 19, overflow: 'hidden', marginBottom: 13, backgroundColor: '#292A27' },
   todayRecipeDetailImageFallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292A27' },
