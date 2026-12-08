@@ -2475,7 +2475,7 @@ export default function HomeScreen() {
       </Modal>
 
       <Modal visible={selectedRecipeDetail !== null} transparent animationType="fade" onRequestClose={closeTodayRecipeModal}>
-        <View style={styles.modalBackdrop}><Pressable style={styles.recipeDismissTopArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" /><SwipeDismissScrollView onSwipeDismiss={closeTodayRecipeModal} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
+        <View style={styles.modalBackdrop}><SwipeDismissScrollView onSwipeDismiss={closeTodayRecipeModal} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
 
           {selectedRecipeDetail && <>
             <View style={styles.todayRecipeDetailHero}>{selectedRecipeDetail.image ? <Image source={{ uri: selectedRecipeDetail.image }} style={styles.todayRecipeDetailImage} /> : <View style={styles.todayRecipeDetailImageFallback}><Text style={styles.todayRecipeExpandedImageFallbackText}>NUTRA · RECETA</Text></View>}<View style={styles.todayRecipeDetailShade} /><Pressable accessibilityRole="button" accessibilityLabel="Cerrar receta" onPress={closeTodayRecipeModal} style={styles.todayRecipeDetailClose}><Text style={styles.modalClose}>✕</Text></Pressable><View style={styles.todayRecipeDetailTitle}><Text style={styles.modalEyebrow}>{selectedRecipeDetail.mealSlot?.toUpperCase()} · 1 PORCIÓN</Text><Text style={styles.todayRecipeDetailName}>{selectedRecipeDetail.name}</Text></View></View>
@@ -2531,12 +2531,11 @@ export default function HomeScreen() {
             
             <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); openTodayRecipeLog(selectedRecipeDetail!); }} style={styles.todayRecipeAdd}><Text style={styles.todayRecipeAddText}>＋ Añadir receta a {selectedCategory}</Text></Pressable>
           </>}
-        </SwipeDismissScrollView><Pressable style={styles.recipeDismissBottomArea} onPress={closeTodayRecipeModal} accessibilityRole="button" accessibilityLabel="Cerrar receta" /></View>
+        </SwipeDismissScrollView></View>
       </Modal>
 
       <Modal visible={recipeLogMode && recipeToLog !== null} transparent animationType="fade" onRequestClose={closeRecipeLog}>
         <View style={styles.recipeLogBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={closeRecipeLog} accessibilityRole="button" accessibilityLabel="Cerrar cantidad de receta" />
           {recipeToLog && <ScrollView style={styles.recipeLogScroll} contentContainerStyle={styles.recipeLogInlineCard} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator>
             <View style={styles.modalGrip} />
             <Text style={styles.recipeLogKicker}>AÑADIR RECETA A {selectedCategory.toUpperCase()}</Text>
@@ -2934,7 +2933,6 @@ const styles = StyleSheet.create({
   waterTrack: { height: 4, backgroundColor: '#30312C', borderRadius: 5, overflow: 'hidden' },
   waterFill: { height: '100%', backgroundColor: '#E8FF64', borderRadius: 5 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.84)', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
-  recipeDismissTopArea: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%', zIndex: 0, elevation: 0 }, recipeDismissBottomArea: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '25%', zIndex: 0, elevation: 0 },
   modalKeyboardArea: { flex: 1, justifyContent: 'center' },
   modalScroll: { width: '100%', height: '88%', maxHeight: '88%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   mealFormScroll: Platform.OS === 'web' ? { overflow: 'scroll' } : {},
