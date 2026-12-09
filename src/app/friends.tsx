@@ -150,7 +150,7 @@ export default function FriendsScreen() {
         <View style={styles.privacy}>
           <View style={{ flex: 1 }}>
             <Text style={styles.section}>Compartir mi progreso</Text>
-            <Text style={styles.muted}>Solo tus amigos aceptados podrán ver tus comidas y los totales de los últimos 7 días.</Text>
+            <Text style={styles.muted}>Solo tus amigos aceptados podrán consultar tus comidas y tu evolución nutricional. La vista es de solo lectura.</Text>
           </View>
           <Switch value={sharing} onValueChange={toggleSharing} />
         </View>
