@@ -76,6 +76,8 @@ function amountToGrams(measure: string, ingredient: string): number | null {
   if (/\b(ml|milliliter|milliliters)\b/.test(unit)) return value;
   if (/\b(l|liter|liters)\b/.test(unit)) return value * 1000;
   if (/\b(piece|pieces|whole)\b/.test(unit)) return value * (/egg/.test(ingredient) ? 50 : /onion|apple|potato|tomato/.test(ingredient) ? 150 : 100);
+  if (!unit) return value * (/egg/.test(ingredient) ? 50 : /clove/.test(ingredient) ? 3 : /onion|apple|potato|tomato/.test(ingredient) ? 150 : 100);
+  if (/\b(bunch)\b/.test(unit)) return value * 180;
   return null;
 }
 function estimateImportedRecipe(ingredientLines: string[], servings: number) {
@@ -84,11 +86,11 @@ function estimateImportedRecipe(ingredientLines: string[], servings: number) {
   let matched = 0;
   let unknown = 0;
   for (const line of ingredientLines) {
-    const split = line.trim().split(/\s+/);
-    const ingredient = split.slice(1).join(' ').trim() || line.trim();
+    const parsed = line.trim().match(/^((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?:\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?|g|grams?|kg|oz|ounces?|lb|pounds?|cloves?|slices?|cans?|tins?|ml|l|pieces?|whole|bunch))?\s+)?(.+)$/i);
+    const ingredient = parsed?.[2]?.trim() || line.trim();
     const profile = profileForIngredient(ingredient);
     if (!profile) { unknown += 1; continue; }
-    const measure = line.slice(0, Math.max(0, line.length - ingredient.length)).trim();
+    const measure = parsed?.[1]?.trim() || '';
     const grams = amountToGrams(measure, ingredient);
     const weight = grams ?? 100;
     matched += 1;
