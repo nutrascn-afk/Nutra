@@ -1599,7 +1599,7 @@ export default function HomeScreen() {
   useEffect(() => {
     mealTabScales.forEach((scale, index) => {
       Animated.spring(scale, {
-        toValue: mealCategories[index]?.name === selectedCategory ? 1.1 : 0.92,
+        toValue: mealCategories[index]?.name === selectedCategory ? 1.06 : 0.94,
         friction: 6,
         tension: 130,
         useNativeDriver: true,
@@ -3011,14 +3011,14 @@ const styles = StyleSheet.create({
   mealTabsScroll: { width: '100%', maxWidth: '100%', minWidth: 0, flexGrow: 0, flexShrink: 1, alignSelf: 'stretch', overflow: 'hidden' },
   mealTabs: { width: '100%', maxWidth: '100%', minWidth: 0, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 3, paddingHorizontal: 1, paddingBottom: 2, paddingTop: 4 },
   mealTabSlot: { flex: 1, flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  mealTab: { width: '100%', maxWidth: '100%', minWidth: 0, flexShrink: 1, alignItems: 'center', justifyContent: 'center', height: 35, borderRadius: 14, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 1 },
+  mealTab: { width: '96%', maxWidth: '96%', minWidth: 0, flexShrink: 1, alignItems: 'center', justifyContent: 'center', height: 32, borderRadius: 14, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 1 },
   webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
   mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500', textAlign: 'center' },
   mealTabTextActive: { color: '#F3F4EE' },
-  mealTabMark: { position: 'absolute', top: 34, alignSelf: 'center', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
+  mealTabMark: { position: 'absolute', top: 33, alignSelf: 'center', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
   mealTabMarkChecked: { borderColor: '#E8FF64', backgroundColor: '#E8FF64' },
-  mealTabMarkActive: { top: 41 },
+  mealTabMarkActive: { top: 39 },
   mealCard: { backgroundColor: '#1B1C1A', borderRadius: 19, padding: 0, marginBottom: 12, borderWidth: 1, borderColor: '#252623', overflow: 'hidden' },
   mealSummaryHeader: { minHeight: 71, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, backgroundColor: '#292A27', paddingHorizontal: 16, paddingVertical: 14 },
   mealSummaryRdi: { color: '#B5BA85', fontSize: 10, marginTop: 6 },
