@@ -35,6 +35,7 @@ import * as FileSystem from '../components/nutra-file-system';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { generateRecipeLibrary, inferRecipeIngredients, recipeFitsDiet, type DietaryPattern, type MealSlot } from '../data/socialRecipes';
 import { defaultMicronutrientTargets, micronutrientTargetsFor } from '../data/nutritionGoals';
+import { foodMicronutrientProfile } from '../data/recipeNutritionEstimate';
 import * as ImagePicker from 'expo-image-picker';
 
 const colors = {
@@ -411,6 +412,7 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
     { pattern: /banana|platano/, values: { vitaminA: 3, vitaminC: 8.7, vitaminD: 0, vitaminE: 0.1, vitaminB12: 0, calcium: 5, iron: 0.26, potassium: 358, magnesium: 27, zinc: 0.15, phosphorus: 22, sugar: 12.2, fiber: 2.6, salt: 0.01, saturatedFat: 0.11 } },
   ];
   const specific = specificProfiles.find(({ pattern }) => pattern.test(name))?.values;
+  const catalogueProfile = foodMicronutrientProfile(food.name);
 
   if (/^(agua|agua mineral|agua con gas)$/.test(name) || /refresco|cola|bebida energetica|bebida isotonica|caramelo|golosina|chuche/.test(name)) {
     estimate = empty;
@@ -466,7 +468,7 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   estimate = { ...estimate, ...extended };
   const provided = { ...commonMicronutrients[food.name], ...commonMicronutrientsForAlias(name), ...food.micronutrients };
   return Object.fromEntries(micronutrientKeys.map((key) => {
-    const value = specific?.[key] ?? provided[key];
+    const value = specific?.[key] ?? catalogueProfile[key] ?? provided[key];
     return [key, typeof value === 'number' && Number.isFinite(value) ? value : estimate[key]];
   })) as Micronutrients;
 }
