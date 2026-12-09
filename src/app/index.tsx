@@ -2323,7 +2323,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           {!!insulinProfile.clinicianInsulinPlan?.trim() && <View style={styles.clinicianPlanSummary}><Text style={styles.clinicianPlanSummaryTitle}>Referencia de tu profesional</Text><Text style={styles.clinicianPlanSummaryText}>{insulinProfile.clinicianInsulinPlan}</Text></View>}
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
-        <View style={styles.mealTabsScroll} onTouchStart={({ nativeEvent }) => { mealTabsTouchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY, page: mealCategories.findIndex((item) => item.name === selectedCategory) }; }} onTouchEnd={({ nativeEvent }) => { const start = mealTabsTouchStart.current; mealTabsTouchStart.current = null; if (!start) return; const dx = nativeEvent.pageX - start.x; const dy = nativeEvent.pageY - start.y; if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.25) return; const next = Math.max(0, Math.min(mealCategories.length - 1, start.page + (dx < 0 ? 1 : -1))); if (next !== start.page) setSelectedCategory(mealCategories[next].name); }}><View style={styles.mealTabs}>
+        <View style={styles.mealTabsScroll}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={styles.mealTabs}>
+
           {mealCategories.map((category, index) => (
             <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
               <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
@@ -2336,7 +2338,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               ]} />
             </Pressable>
           ))}
-        </View>
+          </ScrollView>
         </View>
 
         <View style={styles.mealCard}>
@@ -3008,9 +3010,9 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch', overflow: 'hidden' },
-  mealTabs: { width: '100%', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5, paddingHorizontal: 2, paddingBottom: 4, paddingTop: 7 },
-  mealTabSlot: { flex: 1, minWidth: 0, height: 60, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch', overflow: 'hidden', borderRadius: 16 },
+  mealTabs: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5, paddingHorizontal: 2, paddingBottom: 4, paddingTop: 7 },
+  mealTabSlot: { width: 100, flexGrow: 0, flexShrink: 0, height: 60, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   mealTab: { width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 18, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 3 },
   webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
