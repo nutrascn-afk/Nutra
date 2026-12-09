@@ -295,7 +295,7 @@ const recipeSeeds: RecipeSeed[] = [
 function recipeIngredientProfile(ingredient: Ingredient): RecipeMicros {
   const name = normalizeIngredientText(ingredient.name);
   const known: { pattern: RegExp; values: RecipeMicros }[] = [
-    { pattern: /lenteja/, values: { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
+    { pattern: /lenteja/, values: { vitaminA: 0, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
     { pattern: /garbanzo|hummus/, values: { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.3, saturatedFat: 0.27 } },
     { pattern: /espinaca/, values: { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.7, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 } },
     { pattern: /zanahoria/, values: { vitaminA: 835, vitaminC: 5.9, vitaminD: 0, vitaminE: 0.66, vitaminB12: 0, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.24, phosphorus: 35, sugar: 4.7, fiber: 2.8, salt: 0.17, saturatedFat: 0.03 } },
@@ -332,7 +332,10 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
         estimatedMacros.protein += ingredient.protein * factor;
         estimatedMacros.carbs += ingredient.carbs * factor;
         estimatedMacros.fat += ingredient.fat * factor;
-        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredientProfile[key] || 0) * estimatedGrams / 100;
+        for (const key of recipeMicroKeys.slice(0, 10)) {
+          const nutrient = ingredientProfile[key];
+          if (typeof nutrient === 'number' && Number.isFinite(nutrient)) estimatedMicros[key] = (estimatedMicros[key] || 0) + nutrient * estimatedGrams / 100;
+        }
         const name = ingredient.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
         const fat = Math.max(0, ingredient.fat || 0);
         let extra: Pick<RecipeMicros, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'>;
