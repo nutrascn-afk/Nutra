@@ -1261,8 +1261,8 @@ export default function HomeScreen() {
   const metricsPageStep = Math.max(metricsPageWidth, 1);
   const baseMetricsHeight = metricsPageHeights[0] || 210;
   const metricsAnimatedHeight = metricsScrollX.interpolate({
-    inputRange: [0, metricsPageStep, metricsPageStep * 2],
-    outputRange: [baseMetricsHeight, metricsPageHeights[1] || baseMetricsHeight, metricsPageHeights[2] || metricsPageHeights[1] || baseMetricsHeight],
+    inputRange: [0, metricsPageStep, metricsPageStep * 2, metricsPageStep * 3],
+    outputRange: [baseMetricsHeight, metricsPageHeights[1] || baseMetricsHeight, metricsPageHeights[2] || metricsPageHeights[1] || baseMetricsHeight, metricsPageHeights[3] || metricsPageHeights[2] || baseMetricsHeight],
     extrapolate: 'clamp',
   });
   useEffect(() => {
@@ -2030,11 +2030,11 @@ export default function HomeScreen() {
               vitaminB12: findOptionalNutrient(['418'], ['vitamin b-12', 'vitamin b12', 'cobalamin']),
               magnesium: findOptionalNutrient(['304'], ['magnesium']),
               zinc: findOptionalNutrient(['309'], ['zinc']),
-              phosphorus: findOptionalNutrient(['305', '1009'], ['phosphorus']),
-              sugar: findOptionalNutrient(['269', '2000', '1063'], ['sugars, total', 'total sugars']),
-              fiber: findOptionalNutrient(['291', '1079'], ['fiber, total dietary', 'dietary fiber']),
-              salt: findOptionalNutrient(['307', '1093'], ['sodium, na', 'sodium']) * 2.5 / 1000,
-              saturatedFat: findOptionalNutrient(['606', '1258'], ['fatty acids, total saturated', 'total saturated fat']),
+phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? findNutrient(['305', '1009'], ['phosphorus']) : null,
+              sugar: Number.isFinite(findNutrient(['269', '2000', '1063'], ['sugars, total', 'total sugars'])) ? findNutrient(['269', '2000', '1063'], ['sugars, total', 'total sugars']) : null,
+              fiber: Number.isFinite(findNutrient(['291', '1079'], ['fiber, total dietary', 'dietary fiber'])) ? findNutrient(['291', '1079'], ['fiber, total dietary', 'dietary fiber']) : null,
+              salt: Number.isFinite(findNutrient(['307', '1093'], ['sodium, na', 'sodium'])) ? findNutrient(['307', '1093'], ['sodium, na', 'sodium']) * 2.5 / 1000 : null,
+              saturatedFat: Number.isFinite(findNutrient(['606', '1258'], ['fatty acids, total saturated', 'total saturated fat'])) ? findNutrient(['606', '1258'], ['fatty acids, total saturated', 'total saturated fat']) : null,
             } as Micronutrients,
           };
           if ([food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)) results.push(food);
