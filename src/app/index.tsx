@@ -2326,14 +2326,14 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           <View style={styles.mealTabs}>
             {mealCategories.map((category, index) => (
               <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
-                <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.mealTabText, selectedCategory === category.name && styles.mealTabTextActive]}>{category.name}</Text>
-                </Animated.View>
                 <View style={[
                   styles.mealTabMark,
                   meals.some((meal) => meal.category === category.name) && styles.mealTabMarkChecked,
                   selectedCategory === category.name && styles.mealTabMarkActive,
                 ]} />
+                <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.mealTabText, selectedCategory === category.name && styles.mealTabTextActive]}>{category.name}</Text>
+                </Animated.View>
               </Pressable>
             ))}
           </View>
@@ -3014,11 +3014,11 @@ const styles = StyleSheet.create({
   mealTab: { width: '96%', maxWidth: '96%', minWidth: 0, flexShrink: 1, alignItems: 'center', justifyContent: 'center', height: 32, borderRadius: 14, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 1 },
   webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
-  mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500', textAlign: 'center' },
+  mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500', textAlign: 'center', transform: [{ translateY: -3 }] },
   mealTabTextActive: { color: '#F3F4EE' },
-  mealTabMark: { position: 'absolute', top: 33, alignSelf: 'center', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
+  mealTabMark: { position: 'absolute', top: 37, alignSelf: 'center', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
   mealTabMarkChecked: { borderColor: '#E8FF64', backgroundColor: '#E8FF64' },
-  mealTabMarkActive: { top: 39 },
+  mealTabMarkActive: { top: 43 },
   mealCard: { backgroundColor: '#1B1C1A', borderRadius: 19, padding: 0, marginBottom: 12, borderWidth: 1, borderColor: '#252623', overflow: 'hidden' },
   mealSummaryHeader: { minHeight: 71, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, backgroundColor: '#292A27', paddingHorizontal: 16, paddingVertical: 14 },
   mealSummaryRdi: { color: '#B5BA85', fontSize: 10, marginTop: 6 },
