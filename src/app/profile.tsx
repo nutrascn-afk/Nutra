@@ -103,6 +103,40 @@ export default function ProfileScreen() {
 
   useFocusEffect(useCallback(() => {
     let mounted = true;
+    async function loadDiscoverPeople() {
+      setDiscoverLoading(true);
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        let session = sessionData.session;
+        if (!session) { if (mounted) setDiscoverPeople([]); return; }
+        if (session.expires_at && session.expires_at * 1000 < Date.now() + 30000) {
+          const refreshed = await supabase.auth.refreshSession();
+          if (refreshed.error || !refreshed.data.session) throw refreshed.error || new Error('Sesión caducada');
+          session = refreshed.data.session;
+        }
+        let authorName = 'Usuario Nutra';
+        const path = profilePath();
+        if (path && (await FileSystem.getInfoAsync(path)).exists) {
+          try { authorName = JSON.parse(await FileSystem.readAsStringAsync(path)).name || authorName; } catch {}
+        }
+        const headers = { Authorization: `Bearer ${session.access_token}` };
+        await supabase.functions.invoke('community', { body: { action: 'ensure_profile', authorName }, headers });
+        const { data, error } = await supabase.functions.invoke('community', { body: { action: 'discover_people' }, headers });
+        if (error) throw error;
+        if (mounted) setDiscoverPeople(Array.isArray(data?.people) ? data.people : []);
+      } catch {
+        if (mounted) setDiscoverPeople([]);
+      } finally {
+        if (mounted) setDiscoverLoading(false);
+      }
+    }
+    void loadDiscoverPeople();
+    return () => { mounted = false; };
+  }, []));
+
+  useFocusEffect(useCallback(() => {
+    let mounted = true;
     async function loadProfile() {
       const accountEmail = await getCurrentAccountEmail().catch(() => '');
       if (mounted && accountEmail) { setEmail(accountEmail); setDraftEmail(accountEmail); }
