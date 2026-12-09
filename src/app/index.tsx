@@ -163,7 +163,7 @@ function NutrientSwipePage({
       </View>
       {page.items.map((item) => {
         const values = meals.flatMap((meal) => {
-          const value = meal.micronutrients?.[item.key as keyof Micronutrients];
+          const value = getMealMicronutrients(meal)[item.key as keyof Micronutrients];
           return typeof value === 'number' && Number.isFinite(value) ? [value] : [];
         });
         const total = values.reduce((sum, value) => sum + value, 0);
@@ -455,6 +455,24 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   return Object.fromEntries(micronutrientKeys.map((key) => {
     const value = provided[key];
     return [key, typeof value === 'number' && Number.isFinite(value) ? value : estimate[key]];
+  })) as Micronutrients;
+}
+
+function getMealMicronutrients(meal: Meal): Micronutrients {
+  const existing = meal.micronutrients || {};
+  const factor = Math.max(0, Number(meal.grams) || 0) / 100;
+  const per100 = factor > 0 ? {
+    name: meal.name,
+    calories: meal.calories / factor,
+    protein: meal.protein / factor,
+    carbs: meal.carbs / factor,
+    fat: meal.fat / factor,
+  } : meal;
+  const estimated = estimatedMicronutrientsForFood(per100);
+  return Object.fromEntries(micronutrientKeys.map((key) => {
+    const value = existing[key];
+    if (typeof value === 'number' && Number.isFinite(value)) return [key, value];
+    return [key, (estimated[key] ?? 0) * factor];
   })) as Micronutrients;
 }
 
