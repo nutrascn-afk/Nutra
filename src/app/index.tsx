@@ -399,7 +399,7 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   const empty: Micronutrients = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0, vitaminB12: 0, calcium: 0, iron: 0, potassium: 0, magnesium: 0, zinc: 0, phosphorus: 0, sugar: 0, fiber: 0, salt: 0, saturatedFat: 0 };
   let estimate: Micronutrients = empty;
   const specificProfiles: { pattern: RegExp; values: Partial<Micronutrients> }[] = [
-    { pattern: /lenteja/, values: { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
+    { pattern: /lenteja/, values: { vitaminA: 0, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
     { pattern: /garbanzo/, values: { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.02, saturatedFat: 0.27 } },
     { pattern: /espinaca/, values: { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.71, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 } },
     { pattern: /zanahoria/, values: { vitaminA: 835, vitaminC: 5.9, vitaminD: 0, vitaminE: 0.66, vitaminB12: 0, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.24, phosphorus: 35, sugar: 4.7, fiber: 2.8, salt: 0.17, saturatedFat: 0.03 } },
@@ -2671,7 +2671,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
@@ -3212,7 +3212,7 @@ const styles = StyleSheet.create({
   modalKeyboardArea: { flex: 1, justifyContent: 'center' },
   modalScroll: { width: '100%', height: '88%', maxHeight: '88%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   mealFormScroll: Platform.OS === 'web' ? { overflow: 'scroll' } : {},
-  detailModalScroll: { zIndex: 1, width: '100%', maxHeight: '78%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', transform: [{ translateY: 56 }], borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
+  detailModalScroll: { zIndex: 1, width: '100%', height: '88%', maxHeight: '88%', flexGrow: 1, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   detailModalCard: { backgroundColor: '#1A1B19', borderRadius: 28, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
   detailTitleBlock: { maxWidth: 220 },
   detailCaloriesCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#292B22', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 15, marginTop: 8, borderWidth: 1, borderColor: '#41452C' },
