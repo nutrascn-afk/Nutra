@@ -1903,6 +1903,9 @@ export default function HomeScreen() {
             vitaminB12: per100(item.micronutrients?.vitaminB12), calcium: per100(item.micronutrients?.calcium),
             iron: per100(item.micronutrients?.iron), potassium: per100(item.micronutrients?.potassium),
             magnesium: per100(item.micronutrients?.magnesium), zinc: per100(item.micronutrients?.zinc),
+            phosphorus: per100(item.micronutrients?.phosphorus), sugar: per100(item.micronutrients?.sugar),
+            fiber: per100(item.micronutrients?.fiber), salt: per100(item.micronutrients?.salt),
+            saturatedFat: per100(item.micronutrients?.saturatedFat),
           },
         };
         return {
