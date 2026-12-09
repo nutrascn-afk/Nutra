@@ -15,6 +15,7 @@ import { dietaryPatterns, type DietaryPattern } from '../data/socialRecipes';
 import { getAppLanguage, isAppLanguage, setAppLanguage, type AppLanguage, type MeasurementSystem } from '../components/locale';
 import { supportedLanguages } from '../components/locale';
 import { PreferenceDropdown } from '../components/PreferenceDropdown';
+import { supabase } from '../components/supabase';
 import { focusForIntention, intentionOptions, intentionForFocus, type Intention } from '../data/intentionOptions';
 import { addRecipeMealToToday } from '../data/recipeMealLog';
 import ModerationScreen from './moderation';
@@ -24,6 +25,7 @@ type MacroGoals = { calories: number; protein: number; fat: number; carbs: numbe
 const communityModerators = new Set((process.env.EXPO_PUBLIC_COMMUNITY_MODERATOR_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean));
 const defaultMacroGoals: MacroGoals = { calories: 2100, protein: 140, fat: 65, carbs: 210 };
 type ProfileData = { age?: number; biologicalSex?: 'female' | 'male' | 'unspecified'; name?: string; focus?: string; intention?: Intention; email?: string; avatarUri?: string; isPrivate?: boolean; following?: string[]; blockedAuthors?: string[]; followers?: number; waterSoundEnabled?: boolean; dietaryPattern?: DietaryPattern; language?: AppLanguage; measurementSystem?: MeasurementSystem; macroGoals?: Partial<MacroGoals>; clinicianInsulinPlan?: string };
+type DiscoverPerson = { id: string; display_name: string; username: string; relation?: 'none' | 'sent' | 'received' | 'friends' };
 type UploadedRecipe = { id: string; name: string; ingredients?: string; ingredientLines?: string[]; ingredientParts?: { name: string; grams: number }[]; instructions?: string; image?: string; calories: number; protein: number; carbs: number; fat: number; micros?: Record<string, number | null>; servingGrams?: number; mealSlot?: string; author?: string; mine?: boolean; private?: boolean };
 const profilePath = () => getNutraFilePath('nutra-profile.json');
 const recipesPath = () => getNutraFilePath('nutra-recipes.json');
@@ -71,6 +73,8 @@ export default function ProfileScreen() {
   const [measurementSystem, setMeasurementSystem] = useState<MeasurementSystem>('metric');
   const [isPrivate, setIsPrivate] = useState(false);
   const [following, setFollowing] = useState<string[]>([]);
+  const [discoverPeople, setDiscoverPeople] = useState<DiscoverPerson[]>([]);
+  const [discoverLoading, setDiscoverLoading] = useState(false);
   const [blockedAuthors, setBlockedAuthors] = useState<string[]>([]);
   const [followers, setFollowers] = useState(0);
   const [waterSoundEnabled, setWaterSoundEnabled] = useState(true);
@@ -368,7 +372,7 @@ export default function ProfileScreen() {
         </ScrollView>
 
         <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Descubre perfiles</Text><Text style={styles.sectionHint}>Encuentra inspiración</Text></View>
-        <View style={styles.peopleCard}>{suggestedPeople.map((person, index) => <View key={person.id} style={[styles.personRow, index === suggestedPeople.length - 1 && styles.lastPersonRow]}><View style={styles.personAvatar}><Text style={styles.personAvatarText}>{person.icon}</Text></View><View style={styles.personCopy}><Text style={styles.personName}>{person.name}</Text><Text style={styles.personHandle}>{person.handle}</Text><Text style={styles.personNote}>{person.note}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`${following.includes(person.id) ? 'Dejar de seguir' : 'Seguir'} a ${person.name}`} onPress={() => void toggleFollow(person.id)} style={[styles.followButton, following.includes(person.id) && styles.followingButton]}><Text style={[styles.followButtonText, following.includes(person.id) && styles.followingButtonText]}>{following.includes(person.id) ? 'Siguiendo' : 'Seguir'}</Text></Pressable></View>)}</View>
+        <View style={styles.peopleCard}>{discoverLoading ? <Text style={styles.personNote}>Buscando perfiles reales...</Text> : discoverPeople.length ? discoverPeople.map((person, index) => <View key={person.id} style={[styles.personRow, index === discoverPeople.length - 1 && styles.lastPersonRow]}><View style={styles.personAvatar}><Text style={styles.personAvatarText}>{person.display_name.trim().charAt(0).toUpperCase() || 'N'}</Text></View><View style={styles.personCopy}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.personHandle}>@{person.username}</Text><Text style={styles.personNote}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Solicitud pendiente' : 'Usuario de Nutra'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`${following.includes(person.id) ? 'Dejar de seguir' : 'Seguir'} a ${person.display_name}`} onPress={() => void toggleFollow(person.id)} style={[styles.followButton, following.includes(person.id) && styles.followingButton]}><Text style={[styles.followButtonText, following.includes(person.id) && styles.followingButtonText]}>{following.includes(person.id) ? 'Siguiendo' : 'Seguir'}</Text></Pressable></View>) : <Text style={styles.personNote}>Todavía no hay otros perfiles públicos disponibles. Vuelve más tarde.</Text>}</View>
 
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión y volver al inicio" onPress={() => void authSession?.signOut()} style={styles.signOutButton}><Text style={styles.signOutButtonText}>Cerrar sesión</Text></Pressable>
         <Text style={styles.version}>NUTRA  ·  CUIDA TU PROCESO</Text>
