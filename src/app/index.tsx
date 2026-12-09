@@ -2337,8 +2337,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             </Pressable>
           ))}
         </View>
+        </View>
 
-        <View style={styles.mealCard}
+        <View style={styles.mealCard}>
           <View style={styles.mealSummaryHeader}>
             <View>
               <Text style={styles.mealTitle}>{selectedCategory}</Text>
