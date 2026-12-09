@@ -312,7 +312,16 @@ function recipeIngredientProfile(ingredient: Ingredient): RecipeMicros {
     { pattern: /leche|yogur|yogurt|kefir|requeson|queso/, values: { vitaminA: 46, vitaminC: 0.5, vitaminD: 1, vitaminE: 0.1, vitaminB12: 0.4, calcium: 120, iron: 0.1, potassium: 150, magnesium: 12, zinc: 0.6, phosphorus: 95, sugar: 4.8, fiber: 0, salt: 0.1, saturatedFat: 2.1 } },
   ];
   const profile = known.find(({ pattern }) => pattern.test(name))?.values;
-  return { ...(ingredient.micros || {}), ...(profile || {}) };
+  const fallback: RecipeMicros = /fruta|manzana|pera|platano|banana|naranja|fresa|mango|uva|kiwi|melon|pineapple|berry/.test(name)
+    ? { vitaminA: 5, vitaminC: 12, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 12, iron: 0.3, potassium: 180, magnesium: 12, zinc: 0.1, phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: 0.05 }
+    : /semilla|chia|linaza|nuez|almendra|cacahuate|peanut|nut|sesamo/.test(name)
+      ? { vitaminA: 1, vitaminC: 0, vitaminD: 0, vitaminE: 8, vitaminB12: 0, calcium: 140, iron: 3, potassium: 550, magnesium: 180, zinc: 2.5, phosphorus: 350, sugar: 4, fiber: 8, salt: 0.02, saturatedFat: 5 }
+      : /pan|bread|harina|cereal|granola|avena|arroz|pasta|quinoa|cuscus/.test(name)
+        ? { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 20, iron: 1.5, potassium: 100, magnesium: 40, zinc: 1, phosphorus: 100, sugar: 1.5, fiber: 3, salt: 0.2, saturatedFat: 0.2 }
+        : /verdura|brocoli|coliflor|lechuga|pepino|calabacin|berenjena|pimiento|cebolla|zanahoria|champi|apio|esparrago|guisante|maiz/.test(name)
+          ? { vitaminA: 60, vitaminC: 20, vitaminD: 0, vitaminE: 0.5, vitaminB12: 0, calcium: 35, iron: 0.7, potassium: 240, magnesium: 20, zinc: 0.3, phosphorus: 40, sugar: 2.5, fiber: 2.5, salt: 0.05, saturatedFat: 0.05 }
+          : {};
+  return { ...fallback, ...(ingredient.micros || {}), ...(profile || {}) };
 }
 
 export function generateRecipeLibrary(): CommunityRecipe[] {
