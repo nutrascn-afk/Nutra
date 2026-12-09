@@ -125,6 +125,9 @@ export default function FriendsScreen() {
       const result = await community('friend_detail', { friendId: person.id });
       setMeals(result.meals || []);
       setProgress(result.progress || null);
+      setMealHistory(result.mealHistory || {});
+      setWeightHistory(result.weightHistory || {});
+      setMeasurementSystem(result.measurementSystem === 'imperial' ? 'imperial' : 'metric');
       setShared(Boolean(result.shared));
       if (!result.shared) setNotice('Este amigo todavía no comparte sus comidas y progreso.');
     } catch (error) {
@@ -165,8 +168,15 @@ export default function FriendsScreen() {
         {!!incoming.length && <><Text style={styles.section}>Solicitudes recibidas</Text>{incoming.map(person => <View key={person.id} style={styles.person}><View style={{ flex: 1 }}><View><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text></View></View><Pressable onPress={() => respond(person, true)} style={styles.action}><Text style={styles.actionText}>Aceptar</Text></Pressable><Pressable onPress={() => respond(person, false)} style={styles.secondary}><Text style={styles.secondaryText}>Rechazar</Text></Pressable></View>)}</>}
         <Text style={styles.section}>Mis amigos · {friends.length}</Text>
         {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
-        {selected && <View style={styles.detail}>
-          <View style={styles.detailHeader}><View><Text style={styles.section}>{selected.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
+
+        <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}>
+          <View style={styles.friendProgressBackdrop}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }} accessibilityRole="button" accessibilityLabel="Cerrar progreso del amigo" />
+            <View style={styles.friendProgressSheet}>
+              <View style={styles.friendProgressGrip} />
+              <View style={styles.detailHeader}><View><Text style={styles.section}>{selected?.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
+              <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}} showsVerticalScrollIndicator={false}>
+
           {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
             <View style={styles.pageTabs}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} contentOffset={{x: activePage * cardWidth, y: 0}} style={{width: cardWidth}} contentContainerStyle={{alignItems:'flex-start'}}>
@@ -187,7 +197,11 @@ export default function FriendsScreen() {
             </ScrollView>
             <View style={styles.pageDots}><Text style={[styles.pageDot, activePage===0 && styles.pageDotActive]}>●</Text><Text style={[styles.pageDot, activePage===1 && styles.pageDotActive]}>●</Text><Text style={styles.swipeHint}>Desliza para cambiar de sección →</Text></View>
           </> : null}
-        </View>}
+
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
         <Modal visible={!!selectedMeal} transparent animationType="fade" onRequestClose={() => setSelectedMeal(null)}>
           <View style={styles.modalBackdrop}><View style={styles.mealModal}>
             <View style={styles.detailHeader}><View style={{flex:1}}><Text style={styles.section}>{selectedMeal?.name || 'Comida'}</Text><Text style={styles.muted}>{selectedMeal?.day} · {selectedMeal?.category || 'Comida'} · {displayNumber(selectedMeal?.grams || 0)} g</Text></View><Pressable onPress={()=>setSelectedMeal(null)}><Text style={styles.arrow}>×</Text></Pressable></View>
@@ -226,7 +240,12 @@ const styles = StyleSheet.create({
   secondary: { borderWidth: 1, borderColor: '#55574D', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
   secondaryText: { color: '#D5D7CC', fontSize: 12 },
   arrow: { color: '#E8FF64', fontSize: 26 },
+
   detail: { marginTop: 10, padding: 16, backgroundColor: '#1A1B19', borderRadius: 16, gap: 10 },
+  friendProgressBackdrop: { flex:1, backgroundColor:'rgba(0,0,0,0.68)', justifyContent:'flex-end' },
+  friendProgressSheet: { width:'100%', height:'91%', backgroundColor:'#171815', borderTopLeftRadius:26, borderTopRightRadius:26, borderWidth:1, borderColor:'#414338', paddingHorizontal:20, paddingTop:10, paddingBottom:18, gap:12 },
+  friendProgressGrip: { width:42, height:4, borderRadius:3, backgroundColor:'#62645A', alignSelf:'center', marginBottom:2 },
+
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stat: { color: '#E8FF64', backgroundColor: '#2A2C22', padding: 9, borderRadius: 8, fontWeight: '700', fontSize: 12 },
