@@ -206,8 +206,18 @@ async function friendAction(body: Record<string, unknown>, user: CommunityUser, 
     const profile = await serviceRequest(`/rest/v1/profiles?id=eq.${friendId}&select=id,is_private&limit=1`, settings);
     if (!profile.ok || !(await profile.json()).length) return Response.json({ message: 'No se encontró ese usuario.' }, { status: 404 });
     if (action === 'send_friend_request') {
-      const inserted = await serviceRequest('/rest/v1/friendships?on_conflict=requester_id,addressee_id&select=*', settings, {
-        method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+      const existing = await serviceRequest(`/rest/v1/friendships?select=id,requester_id,addressee_id,status&or=(and(requester_id.eq.${user.id},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${user.id}))&limit=1`, settings);
+      if (!existing.ok) return Response.json({ message: 'No se pudo comprobar la amistad.' }, { status: 502 });
+      const relation = (await existing.json())[0];
+      if (relation?.status === 'accepted') return Response.json({ sent: true, alreadyFriends: true });
+      if (relation?.requester_id === friendId && relation?.status === 'pending') {
+        const accepted = await serviceRequest(`/rest/v1/friendships?id=eq.${relation.id}`, settings, { method: 'PATCH', body: JSON.stringify({ status: 'accepted', accepted_at: new Date().toISOString() }) });
+        if (!accepted.ok) return Response.json({ message: 'No se pudo aceptar la solicitud recibida.' }, { status: 502 });
+        return Response.json({ sent: true, accepted: true });
+      }
+      if (relation?.requester_id === user.id) return Response.json({ sent: true, alreadyPending: true });
+      const inserted = await serviceRequest('/rest/v1/friendships?select=*', settings, {
+        method: 'POST', headers: { Prefer: 'return=representation' },
         body: JSON.stringify({ requester_id: user.id, addressee_id: friendId, status: 'pending' }),
       });
       if (!inserted.ok) return Response.json({ message: 'No se pudo enviar la solicitud.' }, { status: 502 });
