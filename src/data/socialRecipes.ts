@@ -57,14 +57,15 @@ const proteins = [
   item('atún al natural', 90, 116, 25.5, 0, 0.8, { vitaminA: 10, vitaminD: 1.7, vitaminE: 0.2, vitaminB12: 9.4, calcium: 11, iron: 1.3, potassium: 237, magnesium: 33, zinc: 0.8 }),
   item('salmón a la plancha', 100, 206, 22, 0, 12.4, { vitaminA: 12, vitaminD: 11, vitaminE: 3.6, vitaminB12: 3.2, calcium: 9, iron: 0.3, potassium: 384, magnesium: 30, zinc: 0.4 }),
   item('tofu dorado', 100, 144, 17, 3, 9, { vitaminC: 0.1, vitaminE: 0.1, calcium: 350, iron: 5.4, potassium: 121, magnesium: 30, zinc: 1 }),
-  item('garbanzos cocidos', 100, 164, 8.9, 27.4, 2.6, { vitaminA: 1, vitaminC: 1.3, vitaminE: 0.4, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5 }),
+  item('garbanzos cocidos', 100, 164, 8.9, 27.4, 2.6, { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.02, saturatedFat: 0.27 }),
+  item('lentejas cocidas', 100, 116, 9, 20.1, 0.4, { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 }),
 ];
 const vegetables = [
-  item('espinacas frescas', 55, 23, 2.9, 3.6, 0.4, { vitaminA: 469, vitaminC: 28, vitaminE: 2, calcium: 99, iron: 2.7, potassium: 558, magnesium: 79, zinc: 0.5 }),
-  item('tomate maduro', 100, 18, 0.9, 3.9, 0.2, { vitaminA: 42, vitaminC: 14, vitaminE: 0.5, calcium: 10, iron: 0.3, potassium: 237, magnesium: 11, zinc: 0.2 }),
+  item('espinacas frescas', 55, 23, 2.9, 3.6, 0.4, { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.7, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 }),
+  item('tomate maduro', 100, 18, 0.9, 3.9, 0.2, { vitaminA: 42, vitaminC: 13.7, vitaminD: 0, vitaminE: 0.54, vitaminB12: 0, calcium: 10, iron: 0.27, potassium: 237, magnesium: 11, zinc: 0.17, phosphorus: 24, sugar: 2.6, fiber: 1.2, salt: 0.01, saturatedFat: 0.03 }),
   item('pimiento rojo', 70, 31, 1, 6, 0.3, { vitaminA: 157, vitaminC: 128, vitaminE: 1.6, calcium: 7, iron: 0.4, potassium: 211, magnesium: 12, zinc: 0.3 }),
-  item('brócoli al vapor', 80, 34, 2.8, 6.6, 0.4, { vitaminA: 31, vitaminC: 64.9, vitaminE: 1.5, calcium: 40, iron: 0.7, potassium: 293, magnesium: 21, zinc: 0.4 }),
-  item('zanahoria rallada', 60, 41, 0.9, 9.6, 0.2, { vitaminA: 835, vitaminC: 5.9, vitaminE: 0.7, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.2 }),
+  item('brócoli al vapor', 80, 34, 2.8, 6.6, 0.4, { vitaminA: 31, vitaminC: 64.9, vitaminD: 0, vitaminE: 1.5, vitaminB12: 0, calcium: 40, iron: 0.7, potassium: 293, magnesium: 21, zinc: 0.4, phosphorus: 67, sugar: 1.4, fiber: 3.3, salt: 0.04, saturatedFat: 0.07 }),
+  item('zanahoria rallada', 60, 41, 0.9, 9.6, 0.2, { vitaminA: 835, vitaminC: 5.9, vitaminD: 0, vitaminE: 0.66, vitaminB12: 0, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.24, phosphorus: 35, sugar: 4.7, fiber: 2.8, salt: 0.17, saturatedFat: 0.03 }),
   item('pepino fresco', 80, 15, 0.7, 3.6, 0.1, { vitaminA: 5, vitaminC: 2.8, calcium: 16, iron: 0.3, potassium: 147, magnesium: 13, zinc: 0.2 }),
   item('maíz dulce', 60, 86, 3.3, 19, 1.4, { vitaminA: 9, vitaminC: 6.8, calcium: 2, iron: 0.5, potassium: 270, magnesium: 37, zinc: 0.5 }),
   item('lechuga crujiente', 50, 15, 1.4, 2.9, 0.2, { vitaminA: 370, vitaminC: 9.2, vitaminE: 0.2, calcium: 36, iron: 0.9, potassium: 194, magnesium: 13, zinc: 0.2 }),
@@ -312,10 +313,14 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
         else if (/brocoli|espinaca|tomate|pimiento|pepino|calabacin|zanahoria|cebolla|lechuga|verdura|coliflor|champi/.test(name)) extra = { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
         else if (/arroz|avena|pasta|pan|tortilla|quinoa|cereal|harina|cuscus|polenta/.test(name)) extra = { phosphorus: 110, sugar: 1, fiber: /integral|avena|quinoa/.test(name) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
         else extra = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
-        for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) estimatedMicros[key] = (estimatedMicros[key] || 0) + extra[key] * estimatedGrams / 100;
+        for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) {
+          const ingredientValue = ingredient.micros?.[key];
+          const valuePer100g = typeof ingredientValue === 'number' && Number.isFinite(ingredientValue) ? ingredientValue : extra[key];
+          estimatedMicros[key] = (estimatedMicros[key] || 0) + valuePer100g * estimatedGrams / 100;
+        }
       });
     }
-    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados con perfiles genéricos por ingrediente y ración; fósforo, azúcar, fibra, sal y grasas saturadas son aproximaciones por grupo alimentario. Los datos pueden variar según marca, cantidad y cocción.' };
+    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados sumando perfiles de composición por ingrediente. La receta no especifica pesos exactos de cada ingrediente: se distribuye el peso de la ración según proporciones orientativas. Los valores pueden variar según cantidades reales, marca, cocción y escurrido.' };
   });
 }
 
