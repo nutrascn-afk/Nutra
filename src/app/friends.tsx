@@ -71,7 +71,7 @@ export default function FriendsScreen() {
   const progressTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
   const { width: windowWidth } = useWindowDimensions();
-  const cardWidth = Math.max(260, Math.min(windowWidth - 76, 540));
+  const cardWidth = Math.max(240, Math.min(windowWidth - 76, 520));
   const [detailError, setDetailError] = useState('');
   const [shared, setShared] = useState<boolean | null>(null);
   const [notice, setNotice] = useState('');
@@ -180,7 +180,10 @@ export default function FriendsScreen() {
               <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}} showsVerticalScrollIndicator={false}>
 
           {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
-            <View style={styles.pageTabs}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></View>
+            <View style={styles.pageTabs}>
+              <Pressable onPress={() => { setActivePage(0); progressPagerRef.current?.scrollTo({ x: 0, animated: true }); }}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text></Pressable>
+              <Pressable onPress={() => { setActivePage(1); progressPagerRef.current?.scrollTo({ x: cardWidth, animated: true }); }}><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></Pressable>
+            </View>
             <ScrollView ref={progressPagerRef} horizontal pagingEnabled nestedScrollEnabled directionalLockEnabled scrollEnabled bounces={false} decelerationRate="fast" showsHorizontalScrollIndicator={false} onTouchStart={(event) => { progressTouchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }} onTouchEnd={(event) => {
               const start = progressTouchStart.current;
               progressTouchStart.current = null;
