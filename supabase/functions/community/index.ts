@@ -47,6 +47,28 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     return json({ ready: true });
   }
 
+  if (action === "discover_people") {
+    const { data: people, error } = await admin.from("profiles")
+      .select("id,display_name,username")
+      .eq("is_private", false)
+      .neq("id", userId)
+      .order("username", { ascending: true })
+      .limit(6);
+    if (error) {
+      console.error("discover_people failed", error);
+      return json({ message: "No se pudieron cargar los perfiles." }, 502);
+    }
+    const { data: relations, error: relationError } = await admin.from("friendships")
+      .select("requester_id,addressee_id,status")
+      .or("requester_id.eq." + userId + ",addressee_id.eq." + userId);
+    if (relationError) return json({ message: "No se pudieron comprobar las relaciones." }, 502);
+    const known = relations || [];
+    return json({ people: (people || []).map((person: any) => {
+      const relation = known.find((item: any) => item.requester_id === person.id || item.addressee_id === person.id);
+      return { ...person, relation: relation ? (relation.status === "accepted" ? "friends" : relation.requester_id === userId ? "sent" : "received") : "none" };
+    }) });
+  }
+
   if (action === "search_people") {
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 60).replace(/[%_]/g, "") : "";
     if (query.length < 2) return json({ people: [] });
