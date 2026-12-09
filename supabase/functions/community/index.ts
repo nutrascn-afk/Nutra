@@ -280,11 +280,12 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
       ? (saved as Record<string, unknown>).mealHistory
       : null;
     const mealHistory = history && typeof history === "object" ? history as Record<string, unknown> : {};
-    const days = Object.keys(mealHistory).sort().slice(-7);
+    const days = Object.keys(mealHistory).sort();
     const meals = days.flatMap((day) => {
       const dayMeals = mealHistory[day];
       return (Array.isArray(dayMeals) ? dayMeals : []).map((meal: any) => ({
         day,
+        id: typeof meal?.id === "string" ? meal.id : undefined,
         name: String(meal?.name || "Comida").slice(0, 100),
         category: String(meal?.category || "").slice(0, 40),
         grams: Number(meal?.grams) || 0,
@@ -292,15 +293,26 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
         protein: Number(meal?.protein) || 0,
         carbs: Number(meal?.carbs) || 0,
         fat: Number(meal?.fat) || 0,
+        micronutrients: meal?.micronutrients && typeof meal.micronutrients === "object" ? meal.micronutrients : {},
       }));
     });
-    const totals = meals.reduce((sum: any, meal: any) => ({
+    const recentDays = days.slice(-7);
+    const recentMeals = meals.filter((meal: any) => recentDays.includes(meal.day));
+    const totals = recentMeals.reduce((sum: any, meal: any) => ({
       calories: sum.calories + meal.calories,
       protein: sum.protein + meal.protein,
       carbs: sum.carbs + meal.carbs,
       fat: sum.fat + meal.fat,
     }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-    return json({ profile, shared: true, meals, progress: { days: days.length, ...totals } });
+    const savedProfile = (payload as Record<string, unknown>)["nutra-profile.json"];
+    const profileData = savedProfile && typeof savedProfile === "object" ? savedProfile as Record<string, unknown> : {};
+    const weightHistory = profileData.weightHistory && typeof profileData.weightHistory === "object"
+      ? profileData.weightHistory : {};
+    return json({
+      profile, shared: true, meals, mealHistory, weightHistory,
+      measurementSystem: profileData.measurementSystem === "imperial" ? "imperial" : "metric",
+      progress: { days: recentDays.length, ...totals },
+    });
   }
 
   return json({ message: "Acción de amistad desconocida." }, 400);
