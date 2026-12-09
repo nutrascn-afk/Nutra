@@ -4,18 +4,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
 import { getNutraFilePath } from '../components/auth-session';
-import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
+import { supabase } from '../components/supabase';
 
 type Person = { id: string; display_name: string; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
 type Meal = { day: string; name: string; category: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
 
 async function community(action: string, payload: Record<string, unknown> = {}) {
-  const endpoint = getNutraApiUrl('community');
-  if (!endpoint) throw new Error('El servidor de comunidad no está configurado.');
-  const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...await getNutraApiAuthHeaders() }, body: JSON.stringify({ action, ...payload }) });
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.message || 'No se pudo completar la acción.');
-  return result;
+  const { data, error } = await supabase.functions.invoke('community', {
+    body: { action, ...payload },
+  });
+  if (error) {
+    let message = error.message || 'No se pudo completar la acción.';
+    const context = (error as any).context;
+    if (context && typeof context.clone === 'function') {
+      const result = await context.clone().json().catch(() => null);
+      if (typeof result?.message === 'string') message = result.message;
+    }
+    throw new Error(message);
+  }
+  return data;
 }
 
 export default function FriendsScreen() {
