@@ -254,10 +254,9 @@ async function friendAction(body: Record<string, unknown>, user: CommunityUser, 
     if (!relations.ok) return Response.json({ message: 'No se pudieron cargar tus amigos.' }, { status: 502 });
     const rows = await relations.json();
     const ids = [...new Set(rows.map((f: any) => f.requester_id === user.id ? f.addressee_id : f.requester_id))];
-    if (!ids.length) return Response.json({ friends: [], incoming: [], sharing: false });
-    const profilesResponse = await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path,share_meals_with_friends&id=in.(${ids.join(',')})&order=display_name.asc`, settings);
-    if (!profilesResponse.ok) return Response.json({ message: 'No se pudieron cargar los perfiles.' }, { status: 502 });
-    const profiles = await profilesResponse.json();
+    const profilesResponse = ids.length ? await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path,share_meals_with_friends&id=in.(${ids.join(',')})&order=display_name.asc`, settings) : null;
+    if (profilesResponse && !profilesResponse.ok) return Response.json({ message: 'No se pudieron cargar los perfiles.' }, { status: 502 });
+    const profiles = profilesResponse ? await profilesResponse.json() : [];
     const incomingResponse = await serviceRequest(`/rest/v1/friendships?select=requester_id&addressee_id=eq.${user.id}&status=eq.pending`, settings);
     const incomingIds = incomingResponse.ok ? (await incomingResponse.json()).map((f: any) => f.requester_id) : [];
     const incomingProfiles = incomingIds.length ? await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path&id=in.(${incomingIds.join(',')})`, settings) : null;
