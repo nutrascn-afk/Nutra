@@ -835,7 +835,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
               <Text style={styles.eyebrow}>{screen === 'login' ? 'QUÉ BUENO VERTE' : 'EMPIEZA HOY'}</Text>
               <Text style={styles.formTitle}>{screen === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
               <Text style={styles.description}>{screen === 'login' ? 'Entra para continuar con tu día.' : 'Crea tu perfil de Nutra en unos pasos.'}</Text>
-              {screen === 'signup' && <><Input label="NOMBRE PERSONAL" value={name} onChangeText={setName} placeholder="Tu nombre" /><Input label="NOMBRE DE USUARIO" value={username} onChangeText={(value) => setUsername(value.replace(/^@/, "").replace(/\s/g, "").toLowerCase())} placeholder="tu_usuario" autoCapitalize="none" /><Text style={styles.description}>Tu nombre de usuario será único y servirá para que otras personas te encuentren.</Text></>}
+              {screen === 'signup' && <><Input label="NOMBRE PERSONAL" value={name} onChangeText={setName} placeholder="Tu nombre" /><Input label="NOMBRE DE USUARIO" value={username} onChangeText={(value) => setUsername(value.replace(/^@/, "").replace(/\s/g, "").toLowerCase())} placeholder="tu_usuario" /><Text style={styles.description}>Tu nombre de usuario será único y servirá para que otras personas te encuentren.</Text></>}
               <Input label="CORREO ELECTRÓNICO" value={email} onChangeText={setEmail} placeholder="nombre@correo.com" keyboardType="email-address" />
               <Input label="CONTRASEÑA" value={password} onChangeText={setPassword} placeholder="Mínimo 6 caracteres" secureTextEntry />
               <Button title={formBusy ? 'Guardando…' : screen === 'login' ? 'Entrar' : 'Continuar'} onPress={() => void submitForm()} />
