@@ -404,6 +404,11 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     if (passwordRecoveryEmail) {
       return () => { mounted = false; };
     }
+    // La restauración de sesión no debe dejar la web bloqueada indefinidamente.
+    // Si SecureStore no responde en un navegador, mostramos el acceso igualmente.
+    const sessionFallback = setTimeout(() => {
+      if (mounted) setCheckingSession(false);
+    }, 2500);
     SecureStore.getItemAsync(AUTH_SESSION_KEY)
       .then(async (value) => {
         if (!mounted) return;
@@ -433,10 +438,12 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
       })
       .catch(() => undefined)
       .finally(() => {
+        clearTimeout(sessionFallback);
         if (mounted) setCheckingSession(false);
       });
     return () => {
       mounted = false;
+      clearTimeout(sessionFallback);
     };
   }, [onAuthenticated, passwordRecoveryEmail, tryResumeConfirmedSignup]);
 
@@ -771,7 +778,7 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     }
   };
 
-  if (!fontsLoaded || checkingSession) {
+  if (checkingSession) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.green} />
