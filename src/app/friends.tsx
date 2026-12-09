@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
@@ -7,12 +7,15 @@ import * as FileSystem from '../components/nutra-file-system';
 import { getNutraFilePath } from '../components/auth-session';
 import { supabase } from '../components/supabase';
 
-type Person = { id: string; display_name: string; username: string; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
+type Person = { id: string; display_name: string; username: string; avatar_path?: string | null; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
 type Nutrients = Record<string, number | null | undefined>;
 type Meal = { id?: string; day: string; name: string; category: string; grams: number; calories: number; protein: number; carbs: number; fat: number; micronutrients?: Nutrients };
 type DayHistory = Record<string, Meal[]>;
 const microLabels: Record<string, { label: string; unit: string }> = { vitaminA: { label: 'Vitamina A', unit: 'µg' }, vitaminC: { label: 'Vitamina C', unit: 'mg' }, vitaminD: { label: 'Vitamina D', unit: 'µg' }, vitaminE: { label: 'Vitamina E', unit: 'mg' }, vitaminB12: { label: 'Vitamina B12', unit: 'µg' }, calcium: { label: 'Calcio', unit: 'mg' }, iron: { label: 'Hierro', unit: 'mg' }, potassium: { label: 'Potasio', unit: 'mg' }, magnesium: { label: 'Magnesio', unit: 'mg' }, zinc: { label: 'Zinc', unit: 'mg' } };
 const displayNumber = (value: number) => Number(value || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const format = (value: number) => Number(value || 0).toLocaleString('es-MX', { maximumFractionDigits: 1 });
+function avatarUrl(path?: string | null) { return path ? supabase.storage.from('profile-avatars').getPublicUrl(path).data.publicUrl : ''; }
+function PersonAvatar({ person, size = 40 }: { person: Person; size?: number }) { const uri = avatarUrl(person.avatar_path); return <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>{uri ? <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} resizeMode="cover" /> : <Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text>}</View>; }
 function foodScore(name: string) { const n = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); if (/agua/.test(n)) return 10; if (/vino|cerveza|licor|sidra|vermut|sangria|caramelo|golosina|refresco|bebida energetica/.test(n)) return 2; if (/chocolate|galleta|pastel|helado|dulce/.test(n)) return 3; if (/manzana|pera|limon|naranja|fresa|mango|uva|platano|banana|papaya|melon|sandia|pina|brocoli|zanahoria|espinaca|lechuga|tomate|verdura|fruta|lenteja|frijol|garbanzo/.test(n)) return 9; if (/salmon|atun|pescado|camaron|pollo|pavo|pechuga|avena|integral|quinoa/.test(n)) return 8; return 6; }
 
 
@@ -264,21 +267,21 @@ export default function FriendsScreen() {
         <Text style={styles.section}>Buscar personas</Text>
         <TextInput value={query} onChangeText={searchPeople} placeholder="@nombredeusuario" placeholderTextColor="#85877D" style={styles.search} />
         {people.map(person => <View key={person.id} style={styles.person}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View>
+          <PersonAvatar person={person} />
           <View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Te ha enviado una solicitud' : 'Usuario de Nutra'}</Text></View>
           {person.relation === 'none' && <Pressable disabled={busy} onPress={() => sendRequest(person)} style={styles.action}><Text style={styles.actionText}>Añadir</Text></Pressable>}
           {person.relation === 'friends' && <Pressable onPress={() => openFriend(person)} style={styles.action}><Text style={styles.actionText}>Ver</Text></Pressable>}
         </View>)}
         {!!incoming.length && <><Text style={styles.section}>Solicitudes recibidas</Text>{incoming.map(person => <View key={person.id} style={styles.person}><View style={{ flex: 1 }}><View><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text></View></View><Pressable onPress={() => respond(person, true)} style={styles.action}><Text style={styles.actionText}>Aceptar</Text></Pressable><Pressable onPress={() => respond(person, false)} style={styles.secondary}><Text style={styles.secondaryText}>Rechazar</Text></Pressable></View>)}</>}
         <Text style={styles.section}>Mis amigos · {friends.length}</Text>
-        {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
+        {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><PersonAvatar person={person} /><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
 
         <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}>
           <View style={styles.friendProgressBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }} accessibilityRole="button" accessibilityLabel="Cerrar progreso del amigo" />
             <View style={styles.friendProgressSheet}>
               <View style={styles.friendProgressGrip} />
-              <View style={styles.detailHeader}><View><Text style={styles.section}>{selected?.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
+              <View style={styles.detailHeader}><View style={{ flexDirection:'row', alignItems:'center', gap:10 }}><PersonAvatar person={selected || { id:'', display_name:'?', username:'' }} size={42} /><View><Text style={styles.section}>{selected?.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
               <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}} showsVerticalScrollIndicator={false}>
 
           {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
