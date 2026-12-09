@@ -9,7 +9,7 @@ import AppTabs from '@/components/app-tabs';
 import AuthGate from '@/components/auth-gate';
 import { DailyAds } from '@/components/daily-ads';
 import { AuthSessionContext, deleteCurrentAccount, exportLocalAccountData, handleSupabaseAuthRedirect, signOutRemoteAccount } from '@/components/auth-session';
-SplashScreen.preventAutoHideAsync();
+if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync();
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const [authenticated, setAuthenticated] = useState(false);
@@ -44,7 +44,7 @@ export default function TabLayout() {
     <SafeAreaProvider>
       <View style={{ flex: 1, paddingTop: Platform.OS === 'web' ? 28 : 0 }}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <AnimatedSplashOverlay />
+          {Platform.OS !== 'web' ? <AnimatedSplashOverlay /> : null}
           {authenticated ? <AuthSessionContext.Provider value={{ signOut: handleSignOut, deleteAccount: handleDeleteAccount, exportData: handleExportData }}><DailyAds /><AppTabs /></AuthSessionContext.Provider> : <AuthGate key={passwordRecoveryEmail ? 'recovery:' + passwordRecoveryEmail : 'auth'} onAuthenticated={handleAuthenticated} passwordRecoveryEmail={passwordRecoveryEmail} />}
         </ThemeProvider>
       </View>
