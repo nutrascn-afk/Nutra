@@ -125,6 +125,9 @@ export default function FriendsScreen() {
       const result = await community('friend_detail', { friendId: person.id });
       setMeals(result.meals || []);
       setProgress(result.progress || null);
+      setMealHistory(result.mealHistory || {});
+      setWeightHistory(result.weightHistory || {});
+      setMeasurementSystem(result.measurementSystem === 'imperial' ? 'imperial' : 'metric');
       setShared(Boolean(result.shared));
       if (!result.shared) setNotice('Este amigo todavía no comparte sus comidas y progreso.');
     } catch (error) {
