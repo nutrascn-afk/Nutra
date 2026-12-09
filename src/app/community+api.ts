@@ -184,6 +184,115 @@ async function postComment(body: Record<string, unknown>, user: CommunityUser, s
   return Response.json({ comment: rows[0] }, { status: 201 });
 }
 
+
+async function friendAction(body: Record<string, unknown>, user: CommunityUser, settings: NonNullable<ReturnType<typeof config>>) {
+  const action = String(body.action || '');
+  if (action === 'search_people') {
+    const query = typeof body.query === 'string' ? body.query.trim().slice(0, 60) : '';
+    if (query.length < 2) return Response.json({ people: [] });
+    const response = await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path&is_private=eq.false&id=neq.${user.id}&display_name=ilike.*${encodeURIComponent(query.replace(/[^\p{L}\p{N} ]/gu, ''))}*&order=display_name.asc&limit=20`, settings);
+    if (!response.ok) return Response.json({ message: 'No se pudo buscar usuarios.' }, { status: 502 });
+    const rows = await response.json();
+    const relations = await serviceRequest(`/rest/v1/friendships?select=requester_id,addressee_id,status&or=(requester_id.eq.${user.id},addressee_id.eq.${user.id})`, settings);
+    const known = relations.ok ? await relations.json() : [];
+    return Response.json({ people: rows.map((p: any) => {
+      const relation = known.find((f: any) => f.requester_id === p.id || f.addressee_id === p.id);
+      return { ...p, relation: relation ? (relation.status === 'accepted' ? 'friends' : relation.requester_id === user.id ? 'sent' : 'received') : 'none' };
+    }) });
+  }
+  if (action === 'send_friend_request' || action === 'respond_friend_request') {
+    const friendId = typeof body.friendId === 'string' ? body.friendId : '';
+    if (!uuidPattern.test(friendId) || friendId === user.id) return Response.json({ message: 'Usuario no válido.' }, { status: 400 });
+    const profile = await serviceRequest(`/rest/v1/profiles?id=eq.${friendId}&select=id,is_private&limit=1`, settings);
+    if (!profile.ok || !(await profile.json()).length) return Response.json({ message: 'No se encontró ese usuario.' }, { status: 404 });
+    if (action === 'send_friend_request') {
+      const existing = await serviceRequest(`/rest/v1/friendships?select=id,requester_id,addressee_id,status&or=(and(requester_id.eq.${user.id},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${user.id}))&limit=1`, settings);
+      if (!existing.ok) return Response.json({ message: 'No se pudo comprobar la amistad.' }, { status: 502 });
+      const relation = (await existing.json())[0];
+      if (relation?.status === 'accepted') return Response.json({ sent: true, alreadyFriends: true });
+      if (relation?.requester_id === friendId && relation?.status === 'pending') {
+        const accepted = await serviceRequest(`/rest/v1/friendships?id=eq.${relation.id}`, settings, { method: 'PATCH', body: JSON.stringify({ status: 'accepted', accepted_at: new Date().toISOString() }) });
+        if (!accepted.ok) return Response.json({ message: 'No se pudo aceptar la solicitud recibida.' }, { status: 502 });
+        return Response.json({ sent: true, accepted: true });
+      }
+      if (relation?.requester_id === user.id) return Response.json({ sent: true, alreadyPending: true });
+      const inserted = await serviceRequest('/rest/v1/friendships?select=*', settings, {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ requester_id: user.id, addressee_id: friendId, status: 'pending' }),
+      });
+      if (!inserted.ok) return Response.json({ message: 'No se pudo enviar la solicitud.' }, { status: 502 });
+      return Response.json({ sent: true });
+    }
+    const accepted = body.accept === true;
+    const updated = await serviceRequest(`/rest/v1/friendships?requester_id=eq.${friendId}&addressee_id=eq.${user.id}&status=eq.pending&select=id,status`, settings, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(accepted ? { status: 'accepted', accepted_at: new Date().toISOString() } : { status: 'pending' }),
+    });
+    if (!updated.ok) return Response.json({ message: 'No se pudo responder a la solicitud.' }, { status: 502 });
+    const rows = await updated.json();
+    if (!accepted && rows.length) {
+      await serviceRequest(`/rest/v1/friendships?id=eq.${rows[0].id}`, settings, { method: 'DELETE' });
+    }
+    return Response.json({ accepted });
+  }
+  if (action === 'remove_friend') {
+    const friendId = typeof body.friendId === 'string' ? body.friendId : '';
+    if (!uuidPattern.test(friendId)) return Response.json({ message: 'Usuario no válido.' }, { status: 400 });
+    const deleted = await serviceRequest(`/rest/v1/friendships?or=(and(requester_id.eq.${user.id},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${user.id}))`, settings, { method: 'DELETE' });
+    return deleted.ok ? Response.json({ removed: true }) : Response.json({ message: 'No se pudo eliminar la amistad.' }, { status: 502 });
+  }
+  if (action === 'set_friend_sharing') {
+    if (typeof body.enabled !== 'boolean') return Response.json({ message: 'Ajuste no válido.' }, { status: 400 });
+    const updated = await serviceRequest(`/rest/v1/profiles?id=eq.${user.id}&select=id,share_meals_with_friends`, settings, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ share_meals_with_friends: body.enabled }),
+    });
+    if (!updated.ok) return Response.json({ message: 'No se pudo guardar la privacidad.' }, { status: 502 });
+    return Response.json({ enabled: body.enabled });
+  }
+  if (action === 'friends_overview') {
+    const relations = await serviceRequest(`/rest/v1/friendships?select=requester_id,addressee_id,status&status=eq.accepted&or=(requester_id.eq.${user.id},addressee_id.eq.${user.id})`, settings);
+    if (!relations.ok) return Response.json({ message: 'No se pudieron cargar tus amigos.' }, { status: 502 });
+    const rows = await relations.json();
+    const ids = [...new Set(rows.map((f: any) => f.requester_id === user.id ? f.addressee_id : f.requester_id))];
+    if (!ids.length) return Response.json({ friends: [], incoming: [], sharing: false });
+    const profilesResponse = await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path,share_meals_with_friends&id=in.(${ids.join(',')})&order=display_name.asc`, settings);
+    if (!profilesResponse.ok) return Response.json({ message: 'No se pudieron cargar los perfiles.' }, { status: 502 });
+    const profiles = await profilesResponse.json();
+    const incomingResponse = await serviceRequest(`/rest/v1/friendships?select=requester_id&addressee_id=eq.${user.id}&status=eq.pending`, settings);
+    const incomingIds = incomingResponse.ok ? (await incomingResponse.json()).map((f: any) => f.requester_id) : [];
+    const incomingProfiles = incomingIds.length ? await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path&id=in.(${incomingIds.join(',')})`, settings) : null;
+    const incoming = incomingProfiles?.ok ? await incomingProfiles.json() : [];
+    const me = await serviceRequest(`/rest/v1/profiles?select=share_meals_with_friends&id=eq.${user.id}&limit=1`, settings);
+    const myProfile = me.ok ? (await me.json())[0] : null;
+    return Response.json({ friends: profiles, incoming, sharing: Boolean(myProfile?.share_meals_with_friends) });
+  }
+  if (action === 'friend_detail') {
+    const friendId = typeof body.friendId === 'string' ? body.friendId : '';
+    if (!uuidPattern.test(friendId)) return Response.json({ message: 'Usuario no válido.' }, { status: 400 });
+    const relation = await serviceRequest(`/rest/v1/friendships?select=id&status=eq.accepted&or=(and(requester_id.eq.${user.id},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${user.id}))&limit=1`, settings);
+    if (!relation.ok || !(await relation.json()).length) return Response.json({ message: 'Solo puedes ver el progreso de amigos aceptados.' }, { status: 403 });
+    const profileResponse = await serviceRequest(`/rest/v1/profiles?select=id,display_name,share_meals_with_friends&id=eq.${friendId}&limit=1`, settings);
+    if (!profileResponse.ok) return Response.json({ message: 'No se pudo abrir el perfil.' }, { status: 502 });
+    const profile = (await profileResponse.json())[0];
+    if (!profile) return Response.json({ message: 'Perfil no encontrado.' }, { status: 404 });
+    if (!profile.share_meals_with_friends) return Response.json({ profile, shared: false, meals: [], progress: null });
+    const dataResponse = await serviceRequest(`/rest/v1/user_data?select=payload&user_id=eq.${friendId}&limit=1`, settings);
+    if (!dataResponse.ok) return Response.json({ message: 'No se pudo cargar el progreso compartido.' }, { status: 502 });
+    const payload = (await dataResponse.json())[0]?.payload || {};
+    const saved = payload['nutra-data.json'] || {};
+    const history = saved.mealHistory && typeof saved.mealHistory === 'object' ? saved.mealHistory : {};
+    const days = Object.keys(history).sort().slice(-7);
+    const meals = days.flatMap((day: string) => (Array.isArray(history[day]) ? history[day] : []).map((meal: any) => ({
+      day, name: String(meal.name || 'Comida'), category: String(meal.category || ''),
+      grams: Number(meal.grams) || 0, calories: Number(meal.calories) || 0,
+      protein: Number(meal.protein) || 0, carbs: Number(meal.carbs) || 0, fat: Number(meal.fat) || 0,
+    })));
+    const totals = meals.reduce((sum: any, meal: any) => ({ calories: sum.calories + meal.calories, protein: sum.protein + meal.protein, carbs: sum.carbs + meal.carbs, fat: sum.fat + meal.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    return Response.json({ profile, shared: true, meals, progress: { days: days.length, ...totals } });
+  }
+  return Response.json({ message: 'Acción de amistad desconocida.' }, { status: 400 });
+}
+
 export async function POST(request: Request) {
   if (!(await hasValidNutraSession(request))) return Response.json({ message: 'Inicia sesión para compartir con la comunidad.' }, { status: 401 });
   const settings = config();
@@ -192,6 +301,7 @@ export async function POST(request: Request) {
   if (!user?.id) return Response.json({ message: 'La sesión no es válida. Inicia sesión de nuevo.' }, { status: 401 });
   const body = await readBody(request);
   if (!body || typeof body.action !== 'string') return Response.json({ message: 'La solicitud no contiene datos válidos.' }, { status: 400 });
+  if (['search_people','send_friend_request','respond_friend_request','remove_friend','set_friend_sharing','friends_overview','friend_detail'].includes(body.action)) return friendAction(body, user, settings);
   if (body.action === 'ensure_profile') {
     const profile = await ensureProfile(user, body.authorName, settings);
     if (!profile.ok) return Response.json({ message: profileError(profile) }, { status: 502 });
