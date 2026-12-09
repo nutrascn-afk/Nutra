@@ -1068,6 +1068,10 @@ const englishSearchTerms: Record<string, string> = {
 export default function HomeScreen() {
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [editingMealId, setEditingMealId] = useState<string | null>(null);
+  const [copySourceDay, setCopySourceDay] = useState('');
+  const [showCopyMealPrompt, setShowCopyMealPrompt] = useState(false);
+  const [newDishIngredient, setNewDishIngredient] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<MealCategory>('Comida');
   const recipeLibrary = useMemo(() => generateRecipeLibrary(), []);
   const [selectedRecipeDetail, setSelectedRecipeDetail] = useState<(typeof recipeLibrary)[number] | null>(null);
@@ -1338,6 +1342,19 @@ export default function HomeScreen() {
     }
     setWater(nextWater);
     setWaterHistory((history) => ({ ...history, [selectedDate]: nextWater }));
+  }
+
+  function copyMealsFromDay() {
+    const sourceDay = copySourceDay.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
+    const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
+    if (!sourceMeals.length) return;
+    const copied = sourceMeals.map((meal) => ({ ...meal, id: `${Date.now()}-${Math.random()}`, ingredients: meal.ingredients?.map((item) => ({ ...item })) }));
+    const next = [...meals, ...copied];
+    setMeals(next);
+    setMealHistory((history) => ({ ...history, [selectedDate]: next }));
+    setShowCopyMealPrompt(false);
+    setCopySourceDay('');
   }
 
   function removeMeal(mealId: string) {
@@ -1611,7 +1628,8 @@ export default function HomeScreen() {
       }
     : null;
 
-  function openMealForm(category: MealCategory) {
+  function openMealForm(category: MealCategory, meal?: Meal) {
+    setEditingMealId(meal?.id ?? null);
     setSelectedCategory(category);
     setShowMealForm(true);
     setSearchMode('nombre');
@@ -1622,14 +1640,22 @@ export default function HomeScreen() {
     setDishRecommendation('');
     setDishUnrecognized([]);
     setBarcode('');
-    setGrams('100');
-    setSelectedFood(null);
+    setGrams(meal ? String(meal.grams) : '100');
+    setSelectedFood(meal ? { name: meal.name, calories: meal.calories * 100 / Math.max(1, meal.grams), protein: meal.protein * 100 / Math.max(1, meal.grams), carbs: meal.carbs * 100 / Math.max(1, meal.grams), fat: meal.fat * 100 / Math.max(1, meal.grams), micronutrients: scaleMicronutrients(meal.micronutrients, 100 / Math.max(1, meal.grams)), ingredients: meal.ingredients } : null);
+    if (meal?.ingredients?.length) {
+      setSearchMode('ia');
+      setDishIngredients(meal.ingredients.map((ingredient) => {
+        const food = commonFoods.find((item) => normalizeFoodName(item.name) === normalizeFoodName(ingredient.name));
+        return { food: food || { name: ingredient.name, calories: meal.calories * 100 / Math.max(1, meal.grams), protein: meal.protein * 100 / Math.max(1, meal.grams), carbs: meal.carbs * 100 / Math.max(1, meal.grams), fat: meal.fat * 100 / Math.max(1, meal.grams), micronutrients: meal.micronutrients }, grams: ingredient.grams, inferred: ingredient.inferred };
+      }));
+    }
     setCatalogResults([]);
     setStatus('');
   }
 
   function closeMealForm() {
     setShowMealForm(false);
+    setEditingMealId(null);
   }
 
   function chooseFood(food: NutritionFood) {
@@ -2102,7 +2128,7 @@ export default function HomeScreen() {
   }
 
   function saveMeal() {
-    const amount = Number(grams);
+    const amount = Number(grams.replace(',', '.'));
     if (!selectedFood) {
       setStatus('Busca y selecciona un alimento o producto primero.');
       return;
@@ -2114,7 +2140,7 @@ export default function HomeScreen() {
 
     const factor = amount / 100;
     const newMeal: Meal = {
-      id: `${Date.now()}-${Math.random()}`,
+      id: editingMealId || `${Date.now()}-${Math.random()}`,
       name: selectedFood.name,
       category: selectedCategory,
       grams: amount,
@@ -2127,10 +2153,10 @@ export default function HomeScreen() {
       ...((searchMode === 'plato' || searchMode === 'ia' || selectedFood.recipeServingGrams) ? { isDish: true } : {}),
     };
 
-    const nextMeals = [...meals, newMeal];
+    const nextMeals = editingMealId ? meals.map((meal) => meal.id === editingMealId ? newMeal : meal) : [...meals, newMeal];
     setMeals(nextMeals);
     setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
-    if (meals.length === 0) setLastMealIgnitionDay(selectedDate);
+    if (!editingMealId && meals.length === 0) setLastMealIgnitionDay(selectedDate);
     closeMealForm();
   }
 
@@ -2246,7 +2272,10 @@ export default function HomeScreen() {
               <Text style={styles.mealTitle}>{selectedCategory}</Text>
               <Text style={styles.mealSummaryRdi}>OBJETIVO {Math.round((selectedMealTotals.calories / macroGoals.calories) * 100)}% · {format(selectedMealTotals.calories)} kcal</Text>
             </View>
-            <Text style={styles.mealSummaryMacros}>p {format(selectedMealTotals.protein)}  /  g {format(selectedMealTotals.fat)}  /  c {format(selectedMealTotals.carbs)}</Text>
+            <View style={{ alignItems: 'flex-end', gap: 6 }}>
+              <Text style={styles.mealSummaryMacros}>p {format(selectedMealTotals.protein)}  /  g {format(selectedMealTotals.fat)}  /  c {format(selectedMealTotals.carbs)}</Text>
+              <Pressable onPress={() => { setCopySourceDay(''); setShowCopyMealPrompt(true); }}><Text style={styles.addMealInlineText}>Copiar de otro día ↗</Text></Pressable>
+            </View>
           </View>
           {selectedMeals.length === 0 ? (
             <View style={styles.emptyMealPanel}>
@@ -2258,7 +2287,7 @@ export default function HomeScreen() {
               {selectedMeals.map((meal) => (
                 <View key={meal.id} style={styles.loggedMealEntry}>
                   <View style={styles.foodRow}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => setSelectedMealDetail(addMissingCommonMicronutrients(meal))} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => openMealForm(selectedCategory, meal)} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
                       <View style={styles.foodIconBadge}><Text style={styles.foodIcon}>{foodIconFor(meal.name)}</Text></View>
                       <View style={styles.foodCopy}>
                         <Text style={styles.foodName}>{meal.name}</Text>
@@ -2400,13 +2429,18 @@ export default function HomeScreen() {
                 {selectedFood && <Text style={styles.selectedFood}>✓  {selectedFood.name}<Text style={styles.selectedFoodDetail}>  ·  valores por 100 g</Text></Text>}
                 {!!dishIngredients.length && (
                   <View style={styles.dishIngredientsPanel}>
-                    <Text style={styles.dishIngredientsTitle}>INGREDIENTES DETECTADOS</Text>
+                    <Text style={styles.dishIngredientsTitle}>INGREDIENTES DETECTADOS · EDITABLES</Text>
                     {dishIngredients.map((item, index) => (
                       <View key={`${item.food.name}-${index}`} style={styles.dishIngredientRow}>
                         <Text style={styles.dishIngredientName}>{item.food.name}</Text>
-                        <Text style={styles.dishIngredientAmount}>{Math.round(item.grams)} g{item.inferred ? ' · estimado' : ''}</Text>
+                        <TextInput value={String(Math.round(item.grams))} keyboardType="decimal-pad" onChangeText={(value) => { const amount = Number(value.replace(',', '.')); if (Number.isFinite(amount) && amount > 0) { const next = dishIngredients.map((entry, i) => i === index ? { ...entry, grams: amount } : entry); applyDishIngredients(next, dishRecommendation, dishUnrecognized, 'ia'); } }} style={styles.dishIngredientAmount} />
+                        <Pressable onPress={() => { const next = dishIngredients.filter((_, i) => i !== index); applyDishIngredients(next, dishRecommendation, dishUnrecognized, 'ia'); }}><Text style={styles.removeFood}>×</Text></Pressable>
                       </View>
                     ))}
+                    <View style={styles.dishIngredientRow}>
+                      <TextInput value={newDishIngredient} onChangeText={setNewDishIngredient} placeholder="Añadir ingrediente" placeholderTextColor={colors.muted} style={[styles.dishIngredientName, { minWidth: 100 }]} />
+                      <Pressable onPress={() => { const query = normalizeFoodName(newDishIngredient); const food = commonFoods.find((item) => normalizeFoodName(item.name) === query || normalizeFoodName(item.name).includes(query)); if (!food || !query) { setStatus('Busca un alimento conocido por su nombre exacto para añadirlo.'); return; } applyDishIngredients([...dishIngredients, { food, grams: 100, inferred: false }], dishRecommendation, dishUnrecognized, 'ia'); setNewDishIngredient(''); }}><Text style={styles.dishIngredientAmount}>＋ Añadir</Text></Pressable>
+                    </View>
                     {!!dishUnrecognized.length && <Text style={styles.dishUnknown}>No incluidos: {dishUnrecognized.join(', ')}</Text>}
                     <Text style={styles.dishEstimateNote}>Estimación orientativa. “Estimado” indica que se asignó una cantidad orientativa al no especificarla.</Text>
                     {!!dishRecommendation && <Text style={styles.dishRecommendation}>{dishRecommendation}</Text>}
@@ -2450,7 +2484,7 @@ export default function HomeScreen() {
             )}
 
             <Pressable style={styles.saveButton} onPress={saveMeal}>
-              <Text style={styles.saveButtonText}>Añadir a {selectedCategory}  →</Text>
+              <Text style={styles.saveButtonText}>{editingMealId ? 'Guardar cambios' : `Añadir a ${selectedCategory}`}  →</Text>
             </Pressable>
             {!!status && (searchMode === 'nombre' || searchMode === 'codigo') && <Text style={styles.modalStatus}>{status}</Text>}
             <Text style={styles.modalHint}>{searchMode === 'plato' ? 'Análisis local con los alimentos conocidos por la app; no usa IA. Añade cantidades para mejorar la estimación.' : searchMode === 'ia' ? 'La IA interpreta el plato y estima ingredientes; revisa los alimentos y sus cantidades antes de registrar.' : 'Busca alimentos y marcas por nombre, por ejemplo: Steinburg, Mahou, vino tinto, Coca-Cola o Powerade. Los valores pueden variar por producto; revisa su etiqueta.'}</Text>
@@ -2459,6 +2493,18 @@ export default function HomeScreen() {
         </View>
       </Modal>
 
+      <Modal visible={showCopyMealPrompt} transparent animationType="fade" onRequestClose={() => setShowCopyMealPrompt(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Copiar {selectedCategory.toLowerCase()}</Text>
+            <Text style={styles.modalSubtitle}>Escribe la fecha de origen (AAAA-MM-DD). Se copiarán todas las comidas de este tipo a {selectedDate}.</Text>
+            <TextInput value={copySourceDay} onChangeText={setCopySourceDay} placeholder="2026-12-08" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" />
+            <Pressable style={styles.saveButton} onPress={copyMealsFromDay}><Text style={styles.saveButtonText}>Copiar comidas</Text></Pressable>
+            <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={ingredientDetailMeal !== null} transparent animationType="slide" onRequestClose={() => setIngredientDetailMeal(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setIngredientDetailMeal(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />

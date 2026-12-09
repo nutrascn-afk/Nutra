@@ -38,7 +38,7 @@
       [
         "expo-router",
         {
-          "apiRoutes": false
+          "apiRoutes": true
         }
       ],
       "expo-apple-authentication",
