@@ -2,7 +2,8 @@ export type MicroKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vita
 export type RecipeMicros = Partial<Record<MicroKey, number>>;
 export const recipeMicroKeys: MicroKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc', 'phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'];
 export function completeRecipeMicros(values: RecipeMicros = {}): RecipeMicros {
-  return Object.fromEntries(recipeMicroKeys.map((key) => [key, Number.isFinite(values[key]) ? values[key] : 0])) as RecipeMicros;
+  // Un nutriente sin dato debe permanecer ausente; cero solo significa que el perfil indica 0.
+  return Object.fromEntries(recipeMicroKeys.flatMap((key) => Number.isFinite(values[key]) ? [[key, values[key]]] : [])) as RecipeMicros;
 }
 export type MealSlot = 'Desayuno' | 'Almuerzo' | 'Comida' | 'Merienda' | 'Cena';
 export const mealSlots: MealSlot[] = ['Desayuno', 'Almuerzo', 'Comida', 'Merienda', 'Cena'];
@@ -58,7 +59,7 @@ const proteins = [
   item('salmón a la plancha', 100, 206, 22, 0, 12.4, { vitaminA: 12, vitaminD: 11, vitaminE: 3.6, vitaminB12: 3.2, calcium: 9, iron: 0.3, potassium: 384, magnesium: 30, zinc: 0.4 }),
   item('tofu dorado', 100, 144, 17, 3, 9, { vitaminC: 0.1, vitaminE: 0.1, calcium: 350, iron: 5.4, potassium: 121, magnesium: 30, zinc: 1 }),
   item('garbanzos cocidos', 100, 164, 8.9, 27.4, 2.6, { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.02, saturatedFat: 0.27 }),
-  item('lentejas cocidas', 100, 116, 9, 20.1, 0.4, { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 }),
+  item('lentejas cocidas', 100, 116, 9, 20.1, 0.4, { vitaminA: 0, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 }),
 ];
 const vegetables = [
   item('espinacas frescas', 55, 23, 2.9, 3.6, 0.4, { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.7, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 }),
