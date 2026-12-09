@@ -9,7 +9,7 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#0C0D0B" />
         <meta name="color-scheme" content="dark" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -27,8 +27,12 @@ export default function Root({ children }: PropsWithChildren) {
           html, body { height: 100%; width: 100%; max-width: 100%; overflow-x: clip !important; overscroll-behavior-x: none; touch-action: pan-y; }
           body { overflow-x: hidden; }
           /* Evita que Safari en iPhone amplíe la página al enfocar campos de texto. */
-          input, textarea, select { font-size: 16px !important; }
-          input:focus, textarea:focus, select:focus { font-size: 16px !important; }
+          html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+          input, textarea, select, [contenteditable="true"], [role="textbox"] { font-size: 16px !important; }
+          input:focus, textarea:focus, select:focus, [contenteditable="true"]:focus, [role="textbox"]:focus { font-size: 16px !important; }
+          @media screen and (max-width: 767px) {
+            input, textarea, select, [contenteditable="true"], [role="textbox"] { font-size: 16px !important; }
+          }
           #root, #expo-root { width: 100%; max-width: 100vw; overflow-x: clip; }
           *, *::before, *::after { touch-action: pan-y !important; overscroll-behavior-x: none !important; }
           * { scrollbar-width: none; -ms-overflow-style: none; }
