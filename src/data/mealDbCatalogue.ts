@@ -52,7 +52,28 @@ function profileForIngredient(rawName: string): IngredientProfile | null {
     { pattern: /apple/, value: { kcal: 52, protein: 0.3, carbs: 13.8, fat: 0.2, micros: { vitaminA: 3, vitaminC: 4.6, vitaminE: 0.18, calcium: 6, iron: 0.12, potassium: 107, magnesium: 5, zinc: 0.04, phosphorus: 11, sugar: 10.4, fiber: 2.4, salt: 0, saturatedFat: 0.03 } } },
     { pattern: /banana/, value: { kcal: 89, protein: 1.1, carbs: 22.8, fat: 0.3, micros: { vitaminA: 3, vitaminC: 8.7, vitaminE: 0.1, calcium: 5, iron: 0.26, potassium: 358, magnesium: 27, zinc: 0.15, phosphorus: 22, sugar: 12.2, fiber: 2.6, salt: 0.01, saturatedFat: 0.11 } } },
   ];
-  return profiles.find(({ pattern }) => pattern.test(name))?.value || null;
+  const matched = profiles.find(({ pattern }) => pattern.test(name))?.value;
+  if (matched) return matched;
+  // Fallbacks per 100 g para ingredientes sin perfil específico: se muestran como estimaciones.
+  if (/apple|pear|banana|plantain|orange|lemon|lime|berry|strawberry|blueberry|raspberry|mango|pineapple|papaya|grape|peach|melon|watermelon|kiwi|fruit/.test(name)) {
+    return { kcal: 55, protein: 0.8, carbs: 13, fat: 0.3, micros: { vitaminA: 5, vitaminC: 12, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 12, iron: 0.3, potassium: 180, magnesium: 12, zinc: 0.1, phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: 0.05 } };
+  }
+  if (/vegetable|broccoli|cauliflower|cabbage|lettuce|cucumber|zucchini|aubergine|eggplant|pepper|onion|carrot|spinach|tomato|celery|mushroom|courgette|asparagus|green bean|pea|corn|pumpkin|squash|beet|radish|turnip|leek|kale/.test(name)) {
+    return { kcal: 30, protein: 1.8, carbs: 5.5, fat: 0.3, micros: { vitaminA: 60, vitaminC: 20, vitaminD: 0, vitaminE: 0.5, vitaminB12: 0, calcium: 35, iron: 0.7, potassium: 240, magnesium: 20, zinc: 0.3, phosphorus: 40, sugar: 2.5, fiber: 2.5, salt: 0.05, saturatedFat: 0.05 } };
+  }
+  if (/lentil|bean|chickpea|pea|soy|soya|edamame|legume/.test(name)) {
+    return { kcal: 130, protein: 8.5, carbs: 22, fat: 1.5, micros: { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 35, iron: 2.8, potassium: 320, magnesium: 45, zinc: 1.2, phosphorus: 150, sugar: 2, fiber: 7, salt: 0.02, saturatedFat: 0.2 } };
+  }
+  if (/rice|oat|pasta|bread|flour|wheat|quinoa|couscous|cereal|noodle|barley|cornmeal|polenta/.test(name)) {
+    return { kcal: 150, protein: 5, carbs: 29, fat: 1.5, micros: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.3, vitaminB12: 0, calcium: 20, iron: 1.5, potassium: 100, magnesium: 40, zinc: 1, phosphorus: 100, sugar: 1.5, fiber: 3, salt: 0.2, saturatedFat: 0.2 } };
+  }
+  if (/almond|walnut|peanut|nut|seed|chia|flax|sesame|hazelnut|pistachio|cashew/.test(name)) {
+    return { kcal: 570, protein: 19, carbs: 22, fat: 49, micros: { vitaminA: 1, vitaminC: 0, vitaminD: 0, vitaminE: 8, vitaminB12: 0, calcium: 140, iron: 3, potassium: 550, magnesium: 180, zinc: 2.5, phosphorus: 350, sugar: 4, fiber: 8, salt: 0.02, saturatedFat: 5 } };
+  }
+  if (/herb|parsley|cilantro|basil|oregano|thyme|spice|cumin|paprika|cinnamon/.test(name)) {
+    return { kcal: 250, protein: 10, carbs: 50, fat: 5, micros: { vitaminA: 100, vitaminC: 5, vitaminD: 0, vitaminE: 2, vitaminB12: 0, calcium: 200, iron: 8, potassium: 700, magnesium: 80, zinc: 1.5, phosphorus: 100, sugar: 2, fiber: 20, salt: 0.1, saturatedFat: 1 } };
+  }
+  return null;
 }
 function amountToGrams(measure: string, ingredient: string): number | null {
   const text = measure.toLowerCase().trim();
