@@ -162,7 +162,7 @@ export default function ProfileScreen() {
           setLanguage(savedLanguage); setAppLanguage(savedLanguage);
           setMeasurementSystem(profile.measurementSystem === 'imperial' ? 'imperial' : 'metric');
           setEmail(savedEmail); setDraftEmail(savedEmail); setIsPrivate(Boolean(profile.isPrivate));
-          setFollowing(Array.isArray(profile.following) ? profile.following : []); setFollowers(Number(profile.followers) || 0);
+          // Los contadores sociales se cargan desde las relaciones reales de Supabase.
           setBlockedAuthors(Array.isArray(profile.blockedAuthors) ? profile.blockedAuthors : []);
           setMacroGoalInputs({ calories: String(profile.macroGoals?.calories ?? defaultMacroGoals.calories), protein: String(profile.macroGoals?.protein ?? defaultMacroGoals.protein), fat: String(profile.macroGoals?.fat ?? defaultMacroGoals.fat), carbs: String(profile.macroGoals?.carbs ?? defaultMacroGoals.carbs) });
           setWaterSoundEnabled(profile.waterSoundEnabled !== false);
