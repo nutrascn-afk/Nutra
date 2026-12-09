@@ -22,7 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
-import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
+import { getNutraFilePath, restoreLocalAccountSession, writeNutraFile } from '../components/auth-session';
 import { supabase } from '../components/supabase';
 import { SwipeDismissScrollView, SwipeDismissView } from '../components/SwipeDismissScrollView';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
@@ -1495,6 +1495,10 @@ export default function HomeScreen() {
   useEffect(() => {
     let cancelled = false;
     async function loadSavedData() {
+      // Resolve the authenticated account before choosing its local data directory.
+      // Otherwise the first render can read the legacy shared file and inherit another user's streak.
+      await restoreLocalAccountSession().catch(() => null);
+      if (cancelled) return;
       const today = localDayKey();
       let saved: SavedNutraData | null = null;
       const path = getNutraFilePath('nutra-data.json');
