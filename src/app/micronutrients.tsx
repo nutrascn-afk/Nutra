@@ -9,7 +9,7 @@ import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraFilePath } from '../components/auth-session';
 
 type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
-type NutrientMeal = { grams: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
+type NutrientMeal = { name?: string; grams: number; calories?: number; protein?: number; carbs?: number; fat?: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
 type SavedNutraData = { day?: string; meals?: NutrientMeal[]; selectedDate?: string; mealHistory?: Record<string, NutrientMeal[]> };
 
 const todayKey = () => {
@@ -60,6 +60,25 @@ function formatAmount(value: number) {
   return value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 }
 
+function mealNutrientValue(meal: NutrientMeal, key: NutrientKey): number | null {
+  const saved = meal.micronutrients?.[key];
+  if (typeof saved === 'number' && Number.isFinite(saved)) return saved;
+  if (!['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'].includes(key)) return null;
+  const name = (meal.name || '').toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
+  const factor = Math.max(0, meal.grams || 0) / 100;
+  const fat = Math.max(0, meal.fat || 0) / (factor || 1);
+  let estimate: Record<string, number>;
+  if (/pollo|pavo|ternera|vacuno|res|cerdo|cordero|carne|jamon|chorizo|salchicha|bacon|salami/.test(name)) estimate = { phosphorus: 200, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.32 };
+  else if (/salmon|atun|pescado|merluza|bacalao|sardina|trucha|marisco|gamba|camaron/.test(name)) estimate = { phosphorus: 210, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.22 };
+  else if (/huevo|leche|queso|yogur|yogurt|crema/.test(name)) estimate = { phosphorus: 150, sugar: /leche|yogur|yogurt/.test(name) ? 4.5 : 1, fiber: 0, salt: 0.12, saturatedFat: fat * 0.62 };
+  else if (/lenteja|garbanzo|frijol|alubia|soja|soya|tofu|legumbre/.test(name)) estimate = { phosphorus: 150, sugar: 1, fiber: 7, salt: 0.02, saturatedFat: fat * 0.08 };
+  else if (/manzana|pera|platano|banana|naranja|mandarina|limon|uva|fresa|mango|pina|papaya|fruta/.test(name)) estimate = { phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: fat * 0.08 };
+  else if (/brocoli|coliflor|espinaca|lechuga|tomate|pimiento|pepino|calabacin|zanahoria|cebolla|verdura/.test(name)) estimate = { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
+  else if (/arroz|avena|pasta|pan|tortilla|quinoa|cereal|harina/.test(name)) estimate = { phosphorus: 110, sugar: 1, fiber: /integral|avena|quinoa/.test(name) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
+  else estimate = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
+  return (estimate[key] ?? 0) * factor;
+}
+
 function excessTone(ratio: number) {
   if (ratio < 1.05) return undefined;
   if (ratio < 1.2) return '#D64545';
@@ -83,8 +102,8 @@ function NutrientRow({
   color: string;
   meals: NutrientMeal[];
 }) {
-  const availableMeals = meals.filter((meal) => Number.isFinite(meal.micronutrients?.[nutrientKey]));
-  const total = availableMeals.reduce((sum, meal) => sum + (meal.micronutrients?.[nutrientKey] || 0), 0);
+  const availableMeals = meals.filter((meal) => mealNutrientValue(meal, nutrientKey) !== null);
+  const total = availableMeals.reduce((sum, meal) => sum + (mealNutrientValue(meal, nutrientKey) || 0), 0);
   const hasData = availableMeals.length > 0;
   const progress = hasData ? Math.min(total / reference, 1) : 0;
   const over = hasData ? excessTone(total / reference) : undefined;
