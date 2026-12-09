@@ -309,8 +309,12 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
 Deno.serve(withSupabase({ auth: "user" }, async (request: Request, ctx: any) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ message: "Método no permitido." }, 405);
-  const claims = (ctx.userClaims || {}) as Record<string, unknown>;
-  const userId = typeof claims.sub === "string" ? claims.sub : "";
+  // @supabase/server exposes the verified user identity as userClaims.id,
+  // while the full JWT claims (including sub and user_metadata) are in jwtClaims.
+  // Support both shapes so valid password sessions are not rejected as signed out.
+  const claims = (ctx.jwtClaims || ctx.userClaims || {}) as Record<string, unknown>;
+  const userId = typeof claims.sub === "string" ? claims.sub
+    : typeof claims.id === "string" ? claims.id : "";
   if (!uuidPattern.test(userId)) return json({ message: "Inicia sesión para utilizar Amigos." }, 401);
   let body: Record<string, unknown>;
   try {
