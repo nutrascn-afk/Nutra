@@ -47,6 +47,19 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     return json({ ready: true });
   }
 
+  if (action === "set_avatar") {
+    const avatarPath = body.avatarPath;
+    if (avatarPath !== null && (typeof avatarPath !== "string" || !avatarPath.startsWith(userId + "/") || avatarPath.includes("..") || avatarPath.length > 300)) {
+      return json({ message: "La ruta de la foto no es válida." }, 400);
+    }
+    const { error } = await admin.from("profiles").update({ avatar_path: avatarPath }).eq("id", userId);
+    if (error) {
+      console.error("set_avatar failed", error);
+      return json({ message: "No se pudo guardar la foto en tu perfil." }, 502);
+    }
+    return json({ saved: true, avatarPath });
+  }
+
   if (action === "profile_stats") {
     const { data: relations, error } = await admin.from("friendships")
       .select("requester_id,addressee_id,status")
