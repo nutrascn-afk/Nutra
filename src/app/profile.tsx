@@ -124,7 +124,13 @@ export default function ProfileScreen() {
         await supabase.functions.invoke('community', { body: { action: 'ensure_profile', authorName }, headers });
         const { data, error } = await supabase.functions.invoke('community', { body: { action: 'discover_people' }, headers });
         if (error) throw error;
-        if (mounted) setDiscoverPeople(Array.isArray(data?.people) ? data.people : []);
+        const { data: stats, error: statsError } = await supabase.functions.invoke('community', { body: { action: 'profile_stats' }, headers });
+        if (statsError) throw statsError;
+        if (mounted) {
+          setDiscoverPeople(Array.isArray(data?.people) ? data.people : []);
+          setFollowing(Array.isArray(stats?.followingIds) ? stats.followingIds : []);
+          setFollowers(Number(stats?.followers) || 0);
+        }
       } catch {
         if (mounted) setDiscoverPeople([]);
       } finally {
@@ -251,10 +257,35 @@ export default function ProfileScreen() {
     setWaterSoundEnabled(value);
     await saveProfile({ waterSoundEnabled: value }, value ? 'Sonido del vaso activado.' : 'Sonido del vaso desactivado.');
   }
-  async function toggleFollow(id: string) {
-    const next = following.includes(id) ? following.filter((person) => person !== id) : [...following, id];
-    setFollowing(next);
-    await saveProfile({ following: next }, next.includes(id) ? 'Ahora sigues este perfil.' : 'Has dejado de seguir este perfil.');
+  async function toggleFriend(person: DiscoverPerson) {
+    if (person.relation === 'friends' || person.relation === 'sent') return;
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error('Inicia sesión de nuevo para añadir amigos.');
+      const session = sessionData.session;
+      const { data, error } = await supabase.functions.invoke('community', {
+        body: { action: 'send_friend_request', friendId: person.id },
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (error) {
+        const context = (error as any).context;
+        const detail = context && typeof context.clone === 'function' ? await context.clone().json().catch(() => null) : null;
+        throw new Error(detail?.message || error.message || 'No se pudo enviar la solicitud.');
+      }
+      const relation = data?.accepted || data?.alreadyFriends ? 'friends' : 'sent';
+      setDiscoverPeople((current) => current.map((item) => item.id === person.id ? { ...item, relation } : item));
+      const { data: stats, error: statsError } = await supabase.functions.invoke('community', {
+        body: { action: 'profile_stats' },
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!statsError) {
+        setFollowing(Array.isArray(stats?.followingIds) ? stats.followingIds : []);
+        setFollowers(Number(stats?.followers) || 0);
+      }
+      setSavedMessage(relation === 'friends' ? 'Ahora sois amigos. Ya podéis ver el progreso si lo compartís.' : 'Solicitud enviada. Cuando te siga de vuelta, apareceréis como amigos.');
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo añadir a este perfil.');
+    }
   }
   async function unblockAuthor(author: string) {
     const next = blockedAuthors.filter((item) => item !== author);
@@ -406,7 +437,7 @@ export default function ProfileScreen() {
         </ScrollView>
 
         <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Descubre perfiles</Text><Text style={styles.sectionHint}>Encuentra inspiración</Text></View>
-        <View style={styles.peopleCard}>{discoverLoading ? <Text style={styles.personNote}>Buscando perfiles reales...</Text> : discoverPeople.length ? discoverPeople.map((person, index) => <View key={person.id} style={[styles.personRow, index === discoverPeople.length - 1 && styles.lastPersonRow]}><View style={styles.personAvatar}><Text style={styles.personAvatarText}>{person.display_name.trim().charAt(0).toUpperCase() || 'N'}</Text></View><View style={styles.personCopy}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.personHandle}>@{person.username}</Text><Text style={styles.personNote}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Solicitud pendiente' : 'Usuario de Nutra'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`${following.includes(person.id) ? 'Dejar de seguir' : 'Seguir'} a ${person.display_name}`} onPress={() => void toggleFollow(person.id)} style={[styles.followButton, following.includes(person.id) && styles.followingButton]}><Text style={[styles.followButtonText, following.includes(person.id) && styles.followingButtonText]}>{following.includes(person.id) ? 'Siguiendo' : 'Seguir'}</Text></Pressable></View>) : <Text style={styles.personNote}>Todavía no hay otros perfiles públicos disponibles. Vuelve más tarde.</Text>}</View>
+        <View style={styles.peopleCard}>{discoverLoading ? <Text style={styles.personNote}>Buscando perfiles reales...</Text> : discoverPeople.length ? discoverPeople.map((person, index) => <View key={person.id} style={[styles.personRow, index === discoverPeople.length - 1 && styles.lastPersonRow]}><View style={styles.personAvatar}><Text style={styles.personAvatarText}>{person.display_name.trim().charAt(0).toUpperCase() || 'N'}</Text></View><View style={styles.personCopy}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.personHandle}>@{person.username}</Text><Text style={styles.personNote}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Solicitud pendiente' : 'Usuario de Nutra'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`${following.includes(person.id) ? 'Dejar de seguir' : 'Seguir'} a ${person.display_name}`} onPress={() => void toggleFriend(person)} disabled={person.relation === 'friends' || person.relation === 'sent'} style={[styles.followButton, (person.relation === 'friends' || person.relation === 'sent') && styles.followingButton]}><Text style={[styles.followButtonText, (person.relation === 'friends' || person.relation === 'sent') && styles.followingButtonText]}>{person.relation === 'friends' ? 'Amigos' : person.relation === 'sent' ? 'Solicitada' : person.relation === 'received' ? 'Aceptar' : 'Añadir'}</Text></Pressable></View>) : <Text style={styles.personNote}>Todavía no hay otros perfiles públicos disponibles. Vuelve más tarde.</Text>}</View>
 
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión y volver al inicio" onPress={() => void authSession?.signOut()} style={styles.signOutButton}><Text style={styles.signOutButtonText}>Cerrar sesión</Text></Pressable>
         <Text style={styles.version}>NUTRA  ·  CUIDA TU PROCESO</Text>
