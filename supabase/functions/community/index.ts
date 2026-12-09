@@ -47,6 +47,29 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     return json({ ready: true });
   }
 
+  if (action === "profile_stats") {
+    const { data: relations, error } = await admin.from("friendships")
+      .select("requester_id,addressee_id,status")
+      .or("requester_id.eq." + userId + ",addressee_id.eq." + userId);
+    if (error) {
+      console.error("profile stats failed", error);
+      return json({ message: "No se pudieron cargar tus seguidores." }, 502);
+    }
+    const rows = relations || [];
+    const accepted = rows.filter((item: any) => item.status === "accepted");
+    const followingRows = rows.filter((item: any) => item.requester_id === userId && item.status === "pending");
+    const followerRows = rows.filter((item: any) => item.addressee_id === userId && item.status === "pending");
+    const followingIds = [...new Set([
+      ...accepted.map((item: any) => item.requester_id === userId ? item.addressee_id : item.requester_id),
+      ...followingRows.map((item: any) => item.addressee_id),
+    ])];
+    const followers = new Set([
+      ...accepted.map((item: any) => item.requester_id === userId ? item.addressee_id : item.requester_id),
+      ...followerRows.map((item: any) => item.requester_id),
+    ]);
+    return json({ followers: followers.size, following: followingIds.length, followingIds });
+  }
+
   if (action === "discover_people") {
     const { data: people, error } = await admin.from("profiles")
       .select("id,display_name,username")
