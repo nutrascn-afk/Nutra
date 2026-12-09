@@ -61,7 +61,6 @@ export default function ProfileScreen() {
   const [email, setEmail] = useState('');
   const [avatarUri, setAvatarUri] = useState('');
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
-  const pendingAvatarSource = useRef<'gallery' | 'camera' | null>(null);
   const [draftEmail, setDraftEmail] = useState('');
   const [editingEmail, setEditingEmail] = useState(false);
   const [focus, setFocus] = useState('Controlar hábitos');
@@ -372,44 +371,67 @@ export default function ProfileScreen() {
 
   async function changeAvatar(source: 'gallery' | 'camera') {
     try {
-      if (source === 'camera') {
+      if (source === 'camera' && Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) { setSavedMessage('Permite el acceso a la cámara para hacer una foto de perfil.'); return; }
+        if (!permission.granted) {
+          setSavedMessage('Permite el acceso a la cámara para hacer una foto de perfil.');
+          return;
+        }
       }
       const result = source === 'gallery'
-        ? await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 })
-        : await ImagePicker.launchCameraAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.85 });
-      if (result.canceled || !result.assets[0]) return;
-      let uri = result.assets[0].uri;
-      const directory = getNutraDirectoryPath('profile-images/');
-      if (directory) {
-        await FileSystem.makeDirectoryAsync(directory, { intermediates: true }).catch(() => undefined);
-        const extension = result.assets[0].mimeType?.includes('png') ? 'png' : 'jpg';
-        const savedUri = `${directory}avatar-${Date.now()}.${extension}`;
-        await FileSystem.copyAsync({ from: uri, to: savedUri });
-        uri = savedUri;
+        ? await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 })
+        : await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType || 'image/jpeg';
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        setSavedMessage('Elige una imagen JPG, PNG o WEBP.');
+        return;
       }
-      setAvatarUri(uri);
-      await saveProfile({ avatarUri: uri }, 'Foto de perfil guardada.');
-    } catch { setSavedMessage('No se pudo actualizar la foto. Inténtalo de nuevo.'); }
-  }
-
-  function openAvatarPicker(source: 'gallery' | 'camera') {
-    pendingAvatarSource.current = source;
-    setShowAvatarPicker(false);
-  }
-
-  function onAvatarPickerDismissed() {
-    const source = pendingAvatarSource.current;
-    if (!source) return;
-    pendingAvatarSource.current = null;
-    void changeAvatar(source);
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error('Inicia sesión para guardar tu foto de perfil.');
+      const session = sessionData.session;
+      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+      const objectPath = `${session.user.id}/avatar-${Date.now()}.${extension}`;
+      const response = await fetch(asset.uri);
+      if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
+      const imageBuffer = await response.arrayBuffer();
+      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, imageBuffer, {
+        contentType: mimeType,
+        cacheControl: '3600',
+        upsert: true,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(objectPath);
+      const { error: profileError } = await supabase.functions.invoke('community', {
+        body: { action: 'set_avatar', avatarPath: objectPath },
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (profileError) throw profileError;
+      const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
+      setAvatarUri(nextUri);
+      await saveProfile({ avatarUri: nextUri }, 'Foto de perfil guardada y sincronizada.');
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la foto. Inténtalo de nuevo.');
+    }
   }
 
   async function removeAvatar() {
-    setAvatarUri('');
     setShowAvatarPicker(false);
-    await saveProfile({ avatarUri: '' }, 'Foto de perfil eliminada.');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session) {
+        const { error } = await supabase.functions.invoke('community', {
+          body: { action: 'set_avatar', avatarPath: null },
+          headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+        });
+        if (error) throw error;
+      }
+      setAvatarUri('');
+      await saveProfile({ avatarUri: '' }, 'Foto de perfil eliminada.');
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo quitar la foto.');
+    }
   }
 
   if (!fontsLoaded) return <SafeAreaView style={styles.safeArea} />;
@@ -514,8 +536,18 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
-      <Modal visible={showAvatarPicker} transparent animationType="fade" onDismiss={onAvatarPickerDismissed} onRequestClose={() => setShowAvatarPicker(false)}>
-        <View style={styles.avatarBackdrop}><Pressable style={StyleSheet.absoluteFill} onPress={() => setShowAvatarPicker(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" /><View style={styles.avatarSheet}><Text style={styles.avatarSheetTitle}>Foto de perfil</Text><Text style={styles.avatarSheetCaption}>Elige una imagen para tu perfil de Nutra.</Text><Pressable accessibilityRole="button" onPress={() => openAvatarPicker('gallery')} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable><Pressable accessibilityRole="button" onPress={() => openAvatarPicker('camera')} style={styles.avatarAction}><Text style={styles.avatarActionText}>Hacer una foto</Text></Pressable>{!!avatarUri && <Pressable accessibilityRole="button" onPress={() => void removeAvatar()} style={styles.avatarRemove}><Text style={styles.avatarRemoveText}>Quitar foto</Text></Pressable>}<Pressable accessibilityRole="button" onPress={() => setShowAvatarPicker(false)} style={styles.avatarCancel}><Text style={styles.avatarCancelText}>Cancelar</Text></Pressable></View></View>
+      <Modal visible={showAvatarPicker} transparent animationType="fade" onRequestClose={() => setShowAvatarPicker(false)}>
+        <View style={styles.avatarBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowAvatarPicker(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
+          <View style={styles.avatarSheet}>
+            <Text style={styles.avatarSheetTitle}>Foto de perfil</Text>
+            <Text style={styles.avatarSheetCaption}>Elige una imagen para tu perfil de Nutra.</Text>
+            <Pressable accessibilityRole="button" onPress={() => { setShowAvatarPicker(false); void changeAvatar('gallery'); }} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { setShowAvatarPicker(false); void changeAvatar('camera'); }} style={styles.avatarAction}><Text style={styles.avatarActionText}>Hacer una foto</Text></Pressable>
+            {!!avatarUri && <Pressable accessibilityRole="button" onPress={() => void removeAvatar()} style={styles.avatarRemove}><Text style={styles.avatarRemoveText}>Quitar foto</Text></Pressable>}
+            <Pressable accessibilityRole="button" onPress={() => setShowAvatarPicker(false)} style={styles.avatarCancel}><Text style={styles.avatarCancelText}>Cancelar</Text></Pressable>
+          </View>
+        </View>
       </Modal>
 
     </SafeAreaView>
