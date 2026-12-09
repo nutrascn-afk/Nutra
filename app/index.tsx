@@ -1070,6 +1070,7 @@ export default function HomeScreen() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
   const [copySourceDay, setCopySourceDay] = useState('');
+  const [showCopyMealPrompt, setShowCopyMealPrompt] = useState(false);
   const [newDishIngredient, setNewDishIngredient] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<MealCategory>('Comida');
   const recipeLibrary = useMemo(() => generateRecipeLibrary(), []);
@@ -1341,6 +1342,19 @@ export default function HomeScreen() {
     }
     setWater(nextWater);
     setWaterHistory((history) => ({ ...history, [selectedDate]: nextWater }));
+  }
+
+  function copyMealsFromDay() {
+    const sourceDay = copySourceDay.trim();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
+    const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
+    if (!sourceMeals.length) return;
+    const copied = sourceMeals.map((meal) => ({ ...meal, id: `${Date.now()}-${Math.random()}`, ingredients: meal.ingredients?.map((item) => ({ ...item })) }));
+    const next = [...meals.filter((meal) => meal.category !== selectedCategory), ...copied];
+    setMeals(next);
+    setMealHistory((history) => ({ ...history, [selectedDate]: next }));
+    setShowCopyMealPrompt(false);
+    setCopySourceDay('');
   }
 
   function removeMeal(mealId: string) {
@@ -2258,7 +2272,10 @@ export default function HomeScreen() {
               <Text style={styles.mealTitle}>{selectedCategory}</Text>
               <Text style={styles.mealSummaryRdi}>OBJETIVO {Math.round((selectedMealTotals.calories / macroGoals.calories) * 100)}% · {format(selectedMealTotals.calories)} kcal</Text>
             </View>
-            <Text style={styles.mealSummaryMacros}>p {format(selectedMealTotals.protein)}  /  g {format(selectedMealTotals.fat)}  /  c {format(selectedMealTotals.carbs)}</Text>
+            <View style={{ alignItems: 'flex-end', gap: 6 }}>
+              <Text style={styles.mealSummaryMacros}>p {format(selectedMealTotals.protein)}  /  g {format(selectedMealTotals.fat)}  /  c {format(selectedMealTotals.carbs)}</Text>
+              <Pressable onPress={() => { setCopySourceDay(''); setShowCopyMealPrompt(true); }}><Text style={styles.addMealInlineText}>Copiar de otro día ↗</Text></Pressable>
+            </View>
           </View>
           {selectedMeals.length === 0 ? (
             <View style={styles.emptyMealPanel}>
@@ -2476,6 +2493,18 @@ export default function HomeScreen() {
         </View>
       </Modal>
 
+      <Modal visible={showCopyMealPrompt} transparent animationType="fade" onRequestClose={() => setShowCopyMealPrompt(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Copiar {selectedCategory.toLowerCase()}</Text>
+            <Text style={styles.modalSubtitle}>Escribe la fecha de origen (AAAA-MM-DD). Se copiarán todas las comidas de este tipo a {selectedDate}.</Text>
+            <TextInput value={copySourceDay} onChangeText={setCopySourceDay} placeholder="2026-12-08" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" />
+            <Pressable style={styles.saveButton} onPress={copyMealsFromDay}><Text style={styles.saveButtonText}>Copiar comidas</Text></Pressable>
+            <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={ingredientDetailMeal !== null} transparent animationType="slide" onRequestClose={() => setIngredientDetailMeal(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setIngredientDetailMeal(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
