@@ -9,7 +9,7 @@ import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraFilePath } from '../components/auth-session';
 import { defaultMicronutrientTargets, micronutrientTargetsFor, type NutritionSex } from '../data/nutritionGoals';
 
-type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
+type NutrientKey = keyof typeof defaultMicronutrientTargets;
 type NutrientMeal = { name?: string; grams: number; calories?: number; protein?: number; carbs?: number; fat?: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
 type SavedNutraData = { day?: string; meals?: NutrientMeal[]; selectedDate?: string; mealHistory?: Record<string, NutrientMeal[]> };
 
@@ -21,38 +21,55 @@ const todayKey = () => {
 const nutrientGroups = [
   {
     title: 'Vitaminas',
-    caption: 'Micronutrientes que aportan tus alimentos',
+    caption: 'Referencias diarias de vitaminas',
     color: '#E8FF64',
     items: [
-      { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', reference: defaultMicronutrientTargets.vitaminA },
-      { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', reference: defaultMicronutrientTargets.vitaminC },
-      { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', reference: defaultMicronutrientTargets.vitaminD },
-      { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', reference: defaultMicronutrientTargets.vitaminE },
-      { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', reference: defaultMicronutrientTargets.vitaminB12 },
+      { key: 'vitaminA', name: 'Vitamina A', unit: 'µg' },
+      { key: 'vitaminB1', name: 'Vitamina B1', unit: 'mg' },
+      { key: 'vitaminB2', name: 'Vitamina B2', unit: 'mg' },
+      { key: 'vitaminB3', name: 'Vitamina B3', unit: 'mg' },
+      { key: 'vitaminB5', name: 'Vitamina B5', unit: 'mg' },
+      { key: 'vitaminB6', name: 'Vitamina B6', unit: 'mg' },
+      { key: 'vitaminB9', name: 'Vitamina B9 (folato)', unit: 'µg' },
+      { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg' },
+      { key: 'vitaminC', name: 'Vitamina C', unit: 'mg' },
+      { key: 'vitaminD', name: 'Vitamina D', unit: 'µg' },
+      { key: 'vitaminE', name: 'Vitamina E', unit: 'mg' },
+      { key: 'vitaminK', name: 'Vitamina K', unit: 'µg' },
+      { key: 'biotin', name: 'Biotina (B7)', unit: 'µg' },
     ],
   },
   {
     title: 'Minerales',
-    caption: 'Valores estimados de los alimentos registrados',
+    caption: 'Referencias diarias de minerales',
     color: '#E8FF64',
     items: [
-      { key: 'calcium', name: 'Calcio', unit: 'mg', reference: defaultMicronutrientTargets.calcium },
-      { key: 'iron', name: 'Hierro', unit: 'mg', reference: defaultMicronutrientTargets.iron },
-      { key: 'potassium', name: 'Potasio', unit: 'mg', reference: defaultMicronutrientTargets.potassium },
-      { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: defaultMicronutrientTargets.magnesium },
-      { key: 'zinc', name: 'Zinc', unit: 'mg', reference: defaultMicronutrientTargets.zinc },
+      { key: 'calcium', name: 'Calcio', unit: 'mg' },
+      { key: 'chloride', name: 'Cloro', unit: 'mg' },
+      { key: 'chromium', name: 'Cromo', unit: 'µg' },
+      { key: 'copper', name: 'Cobre', unit: 'mg' },
+      { key: 'fluoride', name: 'Flúor', unit: 'mg' },
+      { key: 'phosphorus', name: 'Fósforo', unit: 'mg' },
+      { key: 'iron', name: 'Hierro', unit: 'mg' },
+      { key: 'iodine', name: 'Yodo', unit: 'µg' },
+      { key: 'magnesium', name: 'Magnesio', unit: 'mg' },
+      { key: 'manganese', name: 'Manganeso', unit: 'mg' },
+      { key: 'molybdenum', name: 'Molibdeno', unit: 'µg' },
+      { key: 'potassium', name: 'Potasio', unit: 'mg' },
+      { key: 'selenium', name: 'Selenio', unit: 'µg' },
+      { key: 'sodium', name: 'Sodio', unit: 'mg' },
+      { key: 'zinc', name: 'Zinc', unit: 'mg' },
     ],
-  },,
+  },
   {
     title: 'Otros nutrientes',
-    caption: 'Fósforo, azúcar, fibra, sal y grasas saturadas',
+    caption: 'Fibra, azúcar, sal y grasas saturadas',
     color: '#E8FF64',
     items: [
-      { key: 'phosphorus', name: 'Fósforo', unit: 'mg', reference: 700 },
-      { key: 'sugar', name: 'Azúcares', unit: 'g', reference: 50 },
-      { key: 'fiber', name: 'Fibra', unit: 'g', reference: 25 },
-      { key: 'salt', name: 'Sal', unit: 'g', reference: 5 },
-      { key: 'saturatedFat', name: 'Grasas saturadas', unit: 'g', reference: 20 },
+      { key: 'fiber', name: 'Fibra', unit: 'g' },
+      { key: 'sugar', name: 'Azúcares', unit: 'g' },
+      { key: 'salt', name: 'Sal', unit: 'g' },
+      { key: 'saturatedFat', name: 'Grasas saturadas', unit: 'g' },
     ],
   },
 ] as const;
