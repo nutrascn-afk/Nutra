@@ -7,7 +7,7 @@ import * as FileSystem from '../components/nutra-file-system';
 import { useFocusEffect } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraFilePath } from '../components/auth-session';
-import { defaultMicronutrientTargets } from '../data/nutritionGoals';
+import { defaultMicronutrientTargets, micronutrientTargetsFor, type NutritionSex } from '../data/nutritionGoals';
 
 type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
 type NutrientMeal = { name?: string; grams: number; calories?: number; protein?: number; carbs?: number; fat?: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
@@ -138,6 +138,9 @@ function NutrientRow({
 
 export default function MicronutrientsScreen() {
   const [meals, setMeals] = useState<NutrientMeal[]>([]);
+  const [targets, setTargets] = useState(defaultMicronutrientTargets);
+  const [profileAge, setProfileAge] = useState<number | null>(null);
+  const [profileSex, setProfileSex] = useState<NutritionSex>('unspecified');
   const fontsLoaded = useNutraFonts();
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
 
@@ -145,8 +148,15 @@ export default function MicronutrientsScreen() {
     let mounted = true;
     async function loadToday() {
       try {
+        const profilePath = getNutraFilePath('nutra-profile.json');
+        if (profilePath && (await FileSystem.getInfoAsync(profilePath)).exists) {
+          const profile = JSON.parse(await FileSystem.readAsStringAsync(profilePath)) as { age?: number; biologicalSex?: NutritionSex };
+          const age = Number(profile.age);
+          const sex = profile.biologicalSex || 'unspecified';
+          if (mounted) { setProfileAge(Number.isFinite(age) && age > 0 ? age : null); setProfileSex(sex); setTargets(micronutrientTargetsFor(age, sex)); }
+        } else if (mounted) { setProfileAge(null); setProfileSex('unspecified'); setTargets(defaultMicronutrientTargets); }
         const path = getNutraFilePath('nutra-data.json');
-        if (!path || !(await FileSystem.getInfoAsync(path)).exists) return;
+        if (!path || !(await FileSystem.getInfoAsync(path)).exists) { if (mounted) setMeals([]); return; }
         const saved = JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedNutraData;
         const selectedDay = saved.selectedDate || todayKey();
         const selectedMeals = saved.mealHistory?.[selectedDay] || (saved.day === selectedDay ? saved.meals : []);
@@ -200,7 +210,7 @@ export default function MicronutrientsScreen() {
                     nutrientKey={item.key}
                     name={item.name}
                     unit={item.unit}
-                    reference={item.reference}
+                    reference={targets[item.key as keyof typeof targets] ?? item.reference}
                     color={group.color}
                     meals={meals}
                   />
@@ -211,7 +221,7 @@ export default function MicronutrientsScreen() {
         ))}
 
         <Text style={styles.disclaimer}>
-          Las referencias son VRN de etiquetado para adultos y sirven solo como orientación; no son metas personales. Los productos pueden no declarar todos sus nutrientes.
+          {profileAge ? `Referencias ajustadas a tu perfil (${profileAge} años, ${profileSex === 'female' ? 'mujer' : profileSex === 'male' ? 'hombre' : 'sexo no indicado'}). Para edades fuera de los rangos de referencia se muestran valores generales. ` : 'Añade tu edad y sexo biológico en Perfil para personalizar las referencias. '}Los productos pueden no declarar todos sus nutrientes; un dato ausente no significa que el alimento contenga cero.
         </Text>
       </NutraRefreshScrollView>
     </SafeAreaView>
