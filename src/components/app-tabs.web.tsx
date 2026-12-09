@@ -8,6 +8,7 @@ const titles = {
   progress: { es: 'Progreso', en: 'Progress', fr: 'Progrès', de: 'Fortschritt', it: 'Progressi', pt: 'Progresso' },
   analysis: { es: 'Análisis', en: 'Analysis', fr: 'Analyse', de: 'Analyse', it: 'Analisi', pt: 'Análise' },
   profile: { es: 'Perfil', en: 'Profile', fr: 'Profil', de: 'Profil', it: 'Profilo', pt: 'Perfil' },
+  friends: { es: 'Amigos', en: 'Friends', fr: 'Amis', de: 'Freunde', it: 'Amici', pt: 'Amigos' },
 };
 
 function TabGlyph({ glyph, focused }: { glyph: string; focused: boolean }) {
@@ -34,6 +35,7 @@ export default function AppTabsWeb() {
       <Tabs.Screen name="explore" options={{ title: titles.streak[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="◷" focused={focused} /> }} />
       <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <TabGlyph glyph="◎" focused={focused} /> }} />
+      <Tabs.Screen name="friends" options={{ title: titles.friends[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="♧" focused={focused} /> }} />
       <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="◉" focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="micronutrients" options={{ href: null }} />
