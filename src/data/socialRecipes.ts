@@ -320,11 +320,17 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
     const servingGrams = slot === 'Comida' ? 430 : slot === 'Cena' ? 380 : slot === 'Desayuno' ? 310 : 220;
     const ingredientMatches = recipe.ingredients.split(/[,;]+|\b(?:con|y)\b/i).map((part) => normalizeIngredientText(part)).map((part) => orderedNutritionAliases.find(({ alias }) => alias && (` ${part} `).includes(` ${alias} `))?.food).filter((food): food is Ingredient => Boolean(food));
     const estimatedMicros: RecipeMicros = completeRecipeMicros();
+    const estimatedMacros = { calories: 0, protein: 0, carbs: 0, fat: 0 };
     if (ingredientMatches.length) {
       const totalIngredientAmount = ingredientMatches.reduce((sum, ingredient) => sum + ingredient.amount, 0) || ingredientMatches.length;
       ingredientMatches.forEach((ingredient) => {
         const estimatedGrams = servingGrams * ingredient.amount / totalIngredientAmount;
         const ingredientProfile = recipeIngredientProfile(ingredient);
+        const factor = estimatedGrams / 100;
+        estimatedMacros.calories += ingredient.kcal * factor;
+        estimatedMacros.protein += ingredient.protein * factor;
+        estimatedMacros.carbs += ingredient.carbs * factor;
+        estimatedMacros.fat += ingredient.fat * factor;
         for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredientProfile[key] || 0) * estimatedGrams / 100;
         const name = ingredient.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
         const fat = Math.max(0, ingredient.fat || 0);
@@ -344,7 +350,24 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
         }
       });
     }
-    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados sumando perfiles de composición por ingrediente. La receta no especifica pesos exactos de cada ingrediente: se distribuye el peso de la ración según proporciones orientativas. Los valores pueden variar según cantidades reales, marca, cocción y escurrido.' };
+    return {
+      ...recipe,
+      ...(ingredientMatches.length ? {
+        calories: Math.round(estimatedMacros.calories),
+        protein: Math.round(estimatedMacros.protein * 10) / 10,
+        carbs: Math.round(estimatedMacros.carbs * 10) / 10,
+        fat: Math.round(estimatedMacros.fat * 10) / 10,
+      } : {}),
+      micros: estimatedMicros,
+      servingGrams,
+      author: communityAuthors[index % communityAuthors.length],
+      image: recipeImages[recipe.id],
+      nutritionAvailable: ingredientMatches.length > 0,
+      nutritionEstimate: true,
+      nutritionNote: ingredientMatches.length
+        ? 'Macros y micronutrientes estimados sumando perfiles por ingrediente. La receta no especifica pesos exactos: se distribuye el peso de la ración según proporciones orientativas. Puede haber ingredientes sin perfil; los valores varían según cantidades reales, marca y cocción.'
+        : 'No se han podido identificar ingredientes con perfil nutricional; no se muestran valores como si fueran verificados.',
+    };
   });
 }
 
