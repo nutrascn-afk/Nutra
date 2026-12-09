@@ -46,7 +46,7 @@ const foods: FoodProfile[] = [
   { aliases: ['bell pepper', 'red pepper', 'green pepper', 'pimiento'], each: 120, kcal: 31, protein: 1, carbs: 6, fat: 0.3, micros: { vitaminA: 157, vitaminC: 128, vitaminE: 1.6, calcium: 7, iron: 0.4, potassium: 211, magnesium: 12, zinc: 0.3 } },
   { aliases: ['mushroom', 'mushrooms', 'champignon', 'champiñón'], cup: 70, kcal: 22, protein: 3.1, carbs: 3.3, fat: 0.3, micros: { vitaminD: 0.2, vitaminE: 0.1, calcium: 3, iron: 0.5, potassium: 318, magnesium: 9, zinc: 0.5 } },
   { aliases: ['beans cooked', 'black beans', 'kidney beans', 'white beans', 'beans', 'bean', 'alubia', 'frijoles'], cup: 170, kcal: 127, protein: 8.7, carbs: 22.8, fat: 0.5, micros: { vitaminC: 1.2, vitaminE: 0.2, calcium: 28, iron: 2.9, potassium: 403, magnesium: 45, zinc: 1.1 } },
-  { aliases: ['lentils cooked', 'lentils', 'lentejas'], cup: 198, kcal: 116, protein: 9, carbs: 20, fat: 0.4, micros: { vitaminC: 1.5, vitaminE: 0.1, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3 } },
+  { aliases: ['lentils cooked', 'lentils', 'lentejas'], cup: 198, kcal: 116, protein: 9, carbs: 20.1, fat: 0.4, micros: { vitaminA: 0, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
   { aliases: ['chickpeas', 'garbanzo', 'garbanzos'], cup: 164, kcal: 164, protein: 8.9, carbs: 27.4, fat: 2.6, micros: { vitaminC: 1.3, vitaminE: 0.4, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5 } },
   { aliases: ['tofu', 'tofu firm'], cup: 126, kcal: 144, protein: 17, carbs: 3, fat: 9, micros: { vitaminE: 0.1, calcium: 350, iron: 5.4, potassium: 121, magnesium: 30, zinc: 1 } },
   { aliases: ['avocado', 'aguacate'], each: 150, kcal: 160, protein: 2, carbs: 8.5, fat: 14.7, micros: { vitaminA: 7, vitaminC: 10, vitaminE: 2.1, calcium: 12, iron: 0.6, potassium: 485, magnesium: 29, zinc: 0.6 } },
@@ -138,13 +138,17 @@ export function estimateRecipeNutrition(recipe: CommunityRecipe): CommunityRecip
     else if (/spinach|broccoli|tomato|carrot|onion|vegetable|pepper|lettuce|espinaca|brocoli|tomate|zanahoria|cebolla/.test(ingredientName)) extra = { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
     else if (/rice|oat|pasta|bread|flour|quinoa|arroz|avena|pan|harina/.test(ingredientName)) extra = { phosphorus: 110, sugar: 1, fiber: /whole|integral|oat|avena|quinoa/.test(ingredientName) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
     else extra = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
-    for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) totals.micros[key] = (totals.micros[key] || 0) + extra[key] * factor;
+    for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) {
+      if (typeof found.food.micros[key] !== 'number') totals.micros[key] = (totals.micros[key] || 0) + extra[key] * factor;
+    }
     recognized += 1;
   }
   if (!recognized) return { ...recipe, micros: completeRecipeMicros(recipe.micros), nutritionAvailable: false, nutritionEstimate: false };
   const serving = servingsFor(recipe);
-  const micros: RecipeMicros = completeRecipeMicros();
-  for (const key of recipeMicroKeys) micros[key] = Math.round((totals.micros[key] || 0) / serving.count * 10) / 10;
+  const micros: RecipeMicros = {};
+  for (const key of recipeMicroKeys) {
+    if (typeof totals.micros[key] === 'number') micros[key] = Math.round(totals.micros[key]! / serving.count * 10) / 10;
+  }
   const coverage = recognized / Math.max(1, lines.length);
   const note = `Estimación con perfiles genéricos de composición de alimentos (referencia: USDA FoodData Central); fósforo, azúcar, fibra, sal y grasas saturadas se estiman por grupo alimentario cuando falta un dato analítico. No refleja variaciones de marca ni pérdidas por cocción. ${coverage < 0.8 ? 'Algunos ingredientes no tenían equivalencia nutricional.' : ''}${serving.assumed ? ' Se asumieron 2 raciones.' : ''}`;
   return {
