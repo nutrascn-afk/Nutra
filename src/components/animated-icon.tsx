@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated as NativeAnimated, Dimensions, Easing as NativeEasing, StyleSheet, Text, View } from 'react-native';
+import { Animated as NativeAnimated, Dimensions, Easing as NativeEasing, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 
 const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
@@ -13,16 +13,24 @@ export function AnimatedSplashOverlay() {
   const progress = useMemo(() => new NativeAnimated.Value(0), []);
 
   useEffect(() => {
+    let didFinish = false;
+    const finish = () => {
+      if (didFinish) return;
+      didFinish = true;
+      setVisible(false);
+    };
+    const fallback = setTimeout(finish, 5600);
     const animation = NativeAnimated.timing(progress, {
       toValue: 1,
       duration: 4800,
       easing: NativeEasing.linear,
-      useNativeDriver: true,
+      // The native driver is not implemented consistently by React Native Web.
+      useNativeDriver: Platform.OS !== 'web',
     });
     animation.start(({ finished }) => {
-      if (finished) setVisible(false);
+      if (finished) finish();
     });
-    return () => animation.stop();
+    return () => { clearTimeout(fallback); animation.stop(); };
   }, [progress]);
 
   if (!visible) return null;
@@ -55,7 +63,7 @@ export function AnimatedSplashOverlay() {
   return (
     <NativeAnimated.View
       onLayout={() => {
-        if (didHideNativeSplash.current) return;
+        if (Platform.OS === 'web' || didHideNativeSplash.current) return;
         didHideNativeSplash.current = true;
         void SplashScreen.hideAsync();
       }}
