@@ -8,7 +8,7 @@ import { useFocusEffect } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraFilePath } from '../components/auth-session';
 
-type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc';
+type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
 type NutrientMeal = { grams: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
 type SavedNutraData = { day?: string; meals?: NutrientMeal[]; selectedDate?: string; mealHistory?: Record<string, NutrientMeal[]> };
 
@@ -40,6 +40,18 @@ const nutrientGroups = [
       { key: 'potassium', name: 'Potasio', unit: 'mg', reference: 2000 },
       { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: 375 },
       { key: 'zinc', name: 'Zinc', unit: 'mg', reference: 10 },
+    ],
+  },,
+  {
+    title: 'Otros nutrientes',
+    caption: 'Fósforo, azúcar, fibra, sal y grasas saturadas',
+    color: '#E8FF64',
+    items: [
+      { key: 'phosphorus', name: 'Fósforo', unit: 'mg', reference: 700 },
+      { key: 'sugar', name: 'Azúcares', unit: 'g', reference: 50 },
+      { key: 'fiber', name: 'Fibra', unit: 'g', reference: 25 },
+      { key: 'salt', name: 'Sal', unit: 'g', reference: 5 },
+      { key: 'saturatedFat', name: 'Grasas saturadas', unit: 'g', reference: 20 },
     ],
   },
 ] as const;
@@ -138,8 +150,8 @@ export default function MicronutrientsScreen() {
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>NUTRA  /  DETALLE NUTRICIONAL</Text>
-        <Text style={styles.title}>Vitaminas y minerales</Text>
-        <Text style={styles.subtitle}>Un vistazo a los micronutrientes de hoy.</Text>
+        <Text style={styles.title}>Nutrientes</Text>
+        <Text style={styles.subtitle}>Vitaminas, minerales y otros nutrientes de hoy.</Text>
 
         <View style={styles.summaryCard}>
           <View style={styles.summaryIcon}><Text style={styles.summaryIconText}>✳</Text></View>
