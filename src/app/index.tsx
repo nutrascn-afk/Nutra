@@ -3008,7 +3008,7 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabsScroll: { width: '100%', maxWidth: '100%', minWidth: 0, flexGrow: 0, flexShrink: 1, alignSelf: 'stretch', overflow: 'visible', marginTop: -6, }
+  mealTabsScroll: { width: '100%', maxWidth: '100%', minWidth: 0, flexGrow: 0, flexShrink: 1, alignSelf: 'stretch', overflow: 'visible', marginTop: -6, },
   mealTabs: { width: '100%', maxWidth: '100%', minWidth: 0, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 3, paddingHorizontal: 1, paddingBottom: 2, paddingTop: 4 },
   mealTabSlot: { flex: 1, flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   mealTab: { width: '96%', maxWidth: '96%', minWidth: 0, flexShrink: 1, alignItems: 'center', justifyContent: 'center', height: 32, borderRadius: 14, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 1 },
