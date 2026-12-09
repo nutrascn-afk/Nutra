@@ -1,8 +1,60 @@
 import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Platform } from 'react-native';
+import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { Colors } from '@/constants/theme';
 import { useAppLanguage } from './locale';
+
+function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) {
+  const focused = state.index === index;
+  const scale = useRef(new Animated.Value(focused ? 1.12 : 1)).current;
+  const options = descriptors[route.key].options;
+  const label = typeof options.tabBarLabel === 'string'
+    ? options.tabBarLabel
+    : options.title ?? route.name;
+
+  useEffect(() => {
+    Animated.spring(scale, {
+      toValue: focused ? 1.12 : 1,
+      speed: 22,
+      bounciness: 7,
+      useNativeDriver: true,
+    }).start();
+  }, [focused, scale]);
+
+  const color = focused ? '#E8FF64' : '#8D9085';
+  const icon = options.tabBarIcon?.({ focused, color, size: focused ? 22 : 20 });
+
+  return (
+    <Pressable
+      key={route.key}
+      accessibilityRole="button"
+      accessibilityState={focused ? { selected: true } : {}}
+      accessibilityLabel={options.tabBarAccessibilityLabel ?? String(label)}
+      onPress={() => {
+        const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+        if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+      }}
+      onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+      style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 5 }}
+    >
+      <Animated.View style={{ alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale }] }}>
+        {icon}
+        <Text numberOfLines={1} style={{ color, fontSize: focused ? 11 : 10, fontWeight: focused ? '800' : '600' }}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+function AnimatedTabBar(props: any) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', height: 66, paddingHorizontal: 5, paddingTop: 3, paddingBottom: 3, backgroundColor: '#10110F', borderTopWidth: 1, borderTopColor: '#30322B' }}>
+      {props.state.routes.map((route: any, index: number) => (
+        <AnimatedTabItem key={route.key} route={route} index={index} state={props.state} descriptors={props.descriptors} navigation={props.navigation} />
+      ))}
+    </View>
+  );
+}
 
 export default function AppTabs() {
   const language = useAppLanguage();
@@ -16,29 +68,19 @@ export default function AppTabs() {
   };
 
   // NativeTabs no gestiona de forma fiable la selección de rutas en web.
-  // Usamos el navegador web de Expo Router para que cada pestaña abra su ruta real.
+  // En web usamos una barra propia con una pequeña animación al cambiar de pestaña.
   if (Platform.OS === 'web') {
     return (
       <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: '#E8FF64',
-          tabBarInactiveTintColor: '#8D9085',
-          tabBarStyle: {
-            backgroundColor: '#10110F',
-            borderTopColor: '#30322B',
-            height: 62,
-            paddingTop: 7,
-            paddingBottom: 7,
-          },
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        }}>
-        <Tabs.Screen name="index" options={{ title: labels.today[language] }} />
-        <Tabs.Screen name="explore" options={{ title: labels.progress[language] }} />
-        <Tabs.Screen name="analysis" options={{ title: labels.analysis[language] }} />
-        <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social' }} />
-        <Tabs.Screen name="friends" options={{ title: labels.friends[language] }} />
-        <Tabs.Screen name="profile" options={{ title: labels.profile[language] }} />
+        tabBar={(props) => <AnimatedTabBar {...props} />}
+        screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true }}
+      >
+        <Tabs.Screen name="index" options={{ title: labels.today[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>⌂</Text> }} />
+        <Tabs.Screen name="explore" options={{ title: labels.progress[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▦</Text> }} />
+        <Tabs.Screen name="analysis" options={{ title: labels.analysis[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▥</Text> }} />
+        <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social', tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◎</Text> }} />
+        <Tabs.Screen name="friends" options={{ title: labels.friends[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>♧</Text> }} />
+        <Tabs.Screen name="profile" options={{ title: labels.profile[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◉</Text> }} />
       </Tabs>
     );
   }
