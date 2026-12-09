@@ -44,7 +44,7 @@ export default function TabLayout() {
     <SafeAreaProvider>
       <View style={{ flex: 1, paddingTop: Platform.OS === 'web' ? 28 : 0 }}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          {Platform.OS !== 'web' ? <AnimatedSplashOverlay /> : null}
+          <AnimatedSplashOverlay />
           {authenticated ? <AuthSessionContext.Provider value={{ signOut: handleSignOut, deleteAccount: handleDeleteAccount, exportData: handleExportData }}><DailyAds /><AppTabs /></AuthSessionContext.Provider> : <AuthGate key={passwordRecoveryEmail ? 'recovery:' + passwordRecoveryEmail : 'auth'} onAuthenticated={handleAuthenticated} passwordRecoveryEmail={passwordRecoveryEmail} />}
         </ThemeProvider>
       </View>
