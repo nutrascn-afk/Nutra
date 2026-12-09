@@ -378,9 +378,12 @@ export default function ProfileScreen() {
           return;
         }
       }
-      const result = source === 'gallery'
-        ? await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 })
-        : await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 });
+      // Start the native/browser picker directly from the user gesture before dismissing the modal.
+      const pickerPromise = source === 'gallery'
+        ? ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 })
+        : ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.82 });
+      setShowAvatarPicker(false);
+      const result = await pickerPromise;
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       const mimeType = asset.mimeType || 'image/jpeg';
@@ -396,6 +399,10 @@ export default function ProfileScreen() {
       const response = await fetch(asset.uri);
       if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
       const imageBuffer = await response.arrayBuffer();
+      if (imageBuffer.byteLength > 5 * 1024 * 1024) {
+        setSavedMessage('La imagen supera el límite de 5 MB. Elige una foto más ligera.');
+        return;
+      }
       const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, imageBuffer, {
         contentType: mimeType,
         cacheControl: '3600',
@@ -403,11 +410,12 @@ export default function ProfileScreen() {
       });
       if (uploadError) throw uploadError;
       const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(objectPath);
-      const { error: profileError } = await supabase.functions.invoke('community', {
+      const { data: avatarResult, error: profileError } = await supabase.functions.invoke('community', {
         body: { action: 'set_avatar', avatarPath: objectPath },
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (profileError) throw profileError;
+      if (!avatarResult?.saved) throw new Error('La foto se ha subido, pero no se pudo vincular a tu perfil.');
       const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
       setAvatarUri(nextUri);
       await saveProfile({ avatarUri: nextUri }, 'Foto de perfil guardada y sincronizada.');
@@ -542,8 +550,8 @@ export default function ProfileScreen() {
           <View style={styles.avatarSheet}>
             <Text style={styles.avatarSheetTitle}>Foto de perfil</Text>
             <Text style={styles.avatarSheetCaption}>Elige una imagen para tu perfil de Nutra.</Text>
-            <Pressable accessibilityRole="button" onPress={() => { setShowAvatarPicker(false); void changeAvatar('gallery'); }} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { setShowAvatarPicker(false); void changeAvatar('camera'); }} style={styles.avatarAction}><Text style={styles.avatarActionText}>Hacer una foto</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void changeAvatar('gallery')} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void changeAvatar('camera')} style={styles.avatarAction}><Text style={styles.avatarActionText}>Hacer una foto</Text></Pressable>
             {!!avatarUri && <Pressable accessibilityRole="button" onPress={() => void removeAvatar()} style={styles.avatarRemove}><Text style={styles.avatarRemoveText}>Quitar foto</Text></Pressable>}
             <Pressable accessibilityRole="button" onPress={() => setShowAvatarPicker(false)} style={styles.avatarCancel}><Text style={styles.avatarCancelText}>Cancelar</Text></Pressable>
           </View>
