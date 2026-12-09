@@ -2323,21 +2323,20 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
         <View style={styles.mealTabsScroll}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={styles.mealTabs}>
-
-          {mealCategories.map((category, index) => (
-            <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
-              <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
-                <Text style={[styles.mealTabText, selectedCategory === category.name && styles.mealTabTextActive]}>{category.name}</Text>
-              </Animated.View>
-              <View style={[
-                styles.mealTabMark,
-                meals.some((meal) => meal.category === category.name) && styles.mealTabMarkChecked,
-                selectedCategory === category.name && styles.mealTabMarkActive,
-              ]} />
-            </Pressable>
-          ))}
-          </ScrollView>
+          <View style={styles.mealTabs}>
+            {mealCategories.map((category, index) => (
+              <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
+                <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.mealTabText, selectedCategory === category.name && styles.mealTabTextActive]}>{category.name}</Text>
+                </Animated.View>
+                <View style={[
+                  styles.mealTabMark,
+                  meals.some((meal) => meal.category === category.name) && styles.mealTabMarkChecked,
+                  selectedCategory === category.name && styles.mealTabMarkActive,
+                ]} />
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         <View style={styles.mealCard}>
@@ -3009,17 +3008,17 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch', overflow: 'hidden', borderRadius: 16 },
-  mealTabs: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5, paddingHorizontal: 2, paddingBottom: 4, paddingTop: 7 },
-  mealTabSlot: { width: 100, flexGrow: 0, flexShrink: 0, height: 60, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  mealTab: { width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 18, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 3 },
+  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 1, alignSelf: 'stretch', overflow: 'hidden' },
+  mealTabs: { width: '100%', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 3, paddingHorizontal: 1, paddingBottom: 2, paddingTop: 4 },
+  mealTabSlot: { flex: 1, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  mealTab: { width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 35, borderRadius: 14, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 2 },
   webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
-  mealTabText: { color: '#898B83', fontSize: 11, fontWeight: '500' },
+  mealTabText: { color: '#898B83', fontSize: 9, fontWeight: '500', textAlign: 'center' },
   mealTabTextActive: { color: '#F3F4EE' },
-  mealTabMark: { position: 'absolute', top: 39.5, alignSelf: 'center', width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
+  mealTabMark: { position: 'absolute', top: 34, alignSelf: 'center', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: '#777F3A', backgroundColor: 'transparent' },
   mealTabMarkChecked: { borderColor: '#E8FF64', backgroundColor: '#E8FF64' },
-  mealTabMarkActive: { top: 50 },
+  mealTabMarkActive: { top: 41 },
   mealCard: { backgroundColor: '#1B1C1A', borderRadius: 19, padding: 0, marginBottom: 12, borderWidth: 1, borderColor: '#252623', overflow: 'hidden' },
   mealSummaryHeader: { minHeight: 71, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, backgroundColor: '#292A27', paddingHorizontal: 16, paddingVertical: 14 },
   mealSummaryRdi: { color: '#B5BA85', fontSize: 10, marginTop: 6 },
