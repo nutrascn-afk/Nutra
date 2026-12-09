@@ -3,29 +3,36 @@ export type MicronutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE'
 export type DailyMacroGoals = { calories: number; protein: number; fat: number; carbs: number };
 
 export const defaultMicronutrientTargets: Record<MicronutrientKey, number> = {
-  vitaminA: 800, vitaminC: 80, vitaminD: 15, vitaminE: 15, vitaminB12: 2.4,
-  calcium: 1000, iron: 14, potassium: 3000, magnesium: 375, zinc: 10,
+  vitaminA: 700, vitaminC: 75, vitaminD: 12.5, vitaminE: 12, vitaminB12: 2.4,
+  calcium: 950, iron: 13.5, potassium: 3500, magnesium: 325, zinc: 9.5,
   phosphorus: 700, sugar: 50, fiber: 25, salt: 5, saturatedFat: 20,
 };
 
+// Referencias AESAN para adultos; los valores de azúcar, sal y grasas saturadas
+// son orientativos y no equivalen a necesidades de micronutrientes.
 export function micronutrientTargetsFor(age?: number, sex?: NutritionSex) {
-  if (!Number.isFinite(age) || (age as number) < 19) return defaultMicronutrientTargets;
+  if (!Number.isFinite(age) || (age as number) < 20) return defaultMicronutrientTargets;
   const years = age as number;
   const female = sex === 'female';
   const male = sex === 'male';
-  return {
-    vitaminA: female ? 700 : male ? 900 : 800,
-    vitaminC: female ? 75 : male ? 90 : 80,
-    vitaminD: years >= 71 ? 20 : 15,
-    vitaminE: 15,
+  const adultTargets = {
+    vitaminA: female ? 650 : male ? 750 : 700,
+    vitaminC: 75,
+    vitaminD: years >= 70 ? 15 : 12.5,
+    vitaminE: female ? 11 : male ? 13 : 12,
     vitaminB12: 2.4,
-    calcium: years >= 71 || (female && years >= 51) ? 1200 : 1000,
-    iron: female && years <= 50 ? 18 : male ? 8 : 14,
-    potassium: female ? 2600 : male ? 3400 : 3000,
-    magnesium: female ? (years <= 30 ? 310 : 320) : male ? (years <= 30 ? 400 : 420) : 375,
-    zinc: female ? 8 : male ? 11 : 10,
-    phosphorus: 700, sugar: 50, fiber: 25, salt: 5, saturatedFat: 20,
+    calcium: years >= 70 || (female && years >= 50) ? 1200 : 950,
+    iron: female && years < 50 ? 18 : male ? 9.1 : 13.5,
+    potassium: 3500,
+    magnesium: female ? 300 : male ? 350 : 325,
+    zinc: female ? 8 : male ? 11 : 9.5,
+    phosphorus: 700,
+    sugar: 50,
+    fiber: 25,
+    salt: 5,
+    saturatedFat: 20,
   };
+  return adultTargets;
 }
 
 export function calculateDailyMacroGoals(input: {
