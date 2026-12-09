@@ -1395,7 +1395,7 @@ export default function HomeScreen() {
 
   function copyMealsFromDay(sourceDayArg?: string) {
     const sourceDay = (sourceDayArg || copySourceDay).trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay)) { setCopyMealError('Selecciona una fecha válida.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDay)) { setCopyMealError('Selecciona una fecha válida.'); return; }
     if (sourceDay === selectedDate) { setCopyMealError('Elige un día distinto al que estás viendo.'); return; }
     const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
     if (!sourceMeals.length) { setCopySourceDay(sourceDay); setCopyMealError(`No hay comidas de ${selectedCategory.toLowerCase()} guardadas ese día.`); return; }
