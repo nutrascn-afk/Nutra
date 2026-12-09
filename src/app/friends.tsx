@@ -56,13 +56,13 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
   const graphHeight = 112;
   const graphWidth = axisWidth + Math.max(280 - axisWidth, days.length * pointGap);
   const tickLabel = (day: TrendDay) => {
-    if (period === 'day') return day.date.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
-    if (period === 'week') return day.date.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
-    if (period === 'year' || period === 'always') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-ES', { month: 'short', ...(period === 'always' ? { year: '2-digit' } : {}) }).replace('.', '') : '';
+    if (period === 'day') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
+    if (period === 'week') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
+    if (period === 'year' || period === 'always') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short', ...(period === 'always' ? { year: '2-digit' } : {}) }).replace('.', '') : '';
     return day.date.getDate() % 5 === 0 || day.key === selectedKey ? String(day.date.getDate()) : '';
   };
-  return <View style={styles.chartSectionCard}>
-    <Text style={styles.chartSectionTitle}>{title}</Text><Text style={styles.chartSectionCaption}>{caption}</Text>
+  return <View style={styles.sectionCard}>
+    <Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{caption}</Text>
     <View style={styles.legend}>{series.map((item) => <View key={item.key} style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: item.color }]} /><Text style={styles.legendText}>{item.label}</Text></View>)}</View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendScroll}>
       <View style={{ width: graphWidth, height: 145 }}>
@@ -70,7 +70,7 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
         {[0, 1, 2, 3].map((line) => {
           const tickValue = maxValue * (1 - line / 3);
           const top = 5 + line * (graphHeight / 3);
-          return <View key={line} style={[styles.gridLine, { top, left: axisWidth }]}><Text numberOfLines={1} adjustsFontSizeToFit style={styles.axisTick}>{displayNumber(tickValue)}</Text></View>;
+          return <View key={line} style={[styles.gridLine, { top, left: axisWidth }]}><Text numberOfLines={1} adjustsFontSizeToFit style={styles.axisTick}>{format(tickValue)}</Text></View>;
         })}
         {series.map((item) => {
           const points = days.map((day, index) => ({
@@ -94,7 +94,7 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
         {days.map((day, index) => <Pressable key={day.key} onPress={() => onSelect(day.key)} style={[styles.trendTapTarget, { left: axisWidth + index * pointGap, width: pointGap, height: graphHeight + 28 }]}><Text style={[styles.tickLabel, day.key === selectedKey && styles.tickLabelActive]} numberOfLines={1}>{tickLabel(day)}</Text></Pressable>)}
       </View>
     </ScrollView>
-    <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · {series.map((item) => { const value = days.find((day) => day.key === selectedKey)?.[item.key]; return `${item.label} ${typeof value === 'number' ? displayNumber(value) : '—'}`; }).join('  ·  ')}</Text>
+    <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · {series.map((item) => { const value = days.find((day) => day.key === selectedKey)?.[item.key]; return `${item.label} ${typeof value === 'number' ? format(value) : '—'}`; }).join('  ·  ')}</Text>
     <View style={styles.trendAverages}>
       <Text style={styles.trendAverageLabel}>MEDIA DEL PERIODO</Text>
       {series.map((item) => {
@@ -105,7 +105,7 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
         });
         const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
         const unit = item.key === 'weightKg' ? axisUnit : item.key === 'calories' ? 'kcal' : item.key === 'rating' ? '/10' : 'g';
-        return <Text key={item.key} style={styles.trendAverageValue}>{item.label}: {average === null ? '—' : `${displayNumber(average)} ${unit}`}</Text>;
+        return <Text key={item.key} style={styles.trendAverageValue}>{item.label}: {average === null ? '—' : `${format(average)} ${unit}`}</Text>;
       })}
     </View>
   </View>;
@@ -315,7 +315,7 @@ export default function FriendsScreen() {
                     {dayMeals.map((meal,index)=><Pressable key={meal.id||`${day}-${meal.name}-${index}`} onPress={()=>setSelectedMeal(meal)} style={styles.foodMealCard}>
                       <View style={styles.foodMealIcon}><Text style={styles.foodMealIconText}>{(meal.category||'C').slice(0,1).toUpperCase()}</Text></View>
                       <View style={styles.foodMealMain}><Text numberOfLines={2} style={styles.foodMealName}>{meal.name}</Text><Text style={styles.foodMealMeta}>{meal.category||'Comida'} · {displayNumber(meal.grams)} g</Text><View style={styles.foodMealMacroLine}><Text style={styles.foodMealMacro}>P {displayNumber(meal.protein)}</Text><Text style={styles.foodMealMacro}>C {displayNumber(meal.carbs)}</Text><Text style={styles.foodMealMacro}>G {displayNumber(meal.fat)}</Text></View></View>
-                      <View style={styles.foodMealRight}><Text style={styles.foodMealKcal}>{Math.round(meal.calories)} </Text><Text style={styles.foodMealKcalUnit}>kcal</Text><Text style={styles.foodMealOpen}>Ver detalle ›</Text></View>
+                      <View style={styles.foodMealRight}><View style={styles.foodScorePill}><Text style={styles.foodScoreValue}>{foodScore(meal.name)}/10</Text></View><Text style={styles.foodMealKcal}>{Math.round(meal.calories)}</Text><Text style={styles.foodMealKcalUnit}>kcal</Text><Text style={styles.foodMealOpen}>Ver detalle ›</Text></View>
                     </Pressable>)}
                   </View>;
                 }) : <View style={styles.foodEmpty}><Text style={styles.foodEmptyTitle}>Aún no hay comidas registradas</Text><Text style={styles.muted}>Cuando tu amigo registre alimentos y los comparta, aparecerán aquí.</Text></View>}
@@ -402,6 +402,9 @@ const styles = StyleSheet.create({
   modalSection: { color:'#E8FF64', fontSize:12, fontWeight:'800', marginTop:5 },
   microRow: { flexDirection:'row', justifyContent:'space-between', paddingVertical:8, borderBottomWidth:1, borderBottomColor:'#30312C' },
   readOnlyNote: { color:'#85877F', fontSize:9, marginTop:8 },
+  sectionCard: { backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 19, padding: 15, marginBottom: 12 },
+  sectionTitle: { color: '#F3F4EE', fontSize: 14, fontWeight: '800' },
+  sectionCaption: { color: '#92948A', fontSize: 9, marginTop: 4, marginBottom: 9 },
   chartSectionCard: { backgroundColor:'#1A1B19', borderWidth:1, borderColor:'#30312C', borderRadius:19, padding:15, marginBottom:12 },
   chartSectionTitle: { color:'#F3F4EE', fontSize:14, fontWeight:'800' },
   chartSectionCaption: { color:'#92948A', fontSize:9, marginTop:4, marginBottom:9 },
@@ -457,7 +460,9 @@ const styles = StyleSheet.create({
   foodMealMeta: { color:'#92948A', fontSize:8, marginTop:3 },
   foodMealMacroLine: { flexDirection:'row', gap:8, marginTop:6 },
   foodMealMacro: { color:'#C6C7C0', fontSize:8, fontWeight:'700' },
-  foodMealRight: { alignItems:'flex-end', justifyContent:'center' },
+  foodMealRight: { alignItems:'flex-end', justifyContent:'center', minWidth:54 },
+  foodScorePill: { backgroundColor:'#33372A', borderWidth:1, borderColor:'#505638', borderRadius:8, paddingHorizontal:7, paddingVertical:3, marginBottom:5 },
+  foodScoreValue: { color:'#E8FF64', fontSize:8, fontWeight:'900' },
   foodMealKcal: { color:'#E8FF64', fontSize:12, fontWeight:'900' },
   foodMealKcalUnit: { color:'#92948A', fontSize:7, marginTop:-1 },
   foodMealOpen: { color:'#85877F', fontSize:7, marginTop:5 },
