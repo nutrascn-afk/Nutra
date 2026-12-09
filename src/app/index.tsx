@@ -2689,10 +2689,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             {selectedMealDetail && <>
               <View style={{ marginTop: 16, marginBottom: 8, padding: 14, borderRadius: 16, backgroundColor: '#22241E', borderWidth: 1, borderColor: '#41452C' }}>
                 <Text style={styles.detailEyebrow}>MODIFICAR CANTIDAD</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-                  <TextInput value={detailGrams} onChangeText={(value) => { setDetailGrams(value); setDetailWeightError(''); }} keyboardType="decimal-pad" placeholder="Peso en gramos" placeholderTextColor="#85877D" style={{ flex: 1, color: '#F3F4EE', fontSize: 18, fontWeight: '700', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: '#41452C', backgroundColor: '#151612' }} />
-                  <Text style={{ color: '#B9BCAD', fontSize: 12 }}>g</Text>
-                  <Pressable accessibilityRole="button" onPress={saveDetailWeight} style={{ backgroundColor: '#E8FF64', borderRadius: 11, paddingVertical: 12, paddingHorizontal: 16 }}><Text style={{ color: '#202119', fontWeight: '800', fontSize: 11 }}>Guardar</Text></Pressable>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, width: '100%' }}>
+                  <TextInput value={detailGrams} onChangeText={(value) => { setDetailGrams(value); setDetailWeightError(''); }} keyboardType="decimal-pad" placeholder="Peso (g)" placeholderTextColor="#85877D" style={{ flex: 1, minWidth: 0, color: '#F3F4EE', fontSize: 15, fontWeight: '700', paddingVertical: 9, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1, borderColor: '#41452C', backgroundColor: '#151612' }} />
+                  <Pressable accessibilityRole="button" onPress={saveDetailWeight} style={{ flexShrink: 0, backgroundColor: '#E8FF64', borderRadius: 11, paddingVertical: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#202119', fontWeight: '800', fontSize: 10 }}>Guardar</Text></Pressable>
                 </View>
                 {!!detailWeightError && <Text style={{ color: '#FF8C82', fontSize: 10, marginTop: 7 }}>{detailWeightError}</Text>}
               </View>
