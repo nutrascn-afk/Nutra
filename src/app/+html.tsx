@@ -26,6 +26,9 @@ export default function Root({ children }: PropsWithChildren) {
           }
           html, body { height: 100%; width: 100%; max-width: 100%; overflow-x: clip !important; overscroll-behavior-x: none; touch-action: pan-y; }
           body { overflow-x: hidden; }
+          /* Evita que Safari en iPhone amplíe la página al enfocar campos de texto. */
+          input, textarea, select { font-size: 16px !important; }
+          input:focus, textarea:focus, select:focus { font-size: 16px !important; }
           #root, #expo-root { width: 100%; max-width: 100vw; overflow-x: clip; }
           *, *::before, *::after { touch-action: pan-y !important; overscroll-behavior-x: none !important; }
           * { scrollbar-width: none; -ms-overflow-style: none; }
