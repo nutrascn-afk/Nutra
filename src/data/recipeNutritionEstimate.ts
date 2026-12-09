@@ -127,6 +127,18 @@ export function estimateRecipeNutrition(recipe: CommunityRecipe): CommunityRecip
     totals.carbs += found.food.carbs * factor;
     totals.fat += found.food.fat * factor;
     for (const [key, amount] of Object.entries(found.food.micros) as [MicroKey, number][]) totals.micros[key] = (totals.micros[key] || 0) + amount * factor;
+    const ingredientName = found.food.aliases.join(' ').toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
+    const fat = Math.max(0, found.food.fat);
+    let extra: Pick<RecipeMicros, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'>;
+    if (/chicken|pollo|turkey|pavo|beef|steak|pork|bacon|ham|cerdo|ternera/.test(ingredientName)) extra = { phosphorus: 200, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.32 };
+    else if (/salmon|fish|cod|tuna|shrimp|prawn|seafood|pescado|atun|bacalao/.test(ingredientName)) extra = { phosphorus: 210, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.22 };
+    else if (/egg|huevo|milk|cheese|yogurt|yoghurt|queso|leche|cream|crema/.test(ingredientName)) extra = { phosphorus: 150, sugar: /milk|leche|yogurt|yoghurt/.test(ingredientName) ? 4.5 : 1, fiber: 0, salt: 0.12, saturatedFat: fat * 0.62 };
+    else if (/lentil|chickpea|bean|tofu|garbanzo|lenteja|frijol|soya|soja/.test(ingredientName)) extra = { phosphorus: 150, sugar: 1, fiber: 7, salt: 0.02, saturatedFat: fat * 0.08 };
+    else if (/apple|banana|fruit|pear|orange|berry|mango|fruit|manzana|platano|pera|naranja/.test(ingredientName)) extra = { phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: fat * 0.08 };
+    else if (/spinach|broccoli|tomato|carrot|onion|vegetable|pepper|lettuce|espinaca|brocoli|tomate|zanahoria|cebolla/.test(ingredientName)) extra = { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
+    else if (/rice|oat|pasta|bread|flour|quinoa|arroz|avena|pan|harina/.test(ingredientName)) extra = { phosphorus: 110, sugar: 1, fiber: /whole|integral|oat|avena|quinoa/.test(ingredientName) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
+    else extra = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
+    for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) totals.micros[key] = (totals.micros[key] || 0) + extra[key] * factor;
     recognized += 1;
   }
   if (!recognized) return { ...recipe, micros: completeRecipeMicros(recipe.micros), nutritionAvailable: false, nutritionEstimate: false };
@@ -134,7 +146,7 @@ export function estimateRecipeNutrition(recipe: CommunityRecipe): CommunityRecip
   const micros: RecipeMicros = completeRecipeMicros();
   for (const key of recipeMicroKeys) micros[key] = Math.round((totals.micros[key] || 0) / serving.count * 10) / 10;
   const coverage = recognized / Math.max(1, lines.length);
-  const note = `Estimación con perfiles genéricos de composición de alimentos (referencia: USDA FoodData Central); los micronutrientes se muestran completos y los no disponibles en el perfil se estiman como 0. No refleja variaciones de marca ni pérdidas por cocción. ${coverage < 0.8 ? 'Algunos ingredientes no tenían equivalencia nutricional.' : ''}${serving.assumed ? ' Se asumieron 2 raciones.' : ''}`;
+  const note = `Estimación con perfiles genéricos de composición de alimentos (referencia: USDA FoodData Central); fósforo, azúcar, fibra, sal y grasas saturadas se estiman por grupo alimentario cuando falta un dato analítico. No refleja variaciones de marca ni pérdidas por cocción. ${coverage < 0.8 ? 'Algunos ingredientes no tenían equivalencia nutricional.' : ''}${serving.assumed ? ' Se asumieron 2 raciones.' : ''}`;
   return {
     ...recipe,
     calories: Math.round(totals.calories / serving.count),
