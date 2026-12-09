@@ -62,6 +62,12 @@ const foods: FoodProfile[] = [
 
 const normalize = (value: string) => value.toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/ .-]/g, ' ').replace(/\s+/g, ' ').trim();
 const orderedFoods = foods.flatMap((food) => food.aliases.map((alias) => ({ alias: normalize(alias), food }))).sort((a, b) => b.alias.length - a.alias.length);
+
+export function foodMicronutrientProfile(rawName: string): RecipeMicros {
+  const name = normalize(rawName);
+  const match = orderedFoods.find(({ alias }) => name === alias || name.startsWith(`${alias} `) || name.includes(` ${alias} `));
+  return match ? { ...match.food.micros } : {};
+}
 const fractions: Record<string, number> = { '½': 0.5, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 0.25, '¾': 0.75, '⅛': 0.125 };
 
 function quantityPrefix(value: string): { amount: number; rest: string } | null {
