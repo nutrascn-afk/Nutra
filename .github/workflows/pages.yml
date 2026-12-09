@@ -29,14 +29,34 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
-      - run: cp sw.js dist/client/sw.js
-      - run: touch dist/client/.nojekyll
+      - name: Preparar archivos del sitio
+        id: site
+        shell: bash
+        run: |
+          echo "Contenido generado por Expo:"
+          find dist -maxdepth 3 -type f | sort | head -100
+          if [ -f dist/client/index.html ]; then
+            PUBLISH_DIR="dist/client"
+          elif [ -f dist/index.html ]; then
+            PUBLISH_DIR="dist"
+          else
+            INDEX_FILE="$(find dist -maxdepth 4 -type f -name index.html -print -quit)"
+            if [ -z "$INDEX_FILE" ]; then
+              echo "::error::Expo no generó index.html. No se publicará un sitio vacío."
+              exit 1
+            fi
+            PUBLISH_DIR="$(dirname "$INDEX_FILE")"
+          fi
+          cp sw.js "$PUBLISH_DIR/sw.js"
+          touch "$PUBLISH_DIR/.nojekyll"
+          echo "path=$PUBLISH_DIR" >> "$GITHUB_OUTPUT"
+          echo "Se publicará: $PUBLISH_DIR"
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/client
+          path: ${{ steps.site.outputs.path }}
 
   deploy:
     environment:
