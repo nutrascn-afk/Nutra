@@ -2618,10 +2618,10 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
         </View>
       </Modal>
 
-      <Modal visible={showCopyMealPrompt} transparent animationType="fade" onRequestClose={() => setShowCopyMealPrompt(false)}>
+      <Modal visible={showCopyMealPrompt} transparent animationType="slide" onRequestClose={() => setShowCopyMealPrompt(false)}>
         <View style={styles.modalBackdrop}>
-          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} />
-          <View style={styles.modalCard}>
+          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
+          <SwipeDismissScrollView onSwipeDismiss={() => setShowCopyMealPrompt(false)} style={styles.modalScroll} contentContainerStyle={styles.modalCard}>
             <Text style={styles.modalTitle}>Copiar {selectedCategory.toLowerCase()}</Text>
             <Text style={styles.modalSubtitle}>Elige un día reciente o busca una fecha anterior. Solo se añadirán comidas de {selectedCategory.toLowerCase()} a {selectedDate}; no se borrará lo que ya tienes.</Text>
             <Text style={styles.detailSectionTitle}>DÍAS RECIENTES</Text>
@@ -2642,7 +2642,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             <TextInput value={copySourceDay} onChangeText={(value) => { setCopySourceDay(value); setCopyMealError(''); }} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
             <Pressable style={styles.saveButton} onPress={() => copyMealsFromDay()}><Text style={styles.saveButtonText}>Buscar y copiar comidas</Text></Pressable>
             <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
-          </View>
+          </SwipeDismissScrollView>
         </View>
       </Modal>
       <Modal visible={ingredientDetailMeal !== null} transparent animationType="slide" onRequestClose={() => setIngredientDetailMeal(null)}>
