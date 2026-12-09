@@ -120,6 +120,19 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
       </View>
     </ScrollView>
     <Text style={styles.trendSelected}>{new Date(`${selectedKey}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · {series.map((item) => { const value = days.find((day) => day.key === selectedKey)?.[item.key]; return `${item.label} ${typeof value === 'number' ? format(value) : '—'}`; }).join('  ·  ')}</Text>
+    <View style={styles.trendAverages}>
+      <Text style={styles.trendAverageLabel}>MEDIA DEL PERIODO</Text>
+      {series.map((item) => {
+        const values = days.flatMap((day) => {
+          const value = day[item.key];
+          const hasData = item.key === 'weightKg' ? typeof value === 'number' : day.meals.length > 0;
+          return hasData && typeof value === 'number' && Number.isFinite(value) ? [value] : [];
+        });
+        const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+        const unit = item.key === 'weightKg' ? axisUnit : item.key === 'calories' ? 'kcal' : item.key === 'rating' ? '/10' : 'g';
+        return <Text key={item.key} style={styles.trendAverageValue}>{item.label}: {average === null ? '—' : `${format(average)} ${unit}`}</Text>;
+      })}
+    </View>
   </View>;
 }
 
@@ -361,6 +374,9 @@ const styles = StyleSheet.create({
   tickLabel: { color: '#777970', fontSize: 7, height: 14, textAlign: 'center' },
   tickLabelActive: { color: '#E8FF64', fontWeight: '800' },
   trendSelected: { color: '#92948A', fontSize: 8, marginTop: 7 },
+  trendAverages: { marginTop: 9, paddingTop: 9, borderTopWidth: 1, borderTopColor: '#30312C', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  trendAverageLabel: { color: '#E8FF64', fontSize: 7, fontWeight: '900', letterSpacing: 0.8 },
+  trendAverageValue: { color: '#DADBD4', fontSize: 8, fontWeight: '700' },
   sectionCard: { backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 19, padding: 15, marginBottom: 12 },
   sectionTitle: { color: '#F3F4EE', fontSize: 14, fontWeight: '800' },
   sectionCaption: { color: '#92948A', fontSize: 9, marginTop: 4, marginBottom: 9 },
