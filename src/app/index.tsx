@@ -83,7 +83,7 @@ type Micronutrients = {
   saturatedFat?: number | null;
 };
 type MicronutrientKey = keyof Micronutrients;
-const micronutrientKeys: MicronutrientKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
+const micronutrientKeys: MicronutrientKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc', 'phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'];
 function completeMicronutrients(values?: Partial<Micronutrients> | null): Micronutrients {
   return Object.fromEntries(micronutrientKeys.map((key) => [key, typeof values?.[key] === 'number' && Number.isFinite(values[key]) ? values[key] : 0])) as Micronutrients;
 }
@@ -396,7 +396,7 @@ const commonMicronutrients: Record<string, Micronutrients> = {
 
 function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   const name = normalizeFoodName(food.name);
-  const empty = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0, vitaminB12: 0, calcium: 0, iron: 0, potassium: 0, magnesium: 0, zinc: 0 };
+  const empty: Micronutrients = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0, vitaminB12: 0, calcium: 0, iron: 0, potassium: 0, magnesium: 0, zinc: 0, phosphorus: 0, sugar: 0, fiber: 0, salt: 0, saturatedFat: 0 };
   let estimate: Micronutrients = empty;
 
   if (/^(agua|agua mineral|agua con gas)$/.test(name) || /refresco|cola|bebida energetica|bebida isotonica|caramelo|golosina|chuche/.test(name)) {
@@ -436,10 +436,25 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
     estimate = { vitaminA: 2, vitaminC: 1, vitaminD: 0, vitaminE: 0.2, vitaminB12: 0, calcium: 10, iron: 0.3, potassium: 60, magnesium: 8, zinc: 0.2 };
   }
 
+  // Los valores ausentes se completan con estimaciones genéricas por grupo de alimento.
+  const extended: Pick<Micronutrients, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'> = (() => {
+    const fat = Math.max(0, food.fat || 0);
+    if (/^(agua|agua mineral|agua con gas)$/.test(name)) return { phosphorus: 0, sugar: 0, fiber: 0, salt: 0, saturatedFat: 0 };
+    if (/aceite|oil|mantequilla|margarina/.test(name)) return { phosphorus: 0, sugar: 0, fiber: 0, salt: 0.02, saturatedFat: fat * (/mantequilla|margarina|butter/.test(name) ? 0.65 : 0.14) };
+    if (/pollo|pavo|ternera|vacuno|res|cerdo|cordero|carne|hamburguesa|jamon|chorizo|salchicha|bacon|salami|panceta|conejo|venado|ciervo|pato/.test(name)) return { phosphorus: 200, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.32 };
+    if (/salmon|atun|pescado|merluza|bacalao|sardina|trucha|dorada|lubina|marisco|gamba|camaron|langostino|pulpo|calamar|mejillon|almeja|ostra/.test(name)) return { phosphorus: 210, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.22 };
+    if (/huevo|leche|queso|yogur|yogurt|crema/.test(name)) return { phosphorus: 150, sugar: /leche|yogur|yogurt/.test(name) ? 4.5 : 1, fiber: 0, salt: 0.12, saturatedFat: fat * 0.62 };
+    if (/lenteja|garbanzo|frijol|alubia|soja|soya|tofu|legumbre/.test(name)) return { phosphorus: 150, sugar: 1, fiber: 7, salt: 0.02, saturatedFat: fat * 0.08 };
+    if (/manzana|pera|platano|banana|naranja|mandarina|limon|lima|pomelo|uva|fresa|arandano|frambuesa|mora|cereza|melocoton|nectarina|albaricoque|ciruela|mango|pina|papaya|sandia|melon|kiwi|coco|granada|guayaba|maracuya|higo|datil|fruta/.test(name)) return { phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: fat * 0.08 };
+    if (/brocoli|coliflor|repollo|espinaca|lechuga|col rizada|acelga|berza|coles|tomate|pimiento|pepino|calabacin|berenjena|zanahoria|cebolla|ajo|puerro|apio|esparrago|judia|guisante|maiz|calabaza|champi|seta|rabano|remolacha|nabo|alcachofa|hinojo|okra|quingombo|yuca|mandioca|berro|rucula|endibia|chayote|nopal/.test(name)) return { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
+    if (/arroz|avena|pasta|macarron|espaguet|codito|pan|tortilla|quinoa|cereal|harina|maiz/.test(name)) return { phosphorus: 110, sugar: 1, fiber: /integral|avena|quinoa/.test(name) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
+    return { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
+  })();
+  estimate = { ...estimate, ...extended };
   const provided = { ...commonMicronutrients[food.name], ...commonMicronutrientsForAlias(name), ...food.micronutrients };
   return Object.fromEntries(micronutrientKeys.map((key) => {
     const value = provided[key];
-    return [key, typeof value === 'number' && Number.isFinite(value) && (value > 0 || estimate[key] === 0) ? value : estimate[key]];
+    return [key, typeof value === 'number' && Number.isFinite(value) ? value : estimate[key]];
   })) as Micronutrients;
 }
 
@@ -2012,7 +2027,7 @@ export default function HomeScreen() {
           };
           const findOptionalNutrient = (ids: string[], names: string[]) => {
             const value = findNutrient(ids, names);
-            return Number.isFinite(value) ? value : 0;
+            return Number.isFinite(value) ? value : null;
           };
           const food = {
             name: item.description || query,
@@ -2081,8 +2096,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           (nutrients['energy-kj_100g'] ? nutrients['energy-kj_100g'] / 4.184 : NaN)
       );
       const optionalNutrient = (key: string) => {
-        const value = Number(nutrients[key]);
-        return Number.isFinite(value) ? value : 0;
+        const raw = nutrients[key];
+        const value = raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
+        return Number.isFinite(value) ? value : null;
       };
       const food: NutritionFood = {
         name: product.product_name || product.product_name_es || `Producto ${code}`,
@@ -2101,6 +2117,11 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           vitaminB12: optionalNutrient('vitamin-b12_100g'),
           magnesium: optionalNutrient('magnesium_100g'),
           zinc: optionalNutrient('zinc_100g'),
+          phosphorus: optionalNutrient('phosphorus_100g'),
+          sugar: optionalNutrient('sugars_100g'),
+          fiber: optionalNutrient('fiber_100g'),
+          salt: optionalNutrient('salt_100g'),
+          saturatedFat: optionalNutrient('saturated-fat_100g'),
         },
       };
       if (![food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)) {
