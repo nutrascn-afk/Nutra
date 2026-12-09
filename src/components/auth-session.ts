@@ -240,10 +240,10 @@ function getAuthRedirectUrl() {
   return Linking.createURL('auth/callback');
 }
 
-export async function startCloudEmailSignup(name: string, email: string, password: string, personalization: PersonalizationData) {
+export async function startCloudEmailSignup(name: string, username: string, email: string, password: string, personalization: PersonalizationData) {
   if (!isSupabaseConfigured) throw new Error('Supabase is not configured');
   const normalizedEmail = email.trim().toLowerCase();
-  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: getAuthRedirectUrl(), data: { display_name: name.trim() } } });
+  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password, options: { emailRedirectTo: getAuthRedirectUrl(), data: { display_name: name.trim(), username: username.trim().toLowerCase() } } });
   // A previous attempt may have created the Auth user before the app could
   // finish onboarding. Reuse that account instead of trapping the user in a
   // repeated "email already registered" signup failure.
