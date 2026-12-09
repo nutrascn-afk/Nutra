@@ -3122,7 +3122,6 @@ const styles = StyleSheet.create({
   dishIngredientRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#353630' },
   dishIngredientName: { flex: 1, color: '#F3F4EE', fontSize: 11 },
   dishIngredientAmount: { color: '#C4C5BE', fontSize: 10, textAlign: 'right' },
-  addMealInlineText: { color: '#E8FF64', fontSize: 9, fontWeight: '700' },
   dishEstimateNote: { color: '#9B9D94', fontSize: 9, lineHeight: 13, marginTop: 8 },
   dishUnknown: { color: '#E7B87B', fontSize: 9, lineHeight: 13, marginTop: 7 },
   dishRecommendation: { color: '#D5D7CC', fontSize: 10, lineHeight: 15, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#353630' },
