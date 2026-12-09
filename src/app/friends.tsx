@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
@@ -7,7 +7,13 @@ import { getNutraFilePath } from '../components/auth-session';
 import { supabase } from '../components/supabase';
 
 type Person = { id: string; display_name: string; username: string; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
-type Meal = { day: string; name: string; category: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
+type Nutrients = Record<string, number | null | undefined>;
+type Meal = { id?: string; day: string; name: string; category: string; grams: number; calories: number; protein: number; carbs: number; fat: number; micronutrients?: Nutrients };
+type DayHistory = Record<string, Meal[]>;
+const microLabels: Record<string, { label: string; unit: string }> = { vitaminA: { label: 'Vitamina A', unit: 'µg' }, vitaminC: { label: 'Vitamina C', unit: 'mg' }, vitaminD: { label: 'Vitamina D', unit: 'µg' }, vitaminE: { label: 'Vitamina E', unit: 'mg' }, vitaminB12: { label: 'Vitamina B12', unit: 'µg' }, calcium: { label: 'Calcio', unit: 'mg' }, iron: { label: 'Hierro', unit: 'mg' }, potassium: { label: 'Potasio', unit: 'mg' }, magnesium: { label: 'Magnesio', unit: 'mg' }, zinc: { label: 'Zinc', unit: 'mg' } };
+const displayNumber = (value: number) => Number(value || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+function foodScore(name: string) { const n = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); if (/agua/.test(n)) return 10; if (/vino|cerveza|licor|sidra|vermut|sangria|caramelo|golosina|refresco|bebida energetica/.test(n)) return 2; if (/chocolate|galleta|pastel|helado|dulce/.test(n)) return 3; if (/manzana|pera|limon|naranja|fresa|mango|uva|platano|banana|papaya|melon|sandia|pina|brocoli|zanahoria|espinaca|lechuga|tomate|verdura|fruta|lenteja|frijol|garbanzo/.test(n)) return 9; if (/salmon|atun|pescado|camaron|pollo|pavo|pechuga|avena|integral|quinoa/.test(n)) return 8; return 6; }
+
 
 async function community(action: string, payload: Record<string, unknown> = {}) {
   let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -35,6 +41,19 @@ async function community(action: string, payload: Record<string, unknown> = {}) 
   return data;
 }
 
+function FriendChart({title,unit,days,color,max,multi=false}:{title:string;unit:string;days:any[];color?:string;max?:number;multi?:boolean}) {
+  const values = multi ? days.flatMap((d:any)=>[d.protein||0,d.carbs||0,d.fat||0]) : days.map((d:any)=>Number(d.value)||0);
+  const ceiling = max || Math.max(1,...values);
+  return <View style={styles.chartCard}><Text style={styles.chartTitle}>{title}</Text><Text style={styles.muted}>{unit} · últimos registros</Text>
+    <View style={styles.chartBars}>{days.map((d:any,index:number)=><View key={d.day} style={styles.chartColumn}>
+      {multi ? <View style={styles.multiBars}>{[['protein','#8FC9A0'],['carbs','#E8FF64'],['fat','#C6B5FF']].map(([key,tint]:any)=><View key={key} style={styles.barTrack}><View style={[styles.barFill,{height:`${Math.max(2,Math.min(100,(Number(d[key])||0)/ceiling*100))}%`,backgroundColor:tint}]}/></View>)}</View> : <View style={styles.barTrack}><View style={[styles.barFill,{height:`${Math.max(2,Math.min(100,(Number(d.value)||0)/ceiling*100))}%`,backgroundColor:color||'#E8FF64'}]}/></View>}
+      <Text style={styles.chartLabel}>{d.day.slice(5)}</Text>
+    </View>)}</View>
+    {multi && <Text style={styles.chartLegend}>● Proteína　● Carbohidratos　● Grasas</Text>}
+    {!days.length && <Text style={styles.muted}>No hay datos para este gráfico.</Text>}
+  </View>;
+}
+
 export default function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
@@ -44,6 +63,13 @@ export default function FriendsScreen() {
   const [selected, setSelected] = useState<Person | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [progress, setProgress] = useState<any>(null);
+  const [mealHistory, setMealHistory] = useState<DayHistory>({});
+  const [weightHistory, setWeightHistory] = useState<Record<string, number>>({});
+  const [measurementSystem, setMeasurementSystem] = useState<'metric' | 'imperial'>('metric');
+  const [activePage, setActivePage] = useState(0);
+  const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
+  const { width: windowWidth } = useWindowDimensions();
+  const cardWidth = Math.max(260, Math.min(windowWidth - 76, 540));
   const [detailError, setDetailError] = useState('');
   const [shared, setShared] = useState<boolean | null>(null);
   const [notice, setNotice] = useState('');
@@ -94,7 +120,7 @@ export default function FriendsScreen() {
   }
 
   async function openFriend(person: Person) {
-    setBusy(true); setSelected(person); setMeals([]); setProgress(null); setDetailError(''); setShared(null);
+    setBusy(true); setSelected(person); setMeals([]); setProgress(null); setMealHistory({}); setWeightHistory({}); setActivePage(0); setSelectedMeal(null); setDetailError(''); setShared(null);
     try {
       const result = await community('friend_detail', { friendId: person.id });
       setMeals(result.meals || []);
@@ -124,7 +150,7 @@ export default function FriendsScreen() {
         <View style={styles.privacy}>
           <View style={{ flex: 1 }}>
             <Text style={styles.section}>Compartir mi progreso</Text>
-            <Text style={styles.muted}>Solo tus amigos aceptados podrán ver tus comidas y los totales de los últimos 7 días.</Text>
+            <Text style={styles.muted}>Solo tus amigos aceptados podrán consultar tus comidas y tu evolución nutricional. La vista es de solo lectura.</Text>
           </View>
           <Switch value={sharing} onValueChange={toggleSharing} />
         </View>
@@ -140,14 +166,40 @@ export default function FriendsScreen() {
         <Text style={styles.section}>Mis amigos · {friends.length}</Text>
         {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
         {selected && <View style={styles.detail}>
-          <View style={styles.detailHeader}><Text style={styles.section}>{selected.display_name}</Text><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
-          {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : progress ? <>
-            <Text style={styles.muted}>Últimos {progress.days} días registrados</Text>
-            <View style={styles.stats}><Text style={styles.stat}>{Math.round(progress.calories)} kcal</Text><Text style={styles.stat}>{Math.round(progress.protein)} g proteína</Text><Text style={styles.stat}>{Math.round(progress.carbs)} g carbohidratos</Text><Text style={styles.stat}>{Math.round(progress.fat)} g grasas</Text></View>
-            <Text style={styles.section}>Comidas recientes</Text>
-            {meals.map((meal, index) => <View key={index} style={styles.meal}><Text style={styles.personName}>{meal.name}</Text><Text style={styles.muted}>{meal.day} · {meal.category} · {meal.grams} g · {Math.round(meal.calories)} kcal</Text></View>)}
-          </> : shared === true ? <Text style={styles.muted}>Todavía no hay comidas registradas en los últimos 7 días.</Text> : null}
+          <View style={styles.detailHeader}><View><Text style={styles.section}>{selected.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
+          {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
+            <View style={styles.pageTabs}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></View>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} contentOffset={{x: activePage * cardWidth, y: 0}} style={{width: cardWidth}} contentContainerStyle={{alignItems:'flex-start'}}>
+              <View style={{width:cardWidth, paddingRight:12}}>
+                <Text style={styles.pageHeading}>Alimentación registrada</Text>
+                <Text style={styles.muted}>Pulsa cualquier comida para consultar sus macros y micronutrientes.</Text>
+                <View style={styles.stats}><Text style={styles.stat}>{Math.round(progress?.calories || 0)} kcal</Text><Text style={styles.stat}>{Math.round(progress?.protein || 0)} g proteína</Text><Text style={styles.stat}>{Math.round(progress?.carbs || 0)} g carbohidratos</Text><Text style={styles.stat}>{Math.round(progress?.fat || 0)} g grasas</Text></View>
+                {meals.length ? meals.slice().sort((a,b)=>b.day.localeCompare(a.day)).map((meal, index) => <Pressable key={meal.id || `${meal.day}-${meal.name}-${index}`} onPress={() => setSelectedMeal(meal)} style={styles.mealButton}><View style={{flex:1}}><Text style={styles.personName}>{meal.name}</Text><Text style={styles.muted}>{meal.day} · {meal.category || 'Comida'} · {displayNumber(meal.grams)} g</Text></View><View style={{alignItems:'flex-end'}}><Text style={styles.mealCalories}>{displayNumber(meal.calories)} kcal</Text><Text style={styles.mealMacros}>P {displayNumber(meal.protein)} · C {displayNumber(meal.carbs)} · G {displayNumber(meal.fat)}</Text></View><Text style={styles.arrow}>›</Text></Pressable>) : <Text style={styles.muted}>Todavía no hay comidas registradas.</Text>}
+              </View>
+              <View style={{width:cardWidth, paddingLeft:4, paddingRight:12}}>
+                <Text style={styles.pageHeading}>Evolución y tendencias</Text>
+                <Text style={styles.muted}>Desliza horizontalmente para volver a las comidas.</Text>
+                <FriendChart title="Calorías por día" unit="kcal" days={Object.keys(mealHistory).sort().slice(-14).map(day=>({day,value:(mealHistory[day]||[]).reduce((s,m)=>s+(Number(m.calories)||0),0)}))} color="#E8FF64"/>
+                <FriendChart title="Macros por día" unit="g" multi days={Object.keys(mealHistory).sort().slice(-14).map(day=>({day,protein:(mealHistory[day]||[]).reduce((s,m)=>s+(Number(m.protein)||0),0),carbs:(mealHistory[day]||[]).reduce((s,m)=>s+(Number(m.carbs)||0),0),fat:(mealHistory[day]||[]).reduce((s,m)=>s+(Number(m.fat)||0),0)}))} />
+                <FriendChart title="Valoración de la comida" unit="/10" days={Object.keys(mealHistory).sort().slice(-14).map(day=>({day,value:(mealHistory[day]||[]).length?(mealHistory[day]||[]).reduce((s,m)=>s+foodScore(m.name),0)/(mealHistory[day]||[]).length:0}))} color="#C6B5FF" max={10}/>
+                <FriendChart title={`Evolución del peso (${measurementSystem === 'imperial' ? 'lb' : 'kg'})`} unit={measurementSystem === 'imperial' ? 'lb' : 'kg'} days={Object.keys(weightHistory).sort().slice(-14).map(day=>({day,value:Number(weightHistory[day])*(measurementSystem === 'imperial' ? 2.2046226218 : 1)}))} color="#8FC9A0"/>
+              </View>
+            </ScrollView>
+            <View style={styles.pageDots}><Text style={[styles.pageDot, activePage===0 && styles.pageDotActive]}>●</Text><Text style={[styles.pageDot, activePage===1 && styles.pageDotActive]}>●</Text><Text style={styles.swipeHint}>Desliza para cambiar de sección →</Text></View>
+          </> : null}
         </View>}
+        <Modal visible={!!selectedMeal} transparent animationType="fade" onRequestClose={() => setSelectedMeal(null)}>
+          <View style={styles.modalBackdrop}><View style={styles.mealModal}>
+            <View style={styles.detailHeader}><View style={{flex:1}}><Text style={styles.section}>{selectedMeal?.name || 'Comida'}</Text><Text style={styles.muted}>{selectedMeal?.day} · {selectedMeal?.category || 'Comida'} · {displayNumber(selectedMeal?.grams || 0)} g</Text></View><Pressable onPress={()=>setSelectedMeal(null)}><Text style={styles.arrow}>×</Text></Pressable></View>
+            <Text style={styles.modalSection}>Macronutrientes</Text>
+            <View style={styles.stats}><Text style={styles.stat}>{displayNumber(selectedMeal?.calories || 0)} kcal</Text><Text style={styles.stat}>Proteína {displayNumber(selectedMeal?.protein || 0)} g</Text><Text style={styles.stat}>Carbohidratos {displayNumber(selectedMeal?.carbs || 0)} g</Text><Text style={styles.stat}>Grasas {displayNumber(selectedMeal?.fat || 0)} g</Text></View>
+            <Text style={styles.modalSection}>Micronutrientes</Text>
+            <ScrollView style={{maxHeight:260}}>{Object.entries(selectedMeal?.micronutrients || {}).filter(([,value])=>typeof value==='number' && Number.isFinite(value)).map(([key,value])=><View key={key} style={styles.microRow}><Text style={styles.muted}>{microLabels[key]?.label || key}</Text><Text style={styles.personName}>{displayNumber(Number(value))} {microLabels[key]?.unit || ''}</Text></View>)}
+              {!Object.values(selectedMeal?.micronutrients || {}).some(value=>typeof value==='number' && Number.isFinite(value)) && <Text style={styles.muted}>No hay datos de micronutrientes disponibles para este alimento.</Text>}
+            </ScrollView>
+            <Text style={styles.readOnlyNote}>Vista de solo lectura. No puedes modificar los registros de otra persona.</Text>
+          </View></View>
+        </Modal>
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
       </ScrollView>
     </SafeAreaView>
@@ -179,5 +231,30 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stat: { color: '#E8FF64', backgroundColor: '#2A2C22', padding: 9, borderRadius: 8, fontWeight: '700', fontSize: 12 },
   meal: { borderTopWidth: 1, borderTopColor: '#373930', paddingVertical: 9 },
+  pageTabs: { flexDirection:'row', gap:10, borderBottomWidth:1, borderBottomColor:'#373930', paddingBottom:10 },
+  pageTab: { color:'#85877F', fontSize:10, fontWeight:'800' },
+  pageTabActive: { color:'#E8FF64' },
+  pageHeading: { color:'#F3F4EE', fontSize:15, fontWeight:'800', marginTop:8, marginBottom:4 },
+  mealButton: { flexDirection:'row', alignItems:'center', gap:8, borderTopWidth:1, borderTopColor:'#373930', paddingVertical:12 },
+  mealCalories: { color:'#E8FF64', fontSize:11, fontWeight:'800' },
+  mealMacros: { color:'#A5A79E', fontSize:9, marginTop:3 },
+  pageDots: { flexDirection:'row', alignItems:'center', gap:7, justifyContent:'center', paddingTop:7 },
+  pageDot: { color:'#55574D', fontSize:10 },
+  pageDotActive: { color:'#E8FF64' },
+  swipeHint: { color:'#85877F', fontSize:9, marginLeft:5 },
+  modalBackdrop: { flex:1, backgroundColor:'rgba(0,0,0,0.78)', justifyContent:'center', padding:20 },
+  mealModal: { backgroundColor:'#1A1B19', borderColor:'#45483B', borderWidth:1, borderRadius:20, padding:18, maxHeight:'80%', gap:10 },
+  modalSection: { color:'#E8FF64', fontSize:12, fontWeight:'800', marginTop:5 },
+  microRow: { flexDirection:'row', justifyContent:'space-between', paddingVertical:8, borderBottomWidth:1, borderBottomColor:'#30312C' },
+  readOnlyNote: { color:'#85877F', fontSize:9, marginTop:8 },
+  chartCard: { backgroundColor:'#20211E', borderWidth:1, borderColor:'#34362E', borderRadius:13, padding:12, marginTop:10 },
+  chartTitle: { color:'#F3F4EE', fontSize:12, fontWeight:'800' },
+  chartBars: { height:104, flexDirection:'row', alignItems:'flex-end', gap:3, paddingTop:10 },
+  chartColumn: { flex:1, minWidth:0, height:'100%', alignItems:'center', justifyContent:'flex-end' },
+  barTrack: { flex:1, width:'70%', backgroundColor:'#30312C', borderRadius:4, justifyContent:'flex-end', overflow:'hidden' },
+  barFill: { width:'100%', borderTopLeftRadius:4, borderTopRightRadius:4 },
+  chartLabel: { color:'#92948A', fontSize:7, marginTop:4 },
+  multiBars: { flex:1, width:'100%', flexDirection:'row', gap:2, justifyContent:'center', alignItems:'stretch' },
+  chartLegend: { color:'#A5A79E', fontSize:8, marginTop:7 },
   notice: { color: '#E8FF64', fontSize: 12, lineHeight: 18 },
 });
