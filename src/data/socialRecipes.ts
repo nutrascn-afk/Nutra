@@ -324,7 +324,8 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
       const totalIngredientAmount = ingredientMatches.reduce((sum, ingredient) => sum + ingredient.amount, 0) || ingredientMatches.length;
       ingredientMatches.forEach((ingredient) => {
         const estimatedGrams = servingGrams * ingredient.amount / totalIngredientAmount;
-        const ingredientProfile = recipeIngredientProfile(ingredient);\n        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredientProfile[key] || 0) * estimatedGrams / 100;
+        const ingredientProfile = recipeIngredientProfile(ingredient);
+        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredientProfile[key] || 0) * estimatedGrams / 100;
         const name = ingredient.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
         const fat = Math.max(0, ingredient.fat || 0);
         let extra: Pick<RecipeMicros, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'>;
