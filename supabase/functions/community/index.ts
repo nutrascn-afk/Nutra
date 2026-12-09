@@ -48,6 +48,11 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
   }
 
   if (action === "set_avatar") {
+    const ensureError = await ensureProfile(admin, userId, undefined, claims);
+    if (ensureError) {
+      console.error("set_avatar profile preparation failed", ensureError);
+      return json({ message: "No se pudo preparar tu perfil para guardar la foto." }, 502);
+    }
     const avatarPath = body.avatarPath;
     if (avatarPath !== null && (typeof avatarPath !== "string" || !avatarPath.startsWith(userId + "/") || avatarPath.includes("..") || avatarPath.length > 300)) {
       return json({ message: "La ruta de la foto no es válida." }, 400);
