@@ -76,13 +76,18 @@ type Micronutrients = {
   vitaminB12?: number | null;
   magnesium?: number | null;
   zinc?: number | null;
+  phosphorus?: number | null;
+  sugar?: number | null;
+  fiber?: number | null;
+  salt?: number | null;
+  saturatedFat?: number | null;
 };
 type MicronutrientKey = keyof Micronutrients;
 const micronutrientKeys: MicronutrientKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
 function completeMicronutrients(values?: Partial<Micronutrients> | null): Micronutrients {
   return Object.fromEntries(micronutrientKeys.map((key) => [key, typeof values?.[key] === 'number' && Number.isFinite(values[key]) ? values[key] : 0])) as Micronutrients;
 }
-type MicroItem = { key: MicronutrientKey; name: string; unit: string; reference: number };
+type MicroItem = { key: string; name: string; unit: string; reference: number };
 const swipeMicroPages: { title: string; caption: string; items: MicroItem[] }[] = [
   {
     title: 'Vitaminas', caption: 'Aporte estimado de lo que has comido', items: [
@@ -100,6 +105,15 @@ const swipeMicroPages: { title: string; caption: string; items: MicroItem[] }[] 
       { key: 'potassium', name: 'Potasio', unit: 'mg', reference: 2000 },
       { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: 375 },
       { key: 'zinc', name: 'Zinc', unit: 'mg', reference: 10 },
+    ],
+  },
+  {
+    title: 'Otros', caption: 'Fósforo, azúcar, fibra, sal y grasas saturadas', items: [
+      { key: 'phosphorus', name: 'Fósforo', unit: 'mg', reference: 700 },
+      { key: 'sugar', name: 'Azúcar', unit: 'g', reference: 50 },
+      { key: 'fiber', name: 'Fibra', unit: 'g', reference: 25 },
+      { key: 'salt', name: 'Sal', unit: 'g', reference: 5 },
+      { key: 'saturatedFat', name: 'Grasas saturadas', unit: 'g', reference: 20 },
     ],
   },
 ];
@@ -149,7 +163,7 @@ function NutrientSwipePage({
       </View>
       {page.items.map((item) => {
         const values = meals.flatMap((meal) => {
-          const value = meal.micronutrients?.[item.key];
+          const value = meal.micronutrients?.[item.key as keyof Micronutrients];
           return typeof value === 'number' && Number.isFinite(value) ? [value] : [];
         });
         const total = values.reduce((sum, value) => sum + value, 0);
@@ -1344,9 +1358,9 @@ export default function HomeScreen() {
     setWaterHistory((history) => ({ ...history, [selectedDate]: nextWater }));
   }
 
-  function copyMealsFromDay() {
-    const sourceDay = copySourceDay.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
+  function copyMealsFromDay(sourceDayArg?: string) {
+    const sourceDay = (sourceDayArg || copySourceDay).trim();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
     const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
     if (!sourceMeals.length) return;
     const copied = sourceMeals.map((meal) => ({ ...meal, id: `${Date.now()}-${Math.random()}`, ingredients: meal.ingredients?.map((item) => ({ ...item })) }));
@@ -1947,6 +1961,11 @@ export default function HomeScreen() {
                 vitaminB12: Number.isFinite(value('vitamin-b12_100g')) ? value('vitamin-b12_100g') : 0,
                 magnesium: Number.isFinite(value('magnesium_100g')) ? value('magnesium_100g') : 0,
                 zinc: Number.isFinite(value('zinc_100g')) ? value('zinc_100g') : 0,
+                phosphorus: Number.isFinite(value('phosphorus_100g')) ? value('phosphorus_100g') : null,
+                sugar: Number.isFinite(value('sugars_100g')) ? value('sugars_100g') : null,
+                fiber: Number.isFinite(value('fiber_100g')) ? value('fiber_100g') : null,
+                salt: Number.isFinite(value('salt_100g')) ? value('salt_100g') : null,
+                saturatedFat: Number.isFinite(value('saturated-fat_100g')) ? value('saturated-fat_100g') : null,
               } as Micronutrients,
             };
             if (food.name && [food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)) {
@@ -2011,6 +2030,11 @@ export default function HomeScreen() {
               vitaminB12: findOptionalNutrient(['418'], ['vitamin b-12', 'vitamin b12', 'cobalamin']),
               magnesium: findOptionalNutrient(['304'], ['magnesium']),
               zinc: findOptionalNutrient(['309'], ['zinc']),
+              phosphorus: findOptionalNutrient(['305', '1009'], ['phosphorus']),
+              sugar: findOptionalNutrient(['269', '2000', '1063'], ['sugars, total', 'total sugars']),
+              fiber: findOptionalNutrient(['291', '1079'], ['fiber, total dietary', 'dietary fiber']),
+              salt: findOptionalNutrient(['307', '1093'], ['sodium, na', 'sodium']) * 2.5 / 1000,
+              saturatedFat: findOptionalNutrient(['606', '1258'], ['fatty acids, total saturated', 'total saturated fat']),
             } as Micronutrients,
           };
           if ([food.calories, food.protein, food.carbs, food.fat].every(Number.isFinite)) results.push(food);
@@ -2214,7 +2238,7 @@ export default function HomeScreen() {
               const dx = nativeEvent.pageX - start.x;
               const dy = nativeEvent.pageY - start.y;
               if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-              const nextPage = Math.max(0, Math.min(2, start.page + (dx < 0 ? 1 : -1)));
+              const nextPage = Math.max(0, Math.min(3, start.page + (dx < 0 ? 1 : -1)));
               if (nextPage !== metricsPageIndexRef.current) {
                 metricsPageIndexRef.current = nextPage;
                 setMetricsPageIndex(nextPage);
@@ -2223,7 +2247,7 @@ export default function HomeScreen() {
             }}
             onMomentumScrollEnd={({ nativeEvent }) => {
               if (metricsPageWidth > 0) {
-                const nextPage = Math.max(0, Math.min(2, Math.round(nativeEvent.contentOffset.x / metricsPageWidth)));
+                const nextPage = Math.max(0, Math.min(3, Math.round(nativeEvent.contentOffset.x / metricsPageWidth)));
                 metricsPageIndexRef.current = nextPage;
                 setMetricsPageIndex(nextPage);
               }
@@ -2236,12 +2260,12 @@ export default function HomeScreen() {
                 <MacroProgressCard label="Carbohidratos" value={totals.carbs} goal={macroGoals.carbs} unit="g" overColor={carbsOver} />
               </View>
             </View>
-            {swipeMicroPages.map((page, index) => <View key={page.title} style={{ width: metricsPageWidth }}><NutrientSwipePage page={{ ...page, items: page.items.map((item) => ({ ...item, reference: microTargets[item.key] })) }} meals={meals} width={metricsPageWidth} onContentHeight={(height) => setMetricsPageHeights((heights) => { if (heights[index + 1] === height) return heights; const next = [...heights]; next[index + 1] = height; return next; })} /></View>)}
+            {swipeMicroPages.map((page, index) => <View key={page.title} style={{ width: metricsPageWidth }}><NutrientSwipePage page={{ ...page, items: page.items.map((item) => ({ ...item, reference: microTargets[item.key as MicronutrientKey] ?? item.reference })) }} meals={meals} width={metricsPageWidth} onContentHeight={(height) => setMetricsPageHeights((heights) => { if (heights[index + 1] === height) return heights; const next = [...heights]; next[index + 1] = height; return next; })} /></View>)}
           </ScrollView>
           </Animated.View>
           <View style={styles.metricPagerFooter}>
-            <Text style={styles.metricPagerHint}>{['Desliza para ver vitaminas  →', 'Desliza para ver minerales  →', 'Desliza para volver a macros  →'][metricsPageIndex] || 'Desliza para explorar  →'}</Text>
-            <View style={styles.metricPagerDots}>{[0, 1, 2].map((index) => <View key={index} style={[styles.metricPagerDot, index === metricsPageIndex && styles.metricPagerDotActive]} />)}</View>
+            <Text style={styles.metricPagerHint}>{['Desliza para ver vitaminas  →', 'Desliza para ver minerales  →', 'Desliza para ver otros nutrientes  →', 'Desliza para volver a macros  →'][metricsPageIndex] || 'Desliza para explorar  →'}</Text>
+            <View style={styles.metricPagerDots}>{[0, 1, 2, 3].map((index) => <View key={index} style={[styles.metricPagerDot, index === metricsPageIndex && styles.metricPagerDotActive]} />)}</View>
           </View>
         </View>
         {insulinProfile?.focus === 'Salud' && <View style={styles.insulinSummary}>
@@ -2498,9 +2522,23 @@ export default function HomeScreen() {
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} />
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Copiar {selectedCategory.toLowerCase()}</Text>
-            <Text style={styles.modalSubtitle}>Escribe la fecha de origen (AAAA-MM-DD). Se copiarán todas las comidas de este tipo a {selectedDate}.</Text>
-            <TextInput value={copySourceDay} onChangeText={setCopySourceDay} placeholder="2026-12-08" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" />
-            <Pressable style={styles.saveButton} onPress={copyMealsFromDay}><Text style={styles.saveButtonText}>Copiar comidas</Text></Pressable>
+            <Text style={styles.modalSubtitle}>Elige un día reciente o busca una fecha anterior. Solo se añadirán comidas de {selectedCategory.toLowerCase()} a {selectedDate}; no se borrará lo que ya tienes.</Text>
+            <Text style={styles.detailSectionTitle}>DÍAS RECIENTES</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {Array.from({ length: 7 }, (_, index) => {
+                const day = new Date(`${selectedDate}T12:00:00`);
+                day.setDate(day.getDate() - (index + 1));
+                const dayKey = localDayKey(day);
+                const count = (mealHistory[dayKey] || []).filter((meal) => meal.category === selectedCategory).length;
+                return <Pressable key={dayKey} disabled={!count} onPress={() => copyMealsFromDay(dayKey)} style={[styles.mealTab, !count && { opacity: 0.35 }]}>
+                  <Text style={styles.mealTabText}>{index === 0 ? 'Ayer' : day.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {count}</Text>
+                </Pressable>;
+              })}
+            </View>
+            <Text style={styles.detailSectionTitle}>OTRO DÍA</Text>
+            <Text style={styles.modalSubtitle}>También puedes copiar comidas de cualquier fecha anterior.</Text>
+            <TextInput value={copySourceDay} onChangeText={setCopySourceDay} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" />
+            <Pressable style={styles.saveButton} onPress={() => copyMealsFromDay()}><Text style={styles.saveButtonText}>Buscar y copiar comidas</Text></Pressable>
             <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
           </View>
         </View>
@@ -2571,6 +2609,11 @@ export default function HomeScreen() {
                 { label: 'Potasio', value: nutrients?.potassium, unit: 'mg' },
                 { label: 'Magnesio', value: nutrients?.magnesium, unit: 'mg' },
                 { label: 'Zinc', value: nutrients?.zinc, unit: 'mg' },
+                { label: 'Fósforo', value: nutrients?.phosphorus, unit: 'mg' },
+                { label: 'Azúcar', value: nutrients?.sugar, unit: 'g' },
+                { label: 'Fibra', value: nutrients?.fiber, unit: 'g' },
+                { label: 'Sal', value: nutrients?.salt, unit: 'g' },
+                { label: 'Grasas saturadas', value: nutrients?.saturatedFat, unit: 'g' },
               ].filter((item) => item.value !== null && item.value !== undefined);
               return (
                 <>
