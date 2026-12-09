@@ -30,7 +30,7 @@ type IngredientProfile = { kcal: number; protein: number; carbs: number; fat: nu
 function profileForIngredient(rawName: string): IngredientProfile | null {
   const name = rawName.toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const profiles: { pattern: RegExp; value: IngredientProfile }[] = [
-    { pattern: /lentil/, value: { kcal: 116, protein: 9, carbs: 20.1, fat: 0.4, micros: { vitaminA: 1, vitaminC: 1.5, vitaminE: 0.11, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } } },
+    { pattern: /lentil/, value: { kcal: 116, protein: 9, carbs: 20.1, fat: 0.4, micros: { vitaminA: 0, vitaminC: 1.5, vitaminE: 0.11, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } } },
     { pattern: /chickpea|garbanzo/, value: { kcal: 164, protein: 8.9, carbs: 27.4, fat: 2.6, micros: { vitaminA: 1, vitaminC: 1.3, vitaminE: 0.35, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.02, saturatedFat: 0.27 } } },
     { pattern: /chicken|turkey/, value: { kcal: 120, protein: 22.5, carbs: 0, fat: 2.6, micros: { vitaminA: 6, vitaminC: 0, vitaminD: 0.1, vitaminE: 0.3, vitaminB12: 0.3, calcium: 15, iron: 1, potassium: 256, magnesium: 29, zinc: 1, phosphorus: 220, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: 0.7 } } },
     { pattern: /salmon/, value: { kcal: 206, protein: 22, carbs: 0, fat: 12.4, micros: { vitaminA: 12, vitaminC: 0, vitaminD: 11, vitaminE: 3.6, vitaminB12: 3.2, calcium: 9, iron: 0.3, potassium: 384, magnesium: 30, zinc: 0.4, phosphorus: 250, sugar: 0, fiber: 0, salt: 0.1, saturatedFat: 2.5 } } },
@@ -92,7 +92,8 @@ function estimateImportedRecipe(ingredientLines: string[], servings: number) {
     if (!profile) { unknown += 1; continue; }
     const measure = parsed?.[1]?.trim() || '';
     const grams = amountToGrams(measure, ingredient);
-    const weight = grams ?? 100;
+    const weight = grams ?? (measure ? null : (profile.each || 50));
+    if (weight === null) { unknown += 1; continue; }
     matched += 1;
     totals.grams += weight;
     totals.calories += profile.kcal * weight / 100;
