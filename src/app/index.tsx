@@ -1551,6 +1551,8 @@ export default function HomeScreen() {
     let active = true;
     void (async () => {
       try {
+        await restoreLocalAccountSession().catch(() => null);
+        if (!active) return;
         const path = getNutraFilePath('nutra-data.json');
         if (!path || !(await FileSystem.getInfoAsync(path)).exists) return;
         const saved = JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedNutraData;
