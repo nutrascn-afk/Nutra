@@ -23,7 +23,7 @@ import PrivacyScreen from './privacy';
 type MacroGoals = { calories: number; protein: number; fat: number; carbs: number };
 const communityModerators = new Set((process.env.EXPO_PUBLIC_COMMUNITY_MODERATOR_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean));
 const defaultMacroGoals: MacroGoals = { calories: 2100, protein: 140, fat: 65, carbs: 210 };
-type ProfileData = { name?: string; focus?: string; intention?: Intention; email?: string; avatarUri?: string; isPrivate?: boolean; following?: string[]; blockedAuthors?: string[]; followers?: number; waterSoundEnabled?: boolean; dietaryPattern?: DietaryPattern; language?: AppLanguage; measurementSystem?: MeasurementSystem; macroGoals?: Partial<MacroGoals>; clinicianInsulinPlan?: string };
+type ProfileData = { age?: number; biologicalSex?: 'female' | 'male' | 'unspecified'; name?: string; focus?: string; intention?: Intention; email?: string; avatarUri?: string; isPrivate?: boolean; following?: string[]; blockedAuthors?: string[]; followers?: number; waterSoundEnabled?: boolean; dietaryPattern?: DietaryPattern; language?: AppLanguage; measurementSystem?: MeasurementSystem; macroGoals?: Partial<MacroGoals>; clinicianInsulinPlan?: string };
 type UploadedRecipe = { id: string; name: string; ingredients?: string; ingredientLines?: string[]; ingredientParts?: { name: string; grams: number }[]; instructions?: string; image?: string; calories: number; protein: number; carbs: number; fat: number; micros?: Record<string, number | null>; servingGrams?: number; mealSlot?: string; author?: string; mine?: boolean; private?: boolean };
 const profilePath = () => getNutraFilePath('nutra-profile.json');
 const recipesPath = () => getNutraFilePath('nutra-recipes.json');
@@ -63,6 +63,8 @@ export default function ProfileScreen() {
   const [draftEmail, setDraftEmail] = useState('');
   const [editingEmail, setEditingEmail] = useState(false);
   const [focus, setFocus] = useState('Controlar hábitos');
+  const [ageInput, setAgeInput] = useState('');
+  const [biologicalSex, setBiologicalSex] = useState<'female' | 'male' | 'unspecified'>('unspecified');
   const [clinicianInsulinPlan, setClinicianInsulinPlan] = useState('');
   const [dietaryPattern, setDietaryPattern] = useState<DietaryPattern>('omnivore');
   const [language, setLanguage] = useState<AppLanguage>(getAppLanguage());
@@ -110,6 +112,7 @@ export default function ProfileScreen() {
           setAvatarUri(profile.avatarUri || '');
           const savedIntention = profile.intention ?? intentionForFocus(profile.focus);
           setName(savedName); setDraftName(savedName); setFocus(savedIntention ? focusForIntention(savedIntention) : 'Controlar hábitos');
+           setAgeInput(profile.age ? String(profile.age) : ''); setBiologicalSex(profile.biologicalSex || 'unspecified');
           setDietaryPattern(profile.dietaryPattern || 'omnivore');
           const savedLanguage = isAppLanguage(profile.language) ? profile.language : 'es';
           setLanguage(savedLanguage); setAppLanguage(savedLanguage);
