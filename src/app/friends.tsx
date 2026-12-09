@@ -44,6 +44,8 @@ export default function FriendsScreen() {
   const [selected, setSelected] = useState<Person | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [progress, setProgress] = useState<any>(null);
+  const [detailError, setDetailError] = useState('');
+  const [shared, setShared] = useState<boolean | null>(null);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -92,9 +94,17 @@ export default function FriendsScreen() {
   }
 
   async function openFriend(person: Person) {
-    setBusy(true); setSelected(person); setMeals([]); setProgress(null);
-    try { const result = await community('friend_detail', { friendId: person.id }); setMeals(result.meals || []); setProgress(result.progress || null); if (!result.shared) setNotice('Este amigo todavía no comparte sus comidas y progreso.'); }
-    catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudo abrir el perfil.'); }
+    setBusy(true); setSelected(person); setMeals([]); setProgress(null); setDetailError(''); setShared(null);
+    try {
+      const result = await community('friend_detail', { friendId: person.id });
+      setMeals(result.meals || []);
+      setProgress(result.progress || null);
+      setShared(Boolean(result.shared));
+      if (!result.shared) setNotice('Este amigo todavía no comparte sus comidas y progreso.');
+    } catch (error) {
+      setDetailError(error instanceof Error ? error.message : 'No se pudo cargar el progreso compartido.');
+      setNotice('No se pudo cargar el progreso compartido.');
+    }
     finally { setBusy(false); }
   }
 
@@ -130,13 +140,13 @@ export default function FriendsScreen() {
         <Text style={styles.section}>Mis amigos · {friends.length}</Text>
         {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
         {selected && <View style={styles.detail}>
-          <View style={styles.detailHeader}><Text style={styles.section}>{selected.display_name}</Text><Pressable onPress={() => setSelected(null)}><Text style={styles.arrow}>×</Text></Pressable></View>
-          {busy ? <ActivityIndicator color="#E8FF64" /> : progress ? <>
+          <View style={styles.detailHeader}><Text style={styles.section}>{selected.display_name}</Text><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
+          {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : progress ? <>
             <Text style={styles.muted}>Últimos {progress.days} días registrados</Text>
             <View style={styles.stats}><Text style={styles.stat}>{Math.round(progress.calories)} kcal</Text><Text style={styles.stat}>{Math.round(progress.protein)} g proteína</Text><Text style={styles.stat}>{Math.round(progress.carbs)} g carbohidratos</Text><Text style={styles.stat}>{Math.round(progress.fat)} g grasas</Text></View>
             <Text style={styles.section}>Comidas recientes</Text>
             {meals.map((meal, index) => <View key={index} style={styles.meal}><Text style={styles.personName}>{meal.name}</Text><Text style={styles.muted}>{meal.day} · {meal.category} · {meal.grams} g · {Math.round(meal.calories)} kcal</Text></View>)}
-          </> : <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text>}
+          </> : shared === true ? <Text style={styles.muted}>Todavía no hay comidas registradas en los últimos 7 días.</Text> : null}
         </View>}
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
       </ScrollView>
