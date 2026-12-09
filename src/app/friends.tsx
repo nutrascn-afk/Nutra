@@ -6,12 +6,22 @@ import * as FileSystem from '../components/nutra-file-system';
 import { getNutraFilePath } from '../components/auth-session';
 import { supabase } from '../components/supabase';
 
-type Person = { id: string; display_name: string; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
+type Person = { id: string; display_name: string; username: string; relation?: 'none' | 'sent' | 'received' | 'friends'; share_meals_with_friends?: boolean };
 type Meal = { day: string; name: string; category: string; grams: number; calories: number; protein: number; carbs: number; fat: number };
 
 async function community(action: string, payload: Record<string, unknown> = {}) {
+  let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error('No se pudo comprobar tu sesión. Cierra sesión y vuelve a entrar.');
+  let session = sessionData.session;
+  if (!session) throw new Error('No se ha encontrado una sesión activa de Nutra. Cierra sesión y vuelve a iniciar sesión para utilizar Amigos.');
+  if (session.expires_at && session.expires_at * 1000 < Date.now() + 30_000) {
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.error || !refreshed.data.session) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión para utilizar Amigos.');
+    session = refreshed.data.session;
+  }
   const { data, error } = await supabase.functions.invoke('community', {
     body: { action, ...payload },
+    headers: { Authorization: `Bearer ${session.access_token}` },
   });
   if (error) {
     let message = error.message || 'No se pudo completar la acción.';
@@ -46,6 +56,8 @@ export default function FriendsScreen() {
       if (path && (await FileSystem.getInfoAsync(path)).exists) {
         try { authorName = JSON.parse(await FileSystem.readAsStringAsync(path)).name || authorName; } catch {}
       }
+      const { data: authData } = await supabase.auth.getUser();
+      if (!authData.user) throw new Error('No se ha encontrado una sesión activa de Nutra. Vuelve a iniciar sesión.');
       await community('ensure_profile', { authorName });
       const result = await community('friends_overview');
       setFriends(result.friends || []);
@@ -59,8 +71,9 @@ export default function FriendsScreen() {
 
   async function searchPeople(value: string) {
     setQuery(value);
-    if (value.trim().length < 2) { setPeople([]); return; }
-    try { const result = await community('search_people', { query: value.trim() }); setPeople(result.people || []); }
+    const username = value.trim().replace(/^@/, '').toLowerCase();
+    if (username.length < 2) { setPeople([]); return; }
+    try { const result = await community('search_people', { query: username }); setPeople(result.people || []); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudo buscar.'); }
   }
 
@@ -106,16 +119,16 @@ export default function FriendsScreen() {
           <Switch value={sharing} onValueChange={toggleSharing} />
         </View>
         <Text style={styles.section}>Buscar personas</Text>
-        <TextInput value={query} onChangeText={searchPeople} placeholder="Escribe el nombre de tu amigo" placeholderTextColor="#85877D" style={styles.search} />
+        <TextInput value={query} onChangeText={searchPeople} placeholder="@nombredeusuario" placeholderTextColor="#85877D" style={styles.search} />
         {people.map(person => <View key={person.id} style={styles.person}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View>
-          <View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.muted}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Te ha enviado una solicitud' : 'Usuario de Nutra'}</Text></View>
+          <View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.relation === 'friends' ? 'Ya sois amigos' : person.relation === 'sent' ? 'Solicitud enviada' : person.relation === 'received' ? 'Te ha enviado una solicitud' : 'Usuario de Nutra'}</Text></View>
           {person.relation === 'none' && <Pressable disabled={busy} onPress={() => sendRequest(person)} style={styles.action}><Text style={styles.actionText}>Añadir</Text></Pressable>}
           {person.relation === 'friends' && <Pressable onPress={() => openFriend(person)} style={styles.action}><Text style={styles.actionText}>Ver</Text></Pressable>}
         </View>)}
-        {!!incoming.length && <><Text style={styles.section}>Solicitudes recibidas</Text>{incoming.map(person => <View key={person.id} style={styles.person}><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text></View><Pressable onPress={() => respond(person, true)} style={styles.action}><Text style={styles.actionText}>Aceptar</Text></Pressable><Pressable onPress={() => respond(person, false)} style={styles.secondary}><Text style={styles.secondaryText}>Rechazar</Text></Pressable></View>)}</>}
+        {!!incoming.length && <><Text style={styles.section}>Solicitudes recibidas</Text>{incoming.map(person => <View key={person.id} style={styles.person}><View style={{ flex: 1 }}><View><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text></View></View><Pressable onPress={() => respond(person, true)} style={styles.action}><Text style={styles.actionText}>Aceptar</Text></Pressable><Pressable onPress={() => respond(person, false)} style={styles.secondary}><Text style={styles.secondaryText}>Rechazar</Text></Pressable></View>)}</>}
         <Text style={styles.section}>Mis amigos · {friends.length}</Text>
-        {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
+        {loading ? <ActivityIndicator color="#E8FF64" /> : friends.map(person => <Pressable key={person.id} onPress={() => openFriend(person)} style={styles.person}><View style={styles.avatar}><Text style={styles.avatarText}>{person.display_name.slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.personName}>{person.display_name}</Text><Text style={styles.username}>@{person.username}</Text><Text style={styles.muted}>{person.share_meals_with_friends ? 'Comparte su progreso' : 'Progreso privado'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>)}
         {selected && <View style={styles.detail}>
           <View style={styles.detailHeader}><Text style={styles.section}>{selected.display_name}</Text><Pressable onPress={() => setSelected(null)}><Text style={styles.arrow}>×</Text></Pressable></View>
           {busy ? <ActivityIndicator color="#E8FF64" /> : progress ? <>
@@ -145,6 +158,7 @@ const styles = StyleSheet.create({
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#33372A', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#E8FF64', fontWeight: '800', fontSize: 17 },
   personName: { color: '#F3F4EE', fontWeight: '700', fontSize: 14 },
+  username: { color: '#E8FF64', fontSize: 11, marginTop: 2 },
   action: { backgroundColor: '#E8FF64', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   actionText: { color: '#171813', fontWeight: '800', fontSize: 12 },
   secondary: { borderWidth: 1, borderColor: '#55574D', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
