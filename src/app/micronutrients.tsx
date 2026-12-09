@@ -7,6 +7,7 @@ import * as FileSystem from '../components/nutra-file-system';
 import { useFocusEffect } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraFilePath } from '../components/auth-session';
+import { defaultMicronutrientTargets } from '../data/nutritionGoals';
 
 type NutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
 type NutrientMeal = { name?: string; grams: number; calories?: number; protein?: number; carbs?: number; fat?: number; micronutrients?: Partial<Record<NutrientKey, number | null>> };
@@ -23,11 +24,11 @@ const nutrientGroups = [
     caption: 'Micronutrientes que aportan tus alimentos',
     color: '#E8FF64',
     items: [
-      { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', reference: 800 },
-      { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', reference: 80 },
-      { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', reference: 5 },
-      { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', reference: 12 },
-      { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', reference: 2.5 },
+      { key: 'vitaminA', name: 'Vitamina A', unit: 'µg', reference: defaultMicronutrientTargets.vitaminA },
+      { key: 'vitaminC', name: 'Vitamina C', unit: 'mg', reference: defaultMicronutrientTargets.vitaminC },
+      { key: 'vitaminD', name: 'Vitamina D', unit: 'µg', reference: defaultMicronutrientTargets.vitaminD },
+      { key: 'vitaminE', name: 'Vitamina E', unit: 'mg', reference: defaultMicronutrientTargets.vitaminE },
+      { key: 'vitaminB12', name: 'Vitamina B12', unit: 'µg', reference: defaultMicronutrientTargets.vitaminB12 },
     ],
   },
   {
@@ -35,11 +36,11 @@ const nutrientGroups = [
     caption: 'Valores estimados de los alimentos registrados',
     color: '#E8FF64',
     items: [
-      { key: 'calcium', name: 'Calcio', unit: 'mg', reference: 800 },
-      { key: 'iron', name: 'Hierro', unit: 'mg', reference: 14 },
-      { key: 'potassium', name: 'Potasio', unit: 'mg', reference: 2000 },
-      { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: 375 },
-      { key: 'zinc', name: 'Zinc', unit: 'mg', reference: 10 },
+      { key: 'calcium', name: 'Calcio', unit: 'mg', reference: defaultMicronutrientTargets.calcium },
+      { key: 'iron', name: 'Hierro', unit: 'mg', reference: defaultMicronutrientTargets.iron },
+      { key: 'potassium', name: 'Potasio', unit: 'mg', reference: defaultMicronutrientTargets.potassium },
+      { key: 'magnesium', name: 'Magnesio', unit: 'mg', reference: defaultMicronutrientTargets.magnesium },
+      { key: 'zinc', name: 'Zinc', unit: 'mg', reference: defaultMicronutrientTargets.zinc },
     ],
   },,
   {
@@ -129,7 +130,7 @@ function NutrientRow({
       </View>
       <View style={styles.nutrientFooter}>
         <Text style={styles.sourceCount}>{hasData ? `En ${availableMeals.length} alimento${availableMeals.length === 1 ? '' : 's'}` : 'No informado por el producto'}</Text>
-        <Text style={styles.reference}>VRN ref. {reference} {unit}</Text>
+        <Text style={styles.reference}>Referencia diaria {reference} {unit}</Text>
       </View>
     </View>
   );
