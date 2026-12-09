@@ -139,13 +139,13 @@ export default function FriendsScreen() {
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const pageContentHeight = activePage === 0 ? foodPageHeight : chartsPageHeight;
+  const cardWidth = Math.max(240, Math.min(windowWidth - 76, 520));
   const friendSheetHeight = Math.min(windowHeight * 0.88, Math.max(320, (pageContentHeight || 420) + 154));
   const changeFriendPage = (page: number) => {
     setActivePage(page);
     progressPagerRef.current?.scrollTo({ x: page * cardWidth, animated: true });
     detailScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
-  const cardWidth = Math.max(240, Math.min(windowWidth - 76, 520));
   const [detailError, setDetailError] = useState('');
   const [shared, setShared] = useState<boolean | null>(null);
   const [notice, setNotice] = useState('');
@@ -308,7 +308,7 @@ export default function FriendsScreen() {
               if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
               const nextPage = dx < 0 ? 1 : 0;
               changeFriendPage(nextPage);
-            }} onMomentumScrollEnd={(event) => changeFriendPage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} style={{width: cardWidth, flexGrow: 0, flexShrink: 0, ...(Platform.OS === 'web' ? { overflow: 'scroll' as const } : {})}} contentContainerStyle={{alignItems:'flex-start'}}>
+            }} onMomentumScrollEnd={(event) => { setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth)); detailScrollRef.current?.scrollTo({ y: 0, animated: false }); }} style={{width: cardWidth, flexGrow: 0, flexShrink: 0, ...(Platform.OS === 'web' ? { overflow: 'scroll' as const } : {})}} contentContainerStyle={{alignItems:'flex-start'}}>
               <View onLayout={(event) => setFoodPageHeight(event.nativeEvent.layout.height)} style={{width:cardWidth, paddingRight:12}}>
                 <Text style={styles.pageHeading}>Alimentación registrada</Text>
                 <Text style={styles.muted}>Un resumen de lo que ha comido, organizado por días.</Text>
