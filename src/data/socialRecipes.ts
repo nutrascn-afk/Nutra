@@ -291,6 +291,29 @@ const recipeSeeds: RecipeSeed[] = [
   { id: 'dinner-carnivore', mealSlot: 'Cena', name: 'Hamburguesa sin pan con huevo', ingredients: 'Carne molida de res, huevo, queso y mantequilla.', instructions: 'Forma una hamburguesa y cocínala completamente en la sartén. Sirve con huevo y queso.', calories: 610, protein: 48, carbs: 2, fat: 45 },
 ];
 
+function recipeIngredientProfile(ingredient: Ingredient): RecipeMicros {
+  const name = normalizeIngredientText(ingredient.name);
+  const known: { pattern: RegExp; values: RecipeMicros }[] = [
+    { pattern: /lenteja/, values: { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
+    { pattern: /garbanzo|hummus/, values: { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.3, saturatedFat: 0.27 } },
+    { pattern: /espinaca/, values: { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.7, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 } },
+    { pattern: /zanahoria/, values: { vitaminA: 835, vitaminC: 5.9, vitaminD: 0, vitaminE: 0.66, vitaminB12: 0, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.24, phosphorus: 35, sugar: 4.7, fiber: 2.8, salt: 0.17, saturatedFat: 0.03 } },
+    { pattern: /tomate/, values: { vitaminA: 42, vitaminC: 13.7, vitaminD: 0, vitaminE: 0.54, vitaminB12: 0, calcium: 10, iron: 0.27, potassium: 237, magnesium: 11, zinc: 0.17, phosphorus: 24, sugar: 2.6, fiber: 1.2, salt: 0.01, saturatedFat: 0.03 } },
+    { pattern: /brocoli/, values: { vitaminA: 31, vitaminC: 89.2, vitaminD: 0, vitaminE: 0.78, vitaminB12: 0, calcium: 47, iron: 0.73, potassium: 316, magnesium: 21, zinc: 0.41, phosphorus: 66, sugar: 1.7, fiber: 2.6, salt: 0.03, saturatedFat: 0.04 } },
+    { pattern: /huevo/, values: { vitaminA: 160, vitaminC: 0, vitaminD: 2, vitaminE: 1.05, vitaminB12: 1.1, calcium: 56, iron: 1.75, potassium: 138, magnesium: 12, zinc: 1.29, phosphorus: 198, sugar: 0.37, fiber: 0, salt: 0.36, saturatedFat: 3.27 } },
+    { pattern: /pollo|pavo/, values: { vitaminA: 6, vitaminC: 0, vitaminD: 0.1, vitaminE: 0.3, vitaminB12: 0.3, calcium: 15, iron: 1, potassium: 256, magnesium: 29, zinc: 1, phosphorus: 220, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: 1.0 } },
+    { pattern: /salmon/, values: { vitaminA: 12, vitaminC: 0, vitaminD: 11, vitaminE: 3.6, vitaminB12: 3.2, calcium: 9, iron: 0.3, potassium: 384, magnesium: 30, zinc: 0.4, phosphorus: 250, sugar: 0, fiber: 0, salt: 0.1, saturatedFat: 2.5 } },
+    { pattern: /aguacate/, values: { vitaminA: 7, vitaminC: 10, vitaminD: 0, vitaminE: 2.07, vitaminB12: 0, calcium: 12, iron: 0.55, potassium: 485, magnesium: 29, zinc: 0.64, phosphorus: 52, sugar: 0.66, fiber: 6.7, salt: 0.02, saturatedFat: 2.13 } },
+    { pattern: /avena/, values: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.42, vitaminB12: 0, calcium: 54, iron: 4.72, potassium: 429, magnesium: 177, zinc: 3.97, phosphorus: 523, sugar: 0.99, fiber: 10.6, salt: 0.01, saturatedFat: 1.22 } },
+    { pattern: /platano|banana/, values: { vitaminA: 3, vitaminC: 8.7, vitaminD: 0, vitaminE: 0.1, vitaminB12: 0, calcium: 5, iron: 0.26, potassium: 358, magnesium: 27, zinc: 0.15, phosphorus: 22, sugar: 12.2, fiber: 2.6, salt: 0.01, saturatedFat: 0.11 } },
+    { pattern: /aceite de oliva/, values: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 14.4, vitaminB12: 0, calcium: 1, iron: 0.56, potassium: 1, magnesium: 0, zinc: 0, phosphorus: 0, sugar: 0, fiber: 0, salt: 0.01, saturatedFat: 13.8 } },
+    { pattern: /arroz/, values: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.04, vitaminB12: 0, calcium: 10, iron: 0.2, potassium: 35, magnesium: 12, zinc: 0.49, phosphorus: 43, sugar: 0.05, fiber: 0.4, salt: 0.01, saturatedFat: 0.08 } },
+    { pattern: /leche|yogur|yogurt|kefir|requeson|queso/, values: { vitaminA: 46, vitaminC: 0.5, vitaminD: 1, vitaminE: 0.1, vitaminB12: 0.4, calcium: 120, iron: 0.1, potassium: 150, magnesium: 12, zinc: 0.6, phosphorus: 95, sugar: 4.8, fiber: 0, salt: 0.1, saturatedFat: 2.1 } },
+  ];
+  const profile = known.find(({ pattern }) => pattern.test(name))?.values;
+  return { ...(ingredient.micros || {}), ...(profile || {}) };
+}
+
 export function generateRecipeLibrary(): CommunityRecipe[] {
   return recipeSeeds.map((recipe, index) => {
     const slot = recipe.mealSlot || 'Comida';
@@ -301,7 +324,7 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
       const totalIngredientAmount = ingredientMatches.reduce((sum, ingredient) => sum + ingredient.amount, 0) || ingredientMatches.length;
       ingredientMatches.forEach((ingredient) => {
         const estimatedGrams = servingGrams * ingredient.amount / totalIngredientAmount;
-        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredient.micros?.[key] || 0) * estimatedGrams / 100;
+        const ingredientProfile = recipeIngredientProfile(ingredient);\n        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredientProfile[key] || 0) * estimatedGrams / 100;
         const name = ingredient.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
         const fat = Math.max(0, ingredient.fat || 0);
         let extra: Pick<RecipeMicros, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'>;
@@ -314,7 +337,7 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
         else if (/arroz|avena|pasta|pan|tortilla|quinoa|cereal|harina|cuscus|polenta/.test(name)) extra = { phosphorus: 110, sugar: 1, fiber: /integral|avena|quinoa/.test(name) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
         else extra = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
         for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) {
-          const ingredientValue = ingredient.micros?.[key];
+          const ingredientValue = ingredientProfile[key];
           const valuePer100g = typeof ingredientValue === 'number' && Number.isFinite(ingredientValue) ? ingredientValue : extra[key];
           estimatedMicros[key] = (estimatedMicros[key] || 0) + valuePer100g * estimatedGrams / 100;
         }
