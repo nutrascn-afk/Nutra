@@ -1118,6 +1118,7 @@ export default function HomeScreen() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
   const [copySourceDay, setCopySourceDay] = useState('');
+  const [copyMealError, setCopyMealError] = useState('');
   const [showCopyMealPrompt, setShowCopyMealPrompt] = useState(false);
   const [newDishIngredient, setNewDishIngredient] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<MealCategory>('Comida');
@@ -1394,15 +1395,17 @@ export default function HomeScreen() {
 
   function copyMealsFromDay(sourceDayArg?: string) {
     const sourceDay = (sourceDayArg || copySourceDay).trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay)) { setCopyMealError('Selecciona una fecha válida.'); return; }
+    if (sourceDay === selectedDate) { setCopyMealError('Elige un día distinto al que estás viendo.'); return; }
     const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
-    if (!sourceMeals.length) return;
+    if (!sourceMeals.length) { setCopySourceDay(sourceDay); setCopyMealError(`No hay comidas de ${selectedCategory.toLowerCase()} guardadas ese día.`); return; }
     const copied = sourceMeals.map((meal) => ({ ...meal, id: `${Date.now()}-${Math.random()}`, ingredients: meal.ingredients?.map((item) => ({ ...item })) }));
     const next = [...meals, ...copied];
     setMeals(next);
     setMealHistory((history) => ({ ...history, [selectedDate]: next }));
     setShowCopyMealPrompt(false);
     setCopySourceDay('');
+    setCopyMealError('');
   }
 
   function removeMeal(mealId: string) {
@@ -2319,7 +2322,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           {!!insulinProfile.clinicianInsulinPlan?.trim() && <View style={styles.clinicianPlanSummary}><Text style={styles.clinicianPlanSummaryTitle}>Referencia de tu profesional</Text><Text style={styles.clinicianPlanSummaryText}>{insulinProfile.clinicianInsulinPlan}</Text></View>}
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled nestedScrollEnabled keyboardShouldPersistTaps="handled" decelerationRate="fast" scrollEventThrottle={16} style={styles.mealTabsScroll} contentContainerStyle={styles.mealTabs}>
+        <ScrollView horizontal scrollEnabled alwaysBounceHorizontal directionalLockEnabled nestedScrollEnabled keyboardShouldPersistTaps="handled" decelerationRate="fast" scrollEventThrottle={16} showsHorizontalScrollIndicator={false} style={styles.mealTabsScroll} contentContainerStyle={styles.mealTabs}>
           {mealCategories.map((category, index) => (
             <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
               <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
@@ -2342,7 +2345,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             </View>
             <View style={{ alignItems: 'flex-end', gap: 6 }}>
               <Text style={styles.mealSummaryMacros}>p {format(selectedMealTotals.protein)}  /  g {format(selectedMealTotals.fat)}  /  c {format(selectedMealTotals.carbs)}</Text>
-              <Pressable onPress={() => { setCopySourceDay(''); setShowCopyMealPrompt(true); }}><Text style={styles.addMealInlineText}>Copiar de otro día ↗</Text></Pressable>
+              <Pressable onPress={() => { setCopySourceDay(''); setCopyMealError(''); setShowCopyMealPrompt(true); }}><Text style={styles.addMealInlineText}>Copiar de otro día ↗</Text></Pressable>
             </View>
           </View>
           {selectedMeals.length === 0 ? (
@@ -2569,19 +2572,20 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             <Text style={styles.modalSubtitle}>Elige un día reciente o busca una fecha anterior. Solo se añadirán comidas de {selectedCategory.toLowerCase()} a {selectedDate}; no se borrará lo que ya tienes.</Text>
             <Text style={styles.detailSectionTitle}>DÍAS RECIENTES</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {Array.from({ length: 7 }, (_, index) => {
+              {Array.from({ length: 14 }, (_, index) => {
                 const day = new Date(`${selectedDate}T12:00:00`);
                 day.setDate(day.getDate() - (index + 1));
                 const dayKey = localDayKey(day);
                 const count = (mealHistory[dayKey] || []).filter((meal) => meal.category === selectedCategory).length;
-                return <Pressable key={dayKey} disabled={!count} onPress={() => copyMealsFromDay(dayKey)} style={[styles.mealTab, !count && { opacity: 0.35 }]}>
+                return <Pressable key={dayKey} accessibilityRole="button" onPress={() => { setCopyMealError(''); setCopySourceDay(dayKey); copyMealsFromDay(dayKey); }} style={[styles.mealTab, !count && { opacity: 0.55 }]}>
                   <Text style={styles.mealTabText}>{index === 0 ? 'Ayer' : day.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {count}</Text>
                 </Pressable>;
               })}
             </View>
+            {!!copyMealError && <Text style={{ color: '#F0A18B', fontSize: 10, lineHeight: 15, marginTop: 8 }}>{copyMealError}</Text>}
             <Text style={styles.detailSectionTitle}>OTRO DÍA</Text>
             <Text style={styles.modalSubtitle}>También puedes copiar comidas de cualquier fecha anterior.</Text>
-            <TextInput value={copySourceDay} onChangeText={setCopySourceDay} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" />
+            <TextInput value={copySourceDay} onChangeText={(value) => { setCopySourceDay(value); setCopyMealError(''); }} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
             <Pressable style={styles.saveButton} onPress={() => copyMealsFromDay()}><Text style={styles.saveButtonText}>Buscar y copiar comidas</Text></Pressable>
             <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
           </View>
@@ -3002,8 +3006,8 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0 },
-  mealTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 7 },
+  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch' },
+  mealTabs: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', minWidth: 440, gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 7 },
   mealTabSlot: { minWidth: 76, height: 60, alignItems: 'center', position: 'relative' },
   mealTab: { minWidth: 76, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 23, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 15 },
   webInput: { fontSize: 16 },
