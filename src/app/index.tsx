@@ -1310,6 +1310,8 @@ export default function HomeScreen() {
   const checkInsRef = useRef<string[]>([]);
   const [showMealForm, setShowMealForm] = useState(false);
   const [selectedMealDetail, setSelectedMealDetail] = useState<Meal | null>(null);
+  const [detailGrams, setDetailGrams] = useState('');
+  const [detailWeightError, setDetailWeightError] = useState('');
   const [ingredientDetailMeal, setIngredientDetailMeal] = useState<Meal | null>(null);
   const [ingredientDetailItems, setIngredientDetailItems] = useState<{ name: string; grams: number; inferred: boolean }[]>([]);
   const [ingredientDetailLoading, setIngredientDetailLoading] = useState(false);
@@ -1412,6 +1414,29 @@ export default function HomeScreen() {
     const nextMeals = meals.filter((meal) => meal.id !== mealId);
     setMeals(nextMeals);
     setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
+  }
+
+  function saveDetailWeight() {
+    if (!selectedMealDetail) return;
+    const amount = Number(detailGrams.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) { setDetailWeightError('Introduce un peso entre 1 y 10.000 gramos.'); return; }
+    const previous = Math.max(1, selectedMealDetail.grams);
+    const factor = amount / previous;
+    const updatedMeal: Meal = {
+      ...selectedMealDetail, grams: amount,
+      calories: selectedMealDetail.calories * factor,
+      protein: selectedMealDetail.protein * factor,
+      carbs: selectedMealDetail.carbs * factor,
+      fat: selectedMealDetail.fat * factor,
+      micronutrients: scaleMicronutrients(selectedMealDetail.micronutrients, factor),
+      ingredients: selectedMealDetail.ingredients?.map((ingredient) => ({ ...ingredient, grams: ingredient.grams * factor })),
+    };
+    const nextMeals = meals.map((meal) => meal.id === updatedMeal.id ? updatedMeal : meal);
+    setMeals(nextMeals);
+    setMealHistory((history) => ({ ...history, [selectedDate]: nextMeals }));
+    setSelectedMealDetail(updatedMeal);
+    setDetailGrams(String(amount));
+    setDetailWeightError('');
   }
 
   async function showMealIngredients(meal: Meal) {
@@ -2360,7 +2385,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               {selectedMeals.map((meal) => (
                 <View key={meal.id} style={styles.loggedMealEntry}>
                   <View style={styles.foodRow}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => openMealForm(selectedCategory, meal)} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Ver información nutricional de ${meal.name}`} accessibilityHint="Mantén pulsado para abrir la lista de ingredientes y sus cantidades" onPress={() => { setSelectedMealDetail(meal); setDetailGrams(String(meal.grams)); setDetailWeightError(''); }} onLongPress={() => { void showMealIngredients(meal); }} delayLongPress={350} style={styles.foodDetailPressable}>
                       <View style={styles.foodIconBadge}><Text style={styles.foodIcon}>{foodIconFor(meal.name)}</Text></View>
                       <View style={styles.foodCopy}>
                         <Text style={styles.foodName}>{meal.name}</Text>
@@ -2630,9 +2655,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
         </View>
       </Modal>
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, { paddingHorizontal: 0, paddingVertical: 0, justifyContent: 'flex-start', backgroundColor: '#10110F' }]}>
           <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '60%', transform: [{ translateY: 80 }] }]} contentContainerStyle={styles.detailModalCard}>
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '100%', height: '100%', flex: 1, transform: [], borderRadius: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }]} contentContainerStyle={styles.detailModalCard}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
@@ -2645,6 +2670,17 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               <Pressable style={styles.modalCloseButton} accessibilityRole="button" accessibilityLabel="Cerrar ficha" onPress={() => setSelectedMealDetail(null)}><Text style={styles.modalClose}>✕</Text></Pressable>
             </View>
 
+            {selectedMealDetail && <>
+              <View style={{ marginTop: 16, marginBottom: 8, padding: 14, borderRadius: 16, backgroundColor: '#22241E', borderWidth: 1, borderColor: '#41452C' }}>
+                <Text style={styles.detailEyebrow}>MODIFICAR CANTIDAD</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                  <TextInput value={detailGrams} onChangeText={(value) => { setDetailGrams(value); setDetailWeightError(''); }} keyboardType="decimal-pad" placeholder="Peso en gramos" placeholderTextColor="#85877D" style={{ flex: 1, color: '#F3F4EE', fontSize: 18, fontWeight: '700', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: '#41452C', backgroundColor: '#151612' }} />
+                  <Text style={{ color: '#B9BCAD', fontSize: 12 }}>g</Text>
+                  <Pressable accessibilityRole="button" onPress={saveDetailWeight} style={{ backgroundColor: '#E8FF64', borderRadius: 11, paddingVertical: 12, paddingHorizontal: 16 }}><Text style={{ color: '#202119', fontWeight: '800', fontSize: 11 }}>Guardar</Text></Pressable>
+                </View>
+                {!!detailWeightError && <Text style={{ color: '#FF8C82', fontSize: 10, marginTop: 7 }}>{detailWeightError}</Text>}
+              </View>
+            </>}
             {selectedMealDetail && (() => {
               const rating = getHealthRating(selectedMealDetail.name);
               const nutrients = selectedMealDetail.micronutrients;
