@@ -612,7 +612,7 @@ function addMissingCommonMicronutrients(meal: Meal): Meal {
     const stored = meal.micronutrients?.[key];
     const estimated = estimate[key];
     const storedPer100 = typeof stored === 'number' && Number.isFinite(stored) ? stored * 100 / grams : NaN;
-    return [key, Number.isFinite(storedPer100) && (storedPer100 > 0 || estimated === 0) ? storedPer100 : estimated];
+    return [key, Number.isFinite(storedPer100) ? storedPer100 : estimated];
   })) as Micronutrients : commonMicronutrientsForFood(meal.name);
   return { ...meal, micronutrients: scaleMicronutrients(availablePer100, grams / 100) };
 }
@@ -1181,7 +1181,7 @@ export default function HomeScreen() {
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
   const loggedMicroTotals = meals.reduce((sum, meal) => {
     (Object.keys(microTargets) as MicronutrientKey[]).forEach((key) => {
-      const amount = meal.micronutrients?.[key];
+      const amount = getMealMicronutrients(meal)[key];
       if (typeof amount === 'number') sum[key] = (sum[key] || 0) + amount;
     });
     return sum;
