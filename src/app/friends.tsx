@@ -128,13 +128,23 @@ export default function FriendsScreen() {
   const [weightHistory, setWeightHistory] = useState<Record<string, number>>({});
   const [measurementSystem, setMeasurementSystem] = useState<'metric' | 'imperial'>('metric');
   const [activePage, setActivePage] = useState(0);
+  const [foodPageHeight, setFoodPageHeight] = useState(0);
+  const [chartsPageHeight, setChartsPageHeight] = useState(0);
   const [chartPeriod, setChartPeriod] = useState<Period>('week');
   const [selectedTrendDay, setSelectedTrendDay] = useState('');
 
   const progressPagerRef = useRef<ScrollView>(null);
+  const detailScrollRef = useRef<ScrollView>(null);
   const progressTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const pageContentHeight = activePage === 0 ? foodPageHeight : chartsPageHeight;
+  const friendSheetHeight = Math.min(windowHeight * 0.88, Math.max(320, (pageContentHeight || 420) + 154));
+  const changeFriendPage = (page: number) => {
+    setActivePage(page);
+    progressPagerRef.current?.scrollTo({ x: page * cardWidth, animated: true });
+    detailScrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
   const cardWidth = Math.max(240, Math.min(windowWidth - 76, 520));
   const [detailError, setDetailError] = useState('');
   const [shared, setShared] = useState<boolean | null>(null);
@@ -279,15 +289,15 @@ export default function FriendsScreen() {
         <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}>
           <View style={styles.friendProgressBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }} accessibilityRole="button" accessibilityLabel="Cerrar progreso del amigo" />
-            <View style={styles.friendProgressSheet}>
+            <View style={[styles.friendProgressSheet, { height: friendSheetHeight }]}>
               <View style={styles.friendProgressGrip} />
               <View style={styles.detailHeader}><View style={{ flexDirection:'row', alignItems:'center', gap:10 }}><PersonAvatar person={selected || { id:'', display_name:'?', username:'' }} size={42} /><View><Text style={styles.section}>{selected?.display_name}</Text><Text style={styles.muted}>Progreso compartido · solo lectura</Text></View></View><Pressable onPress={() => { setSelected(null); setDetailError(''); setShared(null); setSelectedMeal(null); }}><Text style={styles.arrow}>×</Text></Pressable></View>
-              <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}} showsVerticalScrollIndicator={false}>
+              <ScrollView ref={detailScrollRef} style={{flex:1}} contentContainerStyle={{paddingBottom:24}} showsVerticalScrollIndicator={false} scrollEventThrottle={16}>
 
           {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
             <View style={styles.pageTabs}>
-              <Pressable onPress={() => { setActivePage(0); progressPagerRef.current?.scrollTo({ x: 0, animated: true }); }}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text></Pressable>
-              <Pressable onPress={() => { setActivePage(1); progressPagerRef.current?.scrollTo({ x: cardWidth, animated: true }); }}><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></Pressable>
+              <Pressable onPress={() => changeFriendPage(0)}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text></Pressable>
+              <Pressable onPress={() => changeFriendPage(1)}><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></Pressable>
             </View>
             <ScrollView ref={progressPagerRef} horizontal pagingEnabled nestedScrollEnabled directionalLockEnabled scrollEnabled bounces={false} decelerationRate="fast" showsHorizontalScrollIndicator={false} onTouchStart={(event) => { progressTouchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }} onTouchEnd={(event) => {
               const start = progressTouchStart.current;
@@ -297,10 +307,9 @@ export default function FriendsScreen() {
               const dy = event.nativeEvent.pageY - start.y;
               if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
               const nextPage = dx < 0 ? 1 : 0;
-              setActivePage(nextPage);
-              progressPagerRef.current?.scrollTo({ x: nextPage * cardWidth, animated: true });
-            }} onMomentumScrollEnd={(event) => setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} style={{width: cardWidth, flexGrow: 0, flexShrink: 0, ...(Platform.OS === 'web' ? { overflow: 'scroll' as const } : {})}} contentContainerStyle={{alignItems:'flex-start'}}>
-              <View style={{width:cardWidth, paddingRight:12}}>
+              changeFriendPage(nextPage);
+            }} onMomentumScrollEnd={(event) => changeFriendPage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} style={{width: cardWidth, flexGrow: 0, flexShrink: 0, ...(Platform.OS === 'web' ? { overflow: 'scroll' as const } : {})}} contentContainerStyle={{alignItems:'flex-start'}}>
+              <View onLayout={(event) => setFoodPageHeight(event.nativeEvent.layout.height)} style={{width:cardWidth, paddingRight:12}}>
                 <Text style={styles.pageHeading}>Alimentación registrada</Text>
                 <Text style={styles.muted}>Un resumen de lo que ha comido, organizado por días.</Text>
                 <View style={styles.foodOverview}>
@@ -323,7 +332,7 @@ export default function FriendsScreen() {
                   </View>;
                 }) : <View style={styles.foodEmpty}><Text style={styles.foodEmptyTitle}>Aún no hay comidas registradas</Text><Text style={styles.muted}>Cuando tu amigo registre alimentos y los comparta, aparecerán aquí.</Text></View>}
               </View>
-              <View style={{width:cardWidth, paddingLeft:4, paddingRight:12}}>
+              <View onLayout={(event) => setChartsPageHeight(event.nativeEvent.layout.height)} style={{width:cardWidth, paddingLeft:4, paddingRight:12}}>
                 <Text style={styles.pageHeading}>Evolución y tendencias</Text>
                 <Text style={styles.muted}>Los mismos gráficos y filtros que en tu pantalla de Progreso.</Text>
                 <View style={styles.periodPicker}>{(['day', 'week', 'month', 'year', 'always'] as Period[]).map((value) => <Pressable key={value} onPress={() => setChartPeriod(value)} style={[styles.periodButton, chartPeriod === value && styles.periodButtonActive]}><Text style={[styles.periodText, chartPeriod === value && styles.periodTextActive]}>{({ day: 'Día', week: 'Semana', month: 'Mes', year: 'Año', always: 'Siempre' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
@@ -382,7 +391,7 @@ const styles = StyleSheet.create({
 
   detail: { marginTop: 10, padding: 16, backgroundColor: '#1A1B19', borderRadius: 16, gap: 10 },
   friendProgressBackdrop: { flex:1, backgroundColor:'rgba(0,0,0,0.76)', justifyContent:'center', alignItems:'center', paddingHorizontal:18, paddingVertical:16 },
-  friendProgressSheet: { width:'100%', maxWidth:560, height:'88%', alignSelf:'center', backgroundColor:'#171815', borderRadius:26, borderWidth:1, borderColor:'#414338', paddingHorizontal:20, paddingTop:10, paddingBottom:18, gap:12, overflow:'hidden' },
+  friendProgressSheet: { width:'100%', maxWidth:560, alignSelf:'center', backgroundColor:'#171815', borderRadius:26, borderWidth:1, borderColor:'#414338', paddingHorizontal:20, paddingTop:10, paddingBottom:18, gap:12, overflow:'hidden' },
   friendProgressGrip: { width:42, height:4, borderRadius:3, backgroundColor:'#62645A', alignSelf:'center', marginBottom:2 },
 
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
