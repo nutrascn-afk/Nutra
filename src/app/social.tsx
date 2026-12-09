@@ -133,6 +133,12 @@ export default function SocialScreen() {
   const selectedRecipeId = selectedRecipe?.id;
   const ingredientAnalysis = useMemo(() => analyzeRecipeIngredients(draft.ingredients), [draft.ingredients]);
   const [feedTranslation] = useState(() => new Animated.Value(0));
+  const [feedSlotScales] = useState(() => Array.from({ length: 6 }, () => new Animated.Value(1)));
+  useEffect(() => {
+    feedSlotScales.forEach((scale, index) => {
+      Animated.spring(scale, { toValue: (index === 0 ? activeMealSlot === null : mealSlots[index - 1] === activeMealSlot) ? 1.06 : 0.94, friction: 6, tension: 130, useNativeDriver: true }).start();
+    });
+  }, [activeMealSlot, feedSlotScales]);
 
   useEffect(() => {
     const moveButton = (height: number, duration: number) => {
@@ -637,7 +643,7 @@ export default function SocialScreen() {
         </View>
         <View style={styles.searchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput value={searchQuery} onChangeText={(value) => { setSearchQuery(value); setFeedLimit(12); }} placeholder="Busca por receta, ingrediente o tipo" placeholderTextColor="#777A70" style={styles.searchInput} returnKeyType="search" /><Pressable accessibilityLabel="Borrar búsqueda" onPress={() => setSearchQuery('')}><Text style={styles.clearSearch}>{searchQuery ? '×' : ''}</Text></Pressable></View>
         <View style={styles.feedSlotFilters}>
-          {[null, ...mealSlots].map((slot) => <Pressable key={slot || 'all'} onPress={() => { setActiveMealSlot(slot); setFeedLimit(12); }} style={[styles.feedSlotFilter, activeMealSlot === slot && styles.slotFilterActive]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.feedSlotFilterText, activeMealSlot === slot && styles.slotFilterTextActive]}>{slot || 'Todas'}</Text></Pressable>)}
+          {[null, ...mealSlots].map((slot, index) => <Animated.View key={slot || 'all'} style={{ flex: 1, minWidth: 0, transform: [{ scale: feedSlotScales[index] }] }}><Pressable onPress={() => { setActiveMealSlot(slot); setFeedLimit(12); }} style={[styles.feedSlotFilter, activeMealSlot === slot && styles.slotFilterActive]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.feedSlotFilterText, activeMealSlot === slot && styles.slotFilterTextActive]}>{slot || 'Todas'}</Text></Pressable></Animated.View>)}
         </View>
         <Animated.View {...feedPanResponder.panHandlers} style={{ transform: [{ translateX: feedTranslation }] }}>
           <View style={styles.sectionHeader}><View><Text style={styles.sectionTitle}>{activeMealSlot || (feedPage === 0 ? 'Recetas públicas' : 'Recetas de tus amigos')}</Text><Text style={styles.sectionCaption}>{activeMealSlot ? `Opciones pensadas para ${activeMealSlot.toLocaleLowerCase('es')}` : 'Desliza para cambiar de lista · toca para ver detalles'}</Text></View><View style={styles.feedBadge}><View style={styles.feedDot} /><Text style={styles.feedBadgeText}>{feedPage === 0 ? 'PÚBLICAS' : 'SIGUIENDO'}</Text></View></View>
