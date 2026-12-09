@@ -2673,7 +2673,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} containerStyle={styles.detailModalScroll} style={{ flex: 1, width: '100%' }} contentContainerStyle={styles.detailModalCard} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator persistentScrollbar>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
@@ -3214,8 +3214,8 @@ const styles = StyleSheet.create({
   modalKeyboardArea: { flex: 1, justifyContent: 'center' },
   modalScroll: { width: '100%', height: '88%', maxHeight: '88%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
   mealFormScroll: Platform.OS === 'web' ? { overflow: 'scroll' } : {},
-  detailModalScroll: { zIndex: 1, width: '100%', height: '88%', maxHeight: '88%', flexGrow: 1, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
-  detailModalCard: { backgroundColor: '#1A1B19', borderRadius: 28, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
+  detailModalScroll: { zIndex: 1, width: '100%', height: '88%', maxHeight: '88%', flexGrow: 0, flexShrink: 1, alignSelf: 'center', borderRadius: 28, overflow: 'hidden', backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 26, elevation: 18 },
+  detailModalCard: { flexGrow: 1, backgroundColor: '#1A1B19', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
   detailTitleBlock: { maxWidth: 220 },
   detailCaloriesCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#292B22', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 15, marginTop: 8, borderWidth: 1, borderColor: '#41452C' },
   detailEyebrow: { color: '#9B9D94', fontSize: 8, letterSpacing: 1.25, fontWeight: '700' },
