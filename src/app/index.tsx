@@ -2620,8 +2620,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
 
       <Modal visible={showCopyMealPrompt} transparent animationType="slide" onRequestClose={() => setShowCopyMealPrompt(false)}>
         <View style={styles.modalBackdrop}>
-          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setShowCopyMealPrompt(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setShowCopyMealPrompt(false)} style={styles.modalScroll} contentContainerStyle={styles.modalCard}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowCopyMealPrompt(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
+          <ScrollView style={[styles.modalScroll, styles.mealFormScroll]} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="always" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets nestedScrollEnabled scrollEnabled showsVerticalScrollIndicator bounces={false}>
+            <View style={styles.modalGrip} />
             <Text style={styles.modalTitle}>Copiar {selectedCategory.toLowerCase()}</Text>
             <Text style={styles.modalSubtitle}>Elige un día reciente o busca una fecha anterior. Solo se añadirán comidas de {selectedCategory.toLowerCase()} a {selectedDate}; no se borrará lo que ya tienes.</Text>
             <Text style={styles.detailSectionTitle}>DÍAS RECIENTES</Text>
@@ -2642,7 +2643,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             <TextInput value={copySourceDay} onChangeText={(value) => { setCopySourceDay(value); setCopyMealError(''); }} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={[styles.input, Platform.OS === 'web' && styles.webInput]} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
             <Pressable style={styles.saveButton} onPress={() => copyMealsFromDay()}><Text style={styles.saveButtonText}>Buscar y copiar comidas</Text></Pressable>
             <Pressable onPress={() => setShowCopyMealPrompt(false)}><Text style={styles.modalStatus}>Cancelar</Text></Pressable>
-          </SwipeDismissScrollView>
+          </ScrollView>
         </View>
       </Modal>
       <Modal visible={ingredientDetailMeal !== null} transparent animationType="slide" onRequestClose={() => setIngredientDetailMeal(null)}>
