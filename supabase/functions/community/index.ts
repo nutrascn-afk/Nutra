@@ -26,10 +26,12 @@ function displayName(value: unknown, claims: Record<string, unknown>) {
 }
 
 async function ensureProfile(admin: any, userId: string, value: unknown, claims: Record<string, unknown>) {
-  const { error } = await admin.from("profiles").upsert(
-    { id: userId, display_name: displayName(value, claims) },
-    { onConflict: "id" },
-  );
+  const { data: existing, error: lookupError } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
+  if (lookupError || existing) return lookupError;
+  const metadata = claims.user_metadata && typeof claims.user_metadata === "object" ? claims.user_metadata as Record<string, unknown> : {};
+  const requestedUsername = typeof metadata.username === "string" ? metadata.username.trim().toLowerCase() : "";
+  const safeUsername = /^[a-z0-9_]{3,24}$/.test(requestedUsername) ? requestedUsername : `usuario_${userId.replace(/-/g, "").slice(0, 8)}`;
+  const { error } = await admin.from("profiles").insert({ id: userId, display_name: displayName(value, claims), username: safeUsername });
   return error;
 }
 
@@ -49,11 +51,11 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 60).replace(/[%_]/g, "") : "";
     if (query.length < 2) return json({ people: [] });
     const { data: people, error } = await admin.from("profiles")
-      .select("id,display_name,avatar_path")
+      .select("id,display_name,username,avatar_path")
       .eq("is_private", false)
       .neq("id", userId)
-      .ilike("display_name", "%" + query + "%")
-      .order("display_name", { ascending: true })
+      .ilike("username", query)
+      .order("username", { ascending: true })
       .limit(20);
     if (error) {
       console.error("search_people failed", error);
@@ -195,7 +197,7 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     let friends: any[] = [];
     if (friendIds.length) {
       const result = await admin.from("profiles")
-        .select("id,display_name,avatar_path,share_meals_with_friends")
+        .select("id,display_name,username,avatar_path,share_meals_with_friends")
         .in("id", friendIds)
         .order("display_name", { ascending: true });
       if (result.error) {
@@ -217,7 +219,7 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
     let incoming: any[] = [];
     if (incomingIds.length) {
       const result = await admin.from("profiles")
-        .select("id,display_name,avatar_path")
+        .select("id,display_name,username,avatar_path")
         .in("id", incomingIds);
       if (result.error) {
         console.error("incoming profiles failed", result.error);
