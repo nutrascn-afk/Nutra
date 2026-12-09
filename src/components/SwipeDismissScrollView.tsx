@@ -30,5 +30,5 @@ export function SwipeDismissView({ onSwipeDismiss, style, children }: ViewProps)
 export function SwipeDismissScrollView({ onSwipeDismiss, children, containerStyle, ...props }: Props) {
   const [offset] = useState(() => new Animated.Value(0));
   const responder = useDismissPanResponder(offset, onSwipeDismiss);
-  return <Animated.View style={[containerStyle, { transform: [{ translateY: offset }] }]}><ScrollView {...props}><Animated.View {...responder.panHandlers} style={handleHitAreaStyle}><View style={gripStyle} /></Animated.View>{children}</ScrollView></Animated.View>;
+  return <Animated.View style={[containerStyle, { transform: [{ translateY: offset }] }]}><ScrollView {...props} style={[{ flex: 1, width: '100%' }, props.style]} contentContainerStyle={[{ flexGrow: 1 }, props.contentContainerStyle]}><Animated.View {...responder.panHandlers} style={handleHitAreaStyle}><View style={gripStyle} /></Animated.View>{children}</ScrollView></Animated.View>;
 }
