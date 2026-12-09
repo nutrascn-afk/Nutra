@@ -203,6 +203,13 @@ export default function FriendsScreen() {
     finally { setBusy(false); }
   }
 
+  const registeredTotals = meals.reduce((sum, meal) => ({
+    calories: sum.calories + (Number(meal.calories) || 0),
+    protein: sum.protein + (Number(meal.protein) || 0),
+    carbs: sum.carbs + (Number(meal.carbs) || 0),
+    fat: sum.fat + (Number(meal.fat) || 0),
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+
   const trendDays = (() => {
     const savedKeys = [...new Set([...Object.keys(mealHistory), ...Object.keys(weightHistory)])].sort();
     const latestKey = savedKeys[savedKeys.length - 1] || new Date().toISOString().slice(0, 10);
@@ -294,9 +301,9 @@ export default function FriendsScreen() {
                 <Text style={styles.pageHeading}>Alimentación registrada</Text>
                 <Text style={styles.muted}>Un resumen de lo que ha comido, organizado por días.</Text>
                 <View style={styles.foodOverview}>
-                  <View style={styles.foodOverviewTop}><View><Text style={styles.foodOverviewKicker}>RESUMEN DEL REGISTRO</Text><Text style={styles.foodOverviewCalories}>{Math.round(progress?.calories || 0).toLocaleString('es-ES')} <Text style={styles.foodOverviewUnit}>kcal</Text></Text></View><View style={styles.foodCountBubble}><Text style={styles.foodCountNumber}>{meals.length}</Text><Text style={styles.foodCountCaption}>alimentos</Text></View></View>
+                  <View style={styles.foodOverviewTop}><View><Text style={styles.foodOverviewKicker}>RESUMEN DEL REGISTRO</Text><Text style={styles.foodOverviewCalories}>{Math.round(registeredTotals.calories).toLocaleString('es-ES')} <Text style={styles.foodOverviewUnit}>kcal</Text></Text></View><View style={styles.foodCountBubble}><Text style={styles.foodCountNumber}>{meals.length}</Text><Text style={styles.foodCountCaption}>alimentos</Text></View></View>
                   <View style={styles.foodMacroGrid}>
-                    {[{label:'Proteína',value:progress?.protein||0,color:'#8FC9A0',unit:'g'},{label:'Carbohidratos',value:progress?.carbs||0,color:'#E8FF64',unit:'g'},{label:'Grasas',value:progress?.fat||0,color:'#C6B5FF',unit:'g'}].map(item=><View key={item.label} style={styles.foodMacroItem}><View style={[styles.foodMacroDot,{backgroundColor:item.color}]}/><Text style={styles.foodMacroValue}>{displayNumber(item.value)} {item.unit}</Text><Text style={styles.foodMacroLabel}>{item.label}</Text></View>)}
+                    {[{label:'Proteína',value:registeredTotals.protein,color:'#8FC9A0',unit:'g'},{label:'Carbohidratos',value:registeredTotals.carbs,color:'#E8FF64',unit:'g'},{label:'Grasas',value:registeredTotals.fat,color:'#C6B5FF',unit:'g'}].map(item=><View key={item.label} style={styles.foodMacroItem}><View style={[styles.foodMacroDot,{backgroundColor:item.color}]}/><Text style={styles.foodMacroValue}>{displayNumber(item.value)} {item.unit}</Text><Text style={styles.foodMacroLabel}>{item.label}</Text></View>)}
                   </View>
                 </View>
                 {meals.length ? Object.keys(mealHistory).sort((a,b)=>b.localeCompare(a)).map(day=>{
