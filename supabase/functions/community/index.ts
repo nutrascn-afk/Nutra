@@ -90,7 +90,7 @@ async function handleAction(body: Record<string, unknown>, admin: any, userId: s
 
   if (action === "discover_people") {
     const { data: people, error } = await admin.from("profiles")
-      .select("id,display_name,username")
+      .select("id,display_name,username,avatar_path")
       .eq("is_private", false)
       .neq("id", userId)
       .order("username", { ascending: true })
