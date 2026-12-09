@@ -2800,6 +2800,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               </View></View>
             </ScrollView>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
+            {!!selectedRecipeDetail.nutritionNote && <Text style={styles.todayRecipeDetailBody}>{selectedRecipeDetail.nutritionNote}</Text>}
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>PREPARACIÓN</Text>{selectedRecipeDetail.instructions?.trim() ? selectedRecipeDetail.instructions.split(/\n+|[.!?]+/).map((step) => step.trim()).filter(Boolean).map((step, index) => <View key={`${selectedRecipeDetail.id}-step-${index}`} style={styles.todayRecipeDetailStep}><Text style={styles.todayRecipeDetailStepNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.todayRecipeDetailBody}>{step}</Text></View>) : <Text style={styles.todayRecipeDetailBody}>Preparación no disponible para esta receta.</Text>}</View>
             
             
