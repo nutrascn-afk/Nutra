@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, Text, View } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { Colors } from '@/constants/theme';
 import { useAppLanguage } from './locale';
