@@ -1,10 +1,11 @@
 export type NutritionSex = 'female' | 'male' | 'unspecified';
-export type MicronutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc';
+export type MicronutrientKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
 export type DailyMacroGoals = { calories: number; protein: number; fat: number; carbs: number };
 
 export const defaultMicronutrientTargets: Record<MicronutrientKey, number> = {
   vitaminA: 800, vitaminC: 80, vitaminD: 15, vitaminE: 15, vitaminB12: 2.4,
   calcium: 1000, iron: 14, potassium: 3000, magnesium: 375, zinc: 10,
+  phosphorus: 700, sugar: 50, fiber: 25, salt: 5, saturatedFat: 20,
 };
 
 export function micronutrientTargetsFor(age?: number, sex?: NutritionSex) {
@@ -23,6 +24,7 @@ export function micronutrientTargetsFor(age?: number, sex?: NutritionSex) {
     potassium: female ? 2600 : male ? 3400 : 3000,
     magnesium: female ? (years <= 30 ? 310 : 320) : male ? (years <= 30 ? 400 : 420) : 375,
     zinc: female ? 8 : male ? 11 : 10,
+    phosphorus: 700, sugar: 50, fiber: 25, salt: 5, saturatedFat: 20,
   };
 }
 
