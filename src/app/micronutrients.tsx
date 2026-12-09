@@ -227,7 +227,7 @@ export default function MicronutrientsScreen() {
                     nutrientKey={item.key}
                     name={item.name}
                     unit={item.unit}
-                    reference={targets[item.key as keyof typeof targets] ?? item.reference}
+                    reference={targets[item.key as keyof typeof targets]}
                     color={group.color}
                     meals={meals}
                   />
