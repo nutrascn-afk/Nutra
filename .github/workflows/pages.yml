@@ -47,8 +47,18 @@ jobs:
             fi
             PUBLISH_DIR="$(dirname "$INDEX_FILE")"
           fi
+          # Expo separa el HTML prerenderizado (dist/server) de los
+          # bundles JS, CSS y assets del navegador (dist/client).
+          # GitHub Pages debe recibir ambos en una sola raíz.
+          if [ "$PUBLISH_DIR" = "dist/server" ] && [ -d dist/client ]; then
+            echo "Combinando recursos del cliente con el HTML prerenderizado..."
+            cp -a dist/client/. "$PUBLISH_DIR/"
+          fi
           cp sw.js "$PUBLISH_DIR/sw.js"
           touch "$PUBLISH_DIR/.nojekyll"
+          echo "Comprobando que el HTML y los bundles web están presentes:"
+          test -f "$PUBLISH_DIR/index.html"
+          find "$PUBLISH_DIR/_expo" -maxdepth 4 -type f | head -40
           echo "path=$PUBLISH_DIR" >> "$GITHUB_OUTPUT"
           echo "Se publicará: $PUBLISH_DIR"
       - uses: actions/configure-pages@v5
