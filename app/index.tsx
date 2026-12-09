@@ -1346,11 +1346,11 @@ export default function HomeScreen() {
 
   function copyMealsFromDay() {
     const sourceDay = copySourceDay.trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDay) || sourceDay === selectedDate) return;
     const sourceMeals = (mealHistory[sourceDay] || []).filter((meal) => meal.category === selectedCategory);
     if (!sourceMeals.length) return;
     const copied = sourceMeals.map((meal) => ({ ...meal, id: `${Date.now()}-${Math.random()}`, ingredients: meal.ingredients?.map((item) => ({ ...item })) }));
-    const next = [...meals.filter((meal) => meal.category !== selectedCategory), ...copied];
+    const next = [...meals, ...copied];
     setMeals(next);
     setMealHistory((history) => ({ ...history, [selectedDate]: next }));
     setShowCopyMealPrompt(false);
