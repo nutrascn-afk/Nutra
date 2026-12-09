@@ -1,6 +1,6 @@
 export type MicroKey = 'vitaminA' | 'vitaminC' | 'vitaminD' | 'vitaminE' | 'vitaminB12' | 'calcium' | 'iron' | 'potassium' | 'magnesium' | 'zinc' | 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat';
 export type RecipeMicros = Partial<Record<MicroKey, number>>;
-export const recipeMicroKeys: MicroKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
+export const recipeMicroKeys: MicroKey[] = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12', 'calcium', 'iron', 'potassium', 'magnesium', 'zinc', 'phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'];
 export function completeRecipeMicros(values: RecipeMicros = {}): RecipeMicros {
   return Object.fromEntries(recipeMicroKeys.map((key) => [key, Number.isFinite(values[key]) ? values[key] : 0])) as RecipeMicros;
 }
@@ -300,10 +300,22 @@ export function generateRecipeLibrary(): CommunityRecipe[] {
       const totalIngredientAmount = ingredientMatches.reduce((sum, ingredient) => sum + ingredient.amount, 0) || ingredientMatches.length;
       ingredientMatches.forEach((ingredient) => {
         const estimatedGrams = servingGrams * ingredient.amount / totalIngredientAmount;
-        for (const key of recipeMicroKeys) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredient.micros?.[key] || 0) * estimatedGrams / 100;
+        for (const key of recipeMicroKeys.slice(0, 10)) estimatedMicros[key] = (estimatedMicros[key] || 0) + (ingredient.micros?.[key] || 0) * estimatedGrams / 100;
+        const name = ingredient.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ' ');
+        const fat = Math.max(0, ingredient.fat || 0);
+        let extra: Pick<RecipeMicros, 'phosphorus' | 'sugar' | 'fiber' | 'salt' | 'saturatedFat'>;
+        if (/pollo|pavo|ternera|res|cerdo|cordero|carne|jamon|bacon|tocino|salchicha/.test(name)) extra = { phosphorus: 200, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.32 };
+        else if (/salmon|atun|pescado|bacalao|camaron|gamba|marisco/.test(name)) extra = { phosphorus: 210, sugar: 0, fiber: 0, salt: 0.15, saturatedFat: fat * 0.22 };
+        else if (/huevo|leche|queso|yogur|yogurt|requeson|kefir/.test(name)) extra = { phosphorus: 150, sugar: /leche|yogur|yogurt|kefir/.test(name) ? 4.5 : 1, fiber: 0, salt: 0.12, saturatedFat: fat * 0.62 };
+        else if (/lenteja|garbanzo|frijol|alubia|soja|soya|tofu|edamame|hummus/.test(name)) extra = { phosphorus: 150, sugar: 1, fiber: 7, salt: 0.02, saturatedFat: fat * 0.08 };
+        else if (/manzana|pera|platano|banana|naranja|fresa|mango|pina|papaya|uva|fruta|frutos rojos/.test(name)) extra = { phosphorus: 20, sugar: 10, fiber: 2, salt: 0, saturatedFat: fat * 0.08 };
+        else if (/brocoli|espinaca|tomate|pimiento|pepino|calabacin|zanahoria|cebolla|lechuga|verdura|coliflor|champi/.test(name)) extra = { phosphorus: 40, sugar: 3, fiber: 2.5, salt: 0.05, saturatedFat: fat * 0.08 };
+        else if (/arroz|avena|pasta|pan|tortilla|quinoa|cereal|harina|cuscus|polenta/.test(name)) extra = { phosphorus: 110, sugar: 1, fiber: /integral|avena|quinoa/.test(name) ? 4 : 2, salt: 0.3, saturatedFat: fat * 0.15 };
+        else extra = { phosphorus: 80, sugar: 2, fiber: 1, salt: 0.1, saturatedFat: fat * 0.2 };
+        for (const key of ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'] as const) estimatedMicros[key] = (estimatedMicros[key] || 0) + extra[key] * estimatedGrams / 100;
       });
     }
-    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados con perfiles genéricos por ración; los datos pueden variar según marca, cantidad y cocción.' };
+    return { ...recipe, micros: estimatedMicros, servingGrams, author: communityAuthors[index % communityAuthors.length], image: recipeImages[recipe.id], nutritionAvailable: true, nutritionEstimate: true, nutritionNote: 'Micronutrientes estimados con perfiles genéricos por ingrediente y ración; fósforo, azúcar, fibra, sal y grasas saturadas son aproximaciones por grupo alimentario. Los datos pueden variar según marca, cantidad y cocción.' };
   });
 }
 
