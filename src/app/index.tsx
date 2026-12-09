@@ -1165,6 +1165,7 @@ export default function HomeScreen() {
   const [metricsPagerKey, setMetricsPagerKey] = useState(0);
   const [metricsPageHeights, setMetricsPageHeights] = useState<number[]>([]);
   const metricsPagerRef = useRef<ScrollViewInstance | null>(null);
+  const metricsNeedsInitialReset = useRef(true);
   const metricsPageIndexRef = useRef(0);
   const metricsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
   const [metricsScrollX] = useState(() => new Animated.Value(0));
@@ -1260,6 +1261,7 @@ export default function HomeScreen() {
   const dailyPlanMicroCoverage = (Object.keys(microTargets) as MicronutrientKey[])
     .filter((key) => (dailyPlanMicroTotals[key] || 0) >= microTargets[key] * 0.8).length;
   useFocusEffect(useCallback(() => {
+    metricsNeedsInitialReset.current = true;
     metricsPageIndexRef.current = 0;
     setMetricsPageIndex(0);
     metricsScrollX.setValue(0);
@@ -2317,7 +2319,16 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
             style={styles.metricsPager}
             onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: metricsScrollX } } }], { useNativeDriver: false })}
             scrollEventThrottle={16}
-            onLayout={({ nativeEvent }) => setMetricsPageWidth((width) => width === nativeEvent.layout.width ? width : nativeEvent.layout.width)}
+            onLayout={({ nativeEvent }) => {
+              setMetricsPageWidth((width) => width === nativeEvent.layout.width ? width : nativeEvent.layout.width);
+              if (metricsNeedsInitialReset.current) {
+                metricsNeedsInitialReset.current = false;
+                metricsPageIndexRef.current = 0;
+                setMetricsPageIndex(0);
+                metricsScrollX.setValue(0);
+                metricsPagerRef.current?.scrollTo({ x: 0, animated: false });
+              }
+            }}
             onTouchStart={({ nativeEvent }) => { metricsTouchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY, page: metricsPageIndexRef.current }; }}
             onTouchEnd={({ nativeEvent }) => {
               const start = metricsTouchStart.current;
