@@ -29,14 +29,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
-      - run: cp sw.js dist/sw.js
-      - run: touch dist/.nojekyll
+      - run: cp sw.js dist/client/sw.js
+      - run: touch dist/client/.nojekyll
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist/client
 
   deploy:
     environment:
