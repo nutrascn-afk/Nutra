@@ -1909,6 +1909,7 @@ export default function HomeScreen() {
       const ingredients = (data.ingredients as AiDishIngredient[]).slice(0, 20).map((item) => {
         const grams = Math.max(1, Number(item.grams) || 100);
         const per100 = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? value * 100 / grams : 0;
+        const per100Micro = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value) ? value * 100 / grams : null;
         const food: NutritionFood = {
           name: String(item.name || 'Ingrediente'),
           calories: per100(item.calories),
@@ -1916,14 +1917,14 @@ export default function HomeScreen() {
           carbs: per100(item.carbs),
           fat: per100(item.fat),
           micronutrients: {
-            vitaminA: per100(item.micronutrients?.vitaminA), vitaminC: per100(item.micronutrients?.vitaminC),
-            vitaminD: per100(item.micronutrients?.vitaminD), vitaminE: per100(item.micronutrients?.vitaminE),
-            vitaminB12: per100(item.micronutrients?.vitaminB12), calcium: per100(item.micronutrients?.calcium),
-            iron: per100(item.micronutrients?.iron), potassium: per100(item.micronutrients?.potassium),
-            magnesium: per100(item.micronutrients?.magnesium), zinc: per100(item.micronutrients?.zinc),
-            phosphorus: per100(item.micronutrients?.phosphorus), sugar: per100(item.micronutrients?.sugar),
-            fiber: per100(item.micronutrients?.fiber), salt: per100(item.micronutrients?.salt),
-            saturatedFat: per100(item.micronutrients?.saturatedFat),
+            vitaminA: per100Micro(item.micronutrients?.vitaminA), vitaminC: per100Micro(item.micronutrients?.vitaminC),
+            vitaminD: per100Micro(item.micronutrients?.vitaminD), vitaminE: per100Micro(item.micronutrients?.vitaminE),
+            vitaminB12: per100Micro(item.micronutrients?.vitaminB12), calcium: per100Micro(item.micronutrients?.calcium),
+            iron: per100Micro(item.micronutrients?.iron), potassium: per100Micro(item.micronutrients?.potassium),
+            magnesium: per100Micro(item.micronutrients?.magnesium), zinc: per100Micro(item.micronutrients?.zinc),
+            phosphorus: per100Micro(item.micronutrients?.phosphorus), sugar: per100Micro(item.micronutrients?.sugar),
+            fiber: per100Micro(item.micronutrients?.fiber), salt: per100Micro(item.micronutrients?.salt),
+            saturatedFat: per100Micro(item.micronutrients?.saturatedFat),
           },
         };
         return {
