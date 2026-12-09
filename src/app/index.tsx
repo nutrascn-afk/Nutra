@@ -1151,7 +1151,6 @@ export default function HomeScreen() {
   const metricsPagerRef = useRef<ScrollViewInstance | null>(null);
   const metricsPageIndexRef = useRef(0);
   const metricsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
-  const mealTabsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
   const [metricsScrollX] = useState(() => new Animated.Value(0));
   const [weekSlide] = useState(() => new Animated.Value(0));
   const [weekDayScales] = useState(() => Array.from({ length: 7 }, () => new Animated.Value(1)));
