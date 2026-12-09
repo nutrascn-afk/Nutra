@@ -625,8 +625,9 @@ const getRecipeIngredientsForDisplay = (recipe: { name: string; ingredients?: st
 };
 const vitaminMicroKeys = ['vitaminA', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminB12'];
 const mineralMicroKeys = ['calcium', 'iron', 'potassium', 'magnesium', 'zinc'];
-const microDisplayName = (key: string) => ({ vitaminC: 'Vit. C', vitaminA: 'Vit. A', vitaminD: 'Vit. D', calcium: 'Calcio', iron: 'Hierro', potassium: 'Potasio', magnesium: 'Magnesio', zinc: 'Zinc', vitaminE: 'Vit. E', vitaminB12: 'B12' }[key] || key);
-const microDisplayUnit = (key: string) => ['vitaminA', 'vitaminD', 'vitaminB12'].includes(key) ? 'µg' : 'mg';
+const otherMicroKeys = ['phosphorus', 'sugar', 'fiber', 'salt', 'saturatedFat'];
+const microDisplayName = (key: string) => ({ vitaminC: 'Vit. C', vitaminA: 'Vit. A', vitaminD: 'Vit. D', calcium: 'Calcio', iron: 'Hierro', potassium: 'Potasio', magnesium: 'Magnesio', zinc: 'Zinc', vitaminE: 'Vit. E', vitaminB12: 'B12', phosphorus: 'Fósforo', sugar: 'Azúcar', fiber: 'Fibra', salt: 'Sal', saturatedFat: 'Grasas saturadas' }[key] || key);
+const microDisplayUnit = (key: string) => ['vitaminA', 'vitaminD', 'vitaminB12'].includes(key) ? 'µg' : ['sugar', 'fiber', 'salt', 'saturatedFat'].includes(key) ? 'g' : 'mg';
 
 type MeatProfile = { animal: string; calories: number; protein: number; fat: number };
 const globalMeatProfiles: MeatProfile[] = [
@@ -2669,7 +2670,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
                 const dx = nativeEvent.pageX - start.x;
                 const dy = nativeEvent.pageY - start.y;
                 if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-                const nextPage = Math.max(0, Math.min(2, recipeNutritionPage + (dx < 0 ? 1 : -1)));
+                const nextPage = Math.max(0, Math.min(3, recipeNutritionPage + (dx < 0 ? 1 : -1)));
                 if (nextPage === recipeNutritionPage) return;
                 setRecipeNutritionPage(nextPage);
                 requestAnimationFrame(() => recipeNutritionPagerRef.current?.scrollTo({ x: nextPage * recipeNutritionWidth, animated: true }));
@@ -2691,7 +2692,12 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               <View style={[styles.recipeNutritionSwipeSlot, { width: Math.min(Dimensions.get('window').width - 84, 484) }]}><View style={styles.recipeNutritionSwipePage}>
                 <Text style={styles.todayRecipeDetailSection}>MINERALES</Text>
                 {Object.entries(selectedRecipeDetail.micros || {}).filter(([key, amount]) => mineralMicroKeys.includes(key) && typeof amount === 'number').length ? <View style={styles.recipeMicrosGrid}>{Object.entries(selectedRecipeDetail.micros || {}).filter(([key, amount]) => mineralMicroKeys.includes(key) && typeof amount === 'number').map(([key, amount]) => <View key={key} style={styles.recipeMicroCard}><Text style={styles.recipeMicroName}>{microDisplayName(key)}</Text><Text style={styles.recipeMicroAmount}>{Number(amount).toFixed(1)} {microDisplayUnit(key)}</Text></View>)}</View> : <Text style={styles.recipeMicrosEmpty}>Sin datos de minerales para esta receta.</Text>}
-                <Text style={styles.recipeNutritionSwipeHint}>← Desliza para volver a las vitaminas</Text>
+                <Text style={styles.recipeNutritionSwipeHint}>Desliza para ver otros nutrientes  →</Text>
+              </View></View>
+              <View style={[styles.recipeNutritionSwipeSlot, { width: Math.min(Dimensions.get('window').width - 84, 484) }]}><View style={styles.recipeNutritionSwipePage}>
+                <Text style={styles.todayRecipeDetailSection}>OTROS</Text>
+                {otherMicroKeys.some((key) => typeof selectedRecipeDetail.micros?.[key as keyof NonNullable<typeof selectedRecipeDetail.micros>] === 'number') ? <View style={styles.recipeMicrosGrid}>{otherMicroKeys.filter((key) => typeof selectedRecipeDetail.micros?.[key as keyof NonNullable<typeof selectedRecipeDetail.micros>] === 'number').map((key) => <View key={key} style={styles.recipeMicroCard}><Text style={styles.recipeMicroName}>{microDisplayName(key)}</Text><Text style={styles.recipeMicroAmount}>{Number(selectedRecipeDetail.micros?.[key as keyof NonNullable<typeof selectedRecipeDetail.micros>]).toFixed(1)} {microDisplayUnit(key)}</Text></View>)}</View> : <Text style={styles.recipeMicrosEmpty}>La ficha de esta receta todavía no contiene valores verificados de fósforo, azúcar, fibra, sal y grasas saturadas.</Text>}
+                <Text style={styles.recipeNutritionSwipeHint}>← Desliza para volver a los minerales</Text>
               </View></View>
             </ScrollView>
             <View style={styles.todayRecipeDetailPanel}><Text style={styles.todayRecipeDetailSection}>INGREDIENTES</Text>{getRecipeIngredientsForDisplay(selectedRecipeDetail).length ? <View style={styles.recipeIngredientList}>{getRecipeIngredientsForDisplay(selectedRecipeDetail).map((ingredient, index) => <Text key={`${selectedRecipeDetail.id}-ingredient-${index}`} style={styles.recipeIngredientLine}>•  {ingredient}</Text>)}</View> : <Text style={styles.todayRecipeDetailBody}>No se pudieron identificar ingredientes en el nombre ni en la preparación.</Text>}</View>
