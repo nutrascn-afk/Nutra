@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
@@ -67,6 +67,8 @@ export default function FriendsScreen() {
   const [weightHistory, setWeightHistory] = useState<Record<string, number>>({});
   const [measurementSystem, setMeasurementSystem] = useState<'metric' | 'imperial'>('metric');
   const [activePage, setActivePage] = useState(0);
+  const progressPagerRef = useRef<ScrollView>(null);
+  const progressTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = Math.max(260, Math.min(windowWidth - 76, 540));
@@ -120,7 +122,7 @@ export default function FriendsScreen() {
   }
 
   async function openFriend(person: Person) {
-    setBusy(true); setSelected(person); setMeals([]); setProgress(null); setMealHistory({}); setWeightHistory({}); setActivePage(0); setSelectedMeal(null); setDetailError(''); setShared(null);
+    setBusy(true); setSelected(person); setMeals([]); setProgress(null); setMealHistory({}); setWeightHistory({}); setActivePage(0); progressPagerRef.current?.scrollTo({ x: 0, animated: false }); progressTouchStart.current = null; setSelectedMeal(null); setDetailError(''); setShared(null);
     try {
       const result = await community('friend_detail', { friendId: person.id });
       setMeals(result.meals || []);
@@ -179,7 +181,17 @@ export default function FriendsScreen() {
 
           {busy ? <ActivityIndicator color="#E8FF64" /> : detailError ? <Text style={styles.notice}>{detailError}</Text> : shared === false ? <Text style={styles.muted}>Este usuario no ha activado la opción de compartir.</Text> : shared === true ? <>
             <View style={styles.pageTabs}><Text style={[styles.pageTab, activePage === 0 && styles.pageTabActive]}>01 · Lo que ha comido</Text><Text style={[styles.pageTab, activePage === 1 && styles.pageTabActive]}>02 · Gráficos</Text></View>
-            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} contentOffset={{x: activePage * cardWidth, y: 0}} style={{width: cardWidth}} contentContainerStyle={{alignItems:'flex-start'}}>
+            <ScrollView ref={progressPagerRef} horizontal pagingEnabled nestedScrollEnabled directionalLockEnabled scrollEnabled bounces={false} decelerationRate="fast" showsHorizontalScrollIndicator={false} onTouchStart={(event) => { progressTouchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }} onTouchEnd={(event) => {
+              const start = progressTouchStart.current;
+              progressTouchStart.current = null;
+              if (!start) return;
+              const dx = event.nativeEvent.pageX - start.x;
+              const dy = event.nativeEvent.pageY - start.y;
+              if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+              const nextPage = dx < 0 ? 1 : 0;
+              setActivePage(nextPage);
+              progressPagerRef.current?.scrollTo({ x: nextPage * cardWidth, animated: true });
+            }} onMomentumScrollEnd={(event) => setActivePage(Math.round(event.nativeEvent.contentOffset.x / cardWidth))} style={{width: cardWidth, flexGrow: 0, flexShrink: 0, ...(Platform.OS === 'web' ? { overflow: 'scroll' as const } : {})}} contentContainerStyle={{alignItems:'flex-start'}}>
               <View style={{width:cardWidth, paddingRight:12}}>
                 <Text style={styles.pageHeading}>Alimentación registrada</Text>
                 <Text style={styles.muted}>Pulsa cualquier comida para consultar sus macros y micronutrientes.</Text>
@@ -242,8 +254,8 @@ const styles = StyleSheet.create({
   arrow: { color: '#E8FF64', fontSize: 26 },
 
   detail: { marginTop: 10, padding: 16, backgroundColor: '#1A1B19', borderRadius: 16, gap: 10 },
-  friendProgressBackdrop: { flex:1, backgroundColor:'rgba(0,0,0,0.68)', justifyContent:'flex-end' },
-  friendProgressSheet: { width:'100%', height:'91%', backgroundColor:'#171815', borderTopLeftRadius:26, borderTopRightRadius:26, borderWidth:1, borderColor:'#414338', paddingHorizontal:20, paddingTop:10, paddingBottom:18, gap:12 },
+  friendProgressBackdrop: { flex:1, backgroundColor:'rgba(0,0,0,0.76)', justifyContent:'center', alignItems:'center', paddingHorizontal:18, paddingVertical:16 },
+  friendProgressSheet: { width:'100%', maxWidth:560, height:'88%', alignSelf:'center', backgroundColor:'#171815', borderRadius:26, borderWidth:1, borderColor:'#414338', paddingHorizontal:20, paddingTop:10, paddingBottom:18, gap:12, overflow:'hidden' },
   friendProgressGrip: { width:42, height:4, borderRadius:3, backgroundColor:'#62645A', alignSelf:'center', marginBottom:2 },
 
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
