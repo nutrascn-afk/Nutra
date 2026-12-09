@@ -373,7 +373,7 @@ const commonMicronutrients: Record<string, Micronutrients> = {
   'Cebolla': { vitaminA: 0, vitaminC: 7.4, vitaminD: 0, calcium: 23, iron: 0.21, potassium: 146 },
   'Ajo': { vitaminA: 0, vitaminC: 31.2, vitaminD: 0, calcium: 181, iron: 1.7, potassium: 401 },
   'Lechuga': { vitaminA: 370, vitaminC: 9.2, vitaminD: 0, calcium: 36, iron: 0.86, potassium: 194 },
-  'Lentejas cocidas': { vitaminA: 2, vitaminC: 1.5, vitaminD: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3 },
+  'Lentejas cocidas': { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 },
   'Garbanzos cocidos': { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5 },
   'Atún en agua': { vitaminA: 10, vitaminC: 0, vitaminD: 1.7, calcium: 11, iron: 1.3, potassium: 237 },
   'Banana': { vitaminA: 3, vitaminC: 8.7, vitaminD: 0, calcium: 5, iron: 0.26, potassium: 358 },
@@ -398,6 +398,19 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   const name = normalizeFoodName(food.name);
   const empty: Micronutrients = { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0, vitaminB12: 0, calcium: 0, iron: 0, potassium: 0, magnesium: 0, zinc: 0, phosphorus: 0, sugar: 0, fiber: 0, salt: 0, saturatedFat: 0 };
   let estimate: Micronutrients = empty;
+  const specificProfiles: { pattern: RegExp; values: Partial<Micronutrients> }[] = [
+    { pattern: /lenteja/, values: { vitaminA: 1, vitaminC: 1.5, vitaminD: 0, vitaminE: 0.11, vitaminB12: 0, calcium: 19, iron: 3.3, potassium: 369, magnesium: 36, zinc: 1.3, phosphorus: 180, sugar: 1.8, fiber: 7.9, salt: 0.01, saturatedFat: 0.05 } },
+    { pattern: /garbanzo/, values: { vitaminA: 1, vitaminC: 1.3, vitaminD: 0, vitaminE: 0.35, vitaminB12: 0, calcium: 49, iron: 2.9, potassium: 291, magnesium: 48, zinc: 1.5, phosphorus: 168, sugar: 4.8, fiber: 7.6, salt: 0.02, saturatedFat: 0.27 } },
+    { pattern: /espinaca/, values: { vitaminA: 469, vitaminC: 28.1, vitaminD: 0, vitaminE: 2.03, vitaminB12: 0, calcium: 99, iron: 2.71, potassium: 558, magnesium: 79, zinc: 0.53, phosphorus: 49, sugar: 0.42, fiber: 2.2, salt: 0.2, saturatedFat: 0.06 } },
+    { pattern: /zanahoria/, values: { vitaminA: 835, vitaminC: 5.9, vitaminD: 0, vitaminE: 0.66, vitaminB12: 0, calcium: 33, iron: 0.3, potassium: 320, magnesium: 12, zinc: 0.24, phosphorus: 35, sugar: 4.7, fiber: 2.8, salt: 0.17, saturatedFat: 0.03 } },
+    { pattern: /tomate/, values: { vitaminA: 42, vitaminC: 13.7, vitaminD: 0, vitaminE: 0.54, vitaminB12: 0, calcium: 10, iron: 0.27, potassium: 237, magnesium: 11, zinc: 0.17, phosphorus: 24, sugar: 2.6, fiber: 1.2, salt: 0.01, saturatedFat: 0.03 } },
+    { pattern: /brocoli/, values: { vitaminA: 31, vitaminC: 89.2, vitaminD: 0, vitaminE: 0.78, vitaminB12: 0, calcium: 47, iron: 0.73, potassium: 316, magnesium: 21, zinc: 0.41, phosphorus: 66, sugar: 1.7, fiber: 2.6, salt: 0.03, saturatedFat: 0.04 } },
+    { pattern: /arroz blanco cocido/, values: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.04, vitaminB12: 0, calcium: 10, iron: 0.2, potassium: 35, magnesium: 12, zinc: 0.49, phosphorus: 43, sugar: 0.05, fiber: 0.4, salt: 0.01, saturatedFat: 0.08 } },
+    { pattern: /avena/, values: { vitaminA: 0, vitaminC: 0, vitaminD: 0, vitaminE: 0.42, vitaminB12: 0, calcium: 54, iron: 4.72, potassium: 429, magnesium: 177, zinc: 3.97, phosphorus: 523, sugar: 0.99, fiber: 10.6, salt: 0.01, saturatedFat: 1.22 } },
+    { pattern: /aguacate/, values: { vitaminA: 7, vitaminC: 10, vitaminD: 0, vitaminE: 2.07, vitaminB12: 0, calcium: 12, iron: 0.55, potassium: 485, magnesium: 29, zinc: 0.64, phosphorus: 52, sugar: 0.66, fiber: 6.7, salt: 0.02, saturatedFat: 2.13 } },
+    { pattern: /banana|platano/, values: { vitaminA: 3, vitaminC: 8.7, vitaminD: 0, vitaminE: 0.1, vitaminB12: 0, calcium: 5, iron: 0.26, potassium: 358, magnesium: 27, zinc: 0.15, phosphorus: 22, sugar: 12.2, fiber: 2.6, salt: 0.01, saturatedFat: 0.11 } },
+  ];
+  const specific = specificProfiles.find(({ pattern }) => pattern.test(name))?.values;
 
   if (/^(agua|agua mineral|agua con gas)$/.test(name) || /refresco|cola|bebida energetica|bebida isotonica|caramelo|golosina|chuche/.test(name)) {
     estimate = empty;
@@ -453,7 +466,7 @@ function estimatedMicronutrientsForFood(food: NutritionFood): Micronutrients {
   estimate = { ...estimate, ...extended };
   const provided = { ...commonMicronutrients[food.name], ...commonMicronutrientsForAlias(name), ...food.micronutrients };
   return Object.fromEntries(micronutrientKeys.map((key) => {
-    const value = provided[key];
+    const value = specific?.[key] ?? provided[key];
     return [key, typeof value === 'number' && Number.isFinite(value) ? value : estimate[key]];
   })) as Micronutrients;
 }
@@ -469,9 +482,10 @@ function getMealMicronutrients(meal: Meal): Micronutrients {
     fat: meal.fat / factor,
   } : meal;
   const estimated = estimatedMicronutrientsForFood(per100);
+  const isCatalogueFood = commonFoods.some((food) => normalizeFoodName(food.name) === normalizeFoodName(meal.name));
   return Object.fromEntries(micronutrientKeys.map((key) => {
     const value = existing[key];
-    if (typeof value === 'number' && Number.isFinite(value)) return [key, value];
+    if (!isCatalogueFood && typeof value === 'number' && Number.isFinite(value)) return [key, value];
     return [key, (estimated[key] ?? 0) * factor];
   })) as Micronutrients;
 }
@@ -2655,9 +2669,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
         </View>
       </Modal>
       <Modal visible={selectedMealDetail !== null} transparent animationType="fade" onRequestClose={() => setSelectedMealDetail(null)}>
-        <View style={[styles.modalBackdrop, { paddingHorizontal: 0, paddingVertical: 0, justifyContent: 'flex-start', backgroundColor: '#10110F' }]}>
-          <Pressable style={[StyleSheet.absoluteFill, { zIndex: 0 }]} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
-          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={[styles.detailModalScroll, { maxHeight: '100%', height: '100%', flex: 1, transform: [], borderRadius: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }]} contentContainerStyle={styles.detailModalCard}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedMealDetail(null)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
+          <SwipeDismissScrollView onSwipeDismiss={() => setSelectedMealDetail(null)} style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingRow}>
                 <View style={styles.modalMark}><Text style={styles.modalMarkText}>{selectedMealDetail ? foodIconFor(selectedMealDetail.name) : '✳'}</Text></View>
@@ -2721,7 +2735,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
                     <View style={styles.healthScore}><Text style={styles.healthScoreNumber}>{rating.score}</Text><Text style={styles.healthScoreOutOf}>/10</Text></View>
                     <View style={styles.healthCopy}><Text style={styles.detailEyebrow}>VALORACIÓN ORIENTATIVA</Text><Text style={styles.healthReason}>{rating.reason}</Text></View>
                   </View>
-                  <Text style={styles.detailDisclaimer}>Estimación según el tipo de alimento y los datos disponibles. Los micronutrientes que la fuente no aporta se muestran como 0 estimado. No considera siempre fibra, azúcares, sodio ni la preparación.</Text>
+                  <Text style={styles.detailDisclaimer}>Valores de referencia por 100 g y estimaciones específicas por alimento. Pueden variar por variedad, marca, cocción y escurrido; los valores estimados no sustituyen un análisis o una etiqueta del producto.</Text>
                 </>
               );
             })()}
