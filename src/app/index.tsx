@@ -1151,6 +1151,7 @@ export default function HomeScreen() {
   const metricsPagerRef = useRef<ScrollViewInstance | null>(null);
   const metricsPageIndexRef = useRef(0);
   const metricsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
+  const mealTabsTouchStart = useRef<{ x: number; y: number; page: number } | null>(null);
   const [metricsScrollX] = useState(() => new Animated.Value(0));
   const [weekSlide] = useState(() => new Animated.Value(0));
   const [weekDayScales] = useState(() => Array.from({ length: 7 }, () => new Animated.Value(1)));
@@ -2322,7 +2323,7 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
           {!!insulinProfile.clinicianInsulinPlan?.trim() && <View style={styles.clinicianPlanSummary}><Text style={styles.clinicianPlanSummaryTitle}>Referencia de tu profesional</Text><Text style={styles.clinicianPlanSummaryText}>{insulinProfile.clinicianInsulinPlan}</Text></View>}
           <Text style={styles.insulinSummaryCaution}>Nutra solo muestra el texto que guardaste; no lo interpreta ni calcula dosis. Sigue exactamente la pauta de tu profesional y confirma carbohidratos y raciones.</Text>
         </View>}
-        <ScrollView horizontal scrollEnabled alwaysBounceHorizontal directionalLockEnabled nestedScrollEnabled keyboardShouldPersistTaps="handled" decelerationRate="fast" scrollEventThrottle={16} showsHorizontalScrollIndicator={Platform.OS === "web"} style={[styles.mealTabsScroll, Platform.OS === "web" ? ({ overflowX: "auto", overflowY: "hidden", touchAction: "pan-x", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" } as any) : null]} contentContainerStyle={[styles.mealTabs, Platform.OS === "web" ? ({ width: "max-content", minWidth: "max-content" } as any) : null]}>
+        <View style={styles.mealTabsScroll} onTouchStart={({ nativeEvent }) => { mealTabsTouchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY, page: mealCategories.findIndex((item) => item.name === selectedCategory) }; }} onTouchEnd={({ nativeEvent }) => { const start = mealTabsTouchStart.current; mealTabsTouchStart.current = null; if (!start) return; const dx = nativeEvent.pageX - start.x; const dy = nativeEvent.pageY - start.y; if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.25) return; const next = Math.max(0, Math.min(mealCategories.length - 1, start.page + (dx < 0 ? 1 : -1))); if (next !== start.page) setSelectedCategory(mealCategories[next].name); }}><View style={styles.mealTabs}>
           {mealCategories.map((category, index) => (
             <Pressable key={category.name} onPress={() => setSelectedCategory(category.name)} style={styles.mealTabSlot}>
               <Animated.View style={[styles.mealTab, selectedCategory === category.name && styles.mealTabActive, { transform: [{ scale: mealTabScales[index] }] }]}>
@@ -2335,9 +2336,9 @@ phosphorus: Number.isFinite(findNutrient(['305', '1009'], ['phosphorus'])) ? fin
               ]} />
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
-        <View style={styles.mealCard}>
+        <View style={styles.mealCard}
           <View style={styles.mealSummaryHeader}>
             <View>
               <Text style={styles.mealTitle}>{selectedCategory}</Text>
@@ -3006,10 +3007,10 @@ const styles = StyleSheet.create({
   clinicianPlanSummary: { marginTop: 9, padding: 10, borderRadius: 11, backgroundColor: '#121310', borderWidth: 1, borderColor: '#353630' },
   clinicianPlanSummaryTitle: { color: '#E8FF64', fontSize: 8, fontWeight: '800' },
   clinicianPlanSummaryText: { color: '#D6D8CF', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch' },
-  mealTabs: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', minWidth: 440, gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 7 },
-  mealTabSlot: { minWidth: 76, height: 60, alignItems: 'center', position: 'relative' },
-  mealTab: { minWidth: 76, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 23, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 15 },
+  mealTabsScroll: { width: '100%', flexGrow: 0, flexShrink: 0, alignSelf: 'stretch', overflow: 'hidden' },
+  mealTabs: { width: '100%', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5, paddingHorizontal: 2, paddingBottom: 4, paddingTop: 7 },
+  mealTabSlot: { flex: 1, minWidth: 0, height: 60, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  mealTab: { width: '100%', minWidth: 0, alignItems: 'center', justifyContent: 'center', height: 43, borderRadius: 18, backgroundColor: '#1C1D1B', borderWidth: 1, borderColor: '#222320', paddingHorizontal: 3 },
   webInput: { fontSize: 16 },
   mealTabActive: { backgroundColor: 'transparent', borderColor: '#E8FF64' },
   mealTabText: { color: '#898B83', fontSize: 11, fontWeight: '500' },
