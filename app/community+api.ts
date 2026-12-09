@@ -190,7 +190,7 @@ async function friendAction(body: Record<string, unknown>, user: CommunityUser, 
   if (action === 'search_people') {
     const query = typeof body.query === 'string' ? body.query.trim().slice(0, 60) : '';
     if (query.length < 2) return Response.json({ people: [] });
-    const response = await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path&is_private=eq.false&id=neq.${user.id}&display_name=ilike.*${encodeURIComponent(query.replace(/[,%_]/g, ''))}*&order=display_name.asc&limit=20`, settings);
+    const response = await serviceRequest(`/rest/v1/profiles?select=id,display_name,avatar_path&is_private=eq.false&id=neq.${user.id}&display_name=ilike.*${encodeURIComponent(query.replace(/[^\\p{L}\\p{N} ]/gu, ''))}*&order=display_name.asc&limit=20`, settings);
     if (!response.ok) return Response.json({ message: 'No se pudo buscar usuarios.' }, { status: 502 });
     const rows = await response.json();
     const relations = await serviceRequest(`/rest/v1/friendships?select=requester_id,addressee_id,status&or=(requester_id.eq.${user.id},addressee_id.eq.${user.id})`, settings);
