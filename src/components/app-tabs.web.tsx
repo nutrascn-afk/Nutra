@@ -60,6 +60,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
+    maxWidth: 420,
+    alignSelf: 'center',
     bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
     height: 64,
     paddingTop: 0,
