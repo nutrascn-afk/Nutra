@@ -675,7 +675,7 @@ export default function SocialScreen() {
         <View style={styles.communityFeedHeading}><Text style={styles.communityFeedTitle}>Recetas de la comunidad</Text></View>
         <View style={styles.feedTabs}>
           <Pressable onPress={() => changeFeedPage(0)} style={[styles.feedTab, feedPage === 0 && styles.feedTabActive]}><Text style={[styles.feedTabText, feedPage === 0 && styles.feedTabTextActive]}>Públicas</Text></Pressable>
-          <Pressable onPress={() => changeFeedPage(1)} style={[styles.feedTab, feedPage === 1 && styles.feedTabActive]}><Text style={[styles.feedTabText, feedPage === 1 && styles.feedTabTextActive]}>Amigos</Text></Pressable>
+          <Pressable onPress={() => changeFeedPage(1)} style={[styles.feedTab, feedPage === 1 && styles.feedTabActive]}><Text style={[styles.feedTabText, feedPage === 1 && styles.feedTabTextActive]}>Siguiendo</Text></Pressable>
         </View>
         <View style={styles.searchBox}><Text style={styles.searchIcon}>⌕</Text><TextInput value={searchQuery} onChangeText={(value) => { setSearchQuery(value); setFeedLimit(12); }} placeholder="Busca por receta, ingrediente o tipo" placeholderTextColor="#777A70" style={styles.searchInput} returnKeyType="search" /><Pressable accessibilityLabel="Borrar búsqueda" onPress={() => setSearchQuery('')}><Text style={styles.clearSearch}>{searchQuery ? '×' : ''}</Text></Pressable></View>
         <View style={styles.feedSlotFilters}>
