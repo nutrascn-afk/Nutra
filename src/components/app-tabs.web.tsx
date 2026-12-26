@@ -8,6 +8,17 @@ const titles = {
   profile: { es: 'Perfil', en: 'Profile', fr: 'Profil', de: 'Profil', it: 'Profilo', pt: 'Perfil' },
 };
 
+function HomeGlyph({ color }: { color: string }) {
+  return (
+    <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 2 }}>
+      <View style={{ position: 'absolute', top: 3, width: 14, height: 14, borderLeftWidth: 2, borderTopWidth: 2, borderColor: color, transform: [{ rotate: '45deg' }] }} />
+      <View style={{ width: 15, height: 12, borderWidth: 2, borderBottomWidth: 0, borderColor: color, borderTopLeftRadius: 2, borderTopRightRadius: 2, alignItems: 'center', justifyContent: 'flex-end' }}>
+        <View style={{ width: 4, height: 7, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: color }} />
+      </View>
+    </View>
+  );
+}
+
 function PeopleGlyph({ color }: { color: string }) {
   return (
     <View style={{ width: 24, height: 24, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>
@@ -19,6 +30,20 @@ function PeopleGlyph({ color }: { color: string }) {
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
         <View style={{ width: 10, height: 7, marginTop: 2, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: color }} />
       </View>
+    </View>
+  );
+}
+
+function ProgressGlyph({ color }: { color: string }) {
+  return (
+    <View style={{ width: 24, height: 24, justifyContent: 'flex-end', paddingBottom: 3 }}>
+      <View style={{ position: 'absolute', left: 3, top: 3, width: 17, height: 14, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: color }} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 14, marginHorizontal: 6 }}>
+        <View style={{ width: 3, height: 6, borderRadius: 1, backgroundColor: color }} />
+        <View style={{ width: 3, height: 10, borderRadius: 1, backgroundColor: color }} />
+        <View style={{ width: 3, height: 13, borderRadius: 1, backgroundColor: color }} />
+      </View>
+      <View style={{ position: 'absolute', left: 6, top: 7, width: 13, height: 2, borderRadius: 2, backgroundColor: color, transform: [{ rotate: '-25deg' }] }} />
     </View>
   );
 }
@@ -39,11 +64,11 @@ export default function AppTabsWeb() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#E8FF64',
-        tabBarInactiveTintColor: '#A3A69C',
+        tabBarActiveTintColor: '#B7F36B',
+        tabBarInactiveTintColor: '#A1A1AA',
         tabBarShowLabel: true,
-        tabBarLabelStyle: { fontSize: 9, lineHeight: 12, fontWeight: '600', marginBottom: 2 },
-        tabBarItemStyle: { minWidth: 0, paddingTop: 5 },
+        tabBarLabelStyle: { fontSize: 10, lineHeight: 13, fontWeight: '600', marginBottom: 2 },
+        tabBarItemStyle: { minWidth: 0, paddingTop: 5, flex: 1 },
         tabBarStyle: {
           position: 'absolute',
           left: 12,
@@ -51,13 +76,14 @@ export default function AppTabsWeb() {
           bottom: 8,
           maxWidth: 420,
           alignSelf: 'center',
-          height: 64,
-          paddingTop: 3,
+          height: 66,
+          paddingTop: 4,
           paddingBottom: 4,
-          borderRadius: 32,
+          paddingHorizontal: 5,
+          borderRadius: 33,
           borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.22)',
-          backgroundColor: 'rgba(25,27,24,0.96)',
+          borderColor: 'rgba(255,255,255,0.16)',
+          backgroundColor: 'rgba(23,25,27,0.98)',
           elevation: 12,
           shadowColor: '#000000',
           shadowOpacity: 0.32,
@@ -70,7 +96,7 @@ export default function AppTabsWeb() {
         name="index"
         options={{
           title: titles.today[language],
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 22, lineHeight: 25 }}>⌂</Text>,
+          tabBarIcon: ({ color }) => <HomeGlyph color={color} />,
         }}
       />
       <Tabs.Screen
@@ -84,11 +110,13 @@ export default function AppTabsWeb() {
         name="analysis"
         options={{
           title: titles.progress[language],
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 20, lineHeight: 24 }}>🔥</Text>,
+          tabBarIcon: ({ color }) => <ProgressGlyph color={color} />,
         }}
       />
-      <Tabs.Screen name="explore" options={{ href: null }} />
-      <Tabs.Screen name="friends" options={{ href: null }} />
+      {/* Hide these routes from the bar without disabling their hrefs.
+          They remain reachable from the Social and Progress screens. */}
+      <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
       <Tabs.Screen
         name="profile"
         options={{
@@ -96,10 +124,10 @@ export default function AppTabsWeb() {
           tabBarIcon: ({ color }) => <ProfileGlyph color={color} />,
         }}
       />
-      <Tabs.Screen name="privacy" options={{ href: null }} />
-      <Tabs.Screen name="micronutrients" options={{ href: null }} />
-      <Tabs.Screen name="moderation" options={{ href: null }} />
-      <Tabs.Screen name="_sitemap" options={{ href: null }} />
+      <Tabs.Screen name="privacy" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="micronutrients" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="moderation" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="_sitemap" options={{ tabBarButton: () => null }} />
     </Tabs>
   );
 }
