@@ -116,8 +116,8 @@ export default function AppTabsWeb() {
       />
       {/* Hide these routes from the bar without disabling their hrefs.
           They remain reachable from the Social and Progress screens. */}
-      <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="explore" options={{ tabBarButton: () => null, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="friends" options={{ tabBarButton: () => null, tabBarStyle: { display: "none" } }} />
       <Tabs.Screen
         name="profile"
         options={{
