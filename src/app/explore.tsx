@@ -305,7 +305,7 @@ export default function TabTwoScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#10110F' },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: Platform.OS === 'web' ? 148 : 40 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 40 },
   eyebrow: { color: '#9B9D94', fontSize: 9, letterSpacing: 1.8, fontWeight: '800' },
   title: { color: '#F3F4EE', fontSize: 30, fontWeight: '700', letterSpacing: -0.7, marginTop: 8 },
   subtitle: { color: '#9B9D94', fontSize: 12, marginTop: 6, marginBottom: 19 },
