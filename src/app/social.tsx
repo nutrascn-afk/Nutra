@@ -16,6 +16,7 @@ import { getUserContentSafetyIssue } from '../data/contentSafety';
 import { isSupabaseConfigured, supabase } from '../components/supabase';
 
 type DraftRecipe = { name: string; ingredients: string; instructions: string; image?: string; private: boolean; commentsEnabled: boolean; mealSlot: MealSlot };
+type FriendPreview = { id: string; display_name: string; username: string; avatar_path?: string | null };
 const recipeFile = () => getNutraFilePath('nutra-recipes.json');
 const profileFile = () => getNutraFilePath('nutra-profile.json');
 const reportsFile = () => getNutraFilePath('nutra-community-reports.json');
@@ -107,6 +108,8 @@ export default function SocialScreen() {
   const [followedAuthors, setFollowedAuthors] = useState<string[]>([]);
   const [blockedAuthors, setBlockedAuthors] = useState<string[]>([]);
   const [feedPage, setFeedPage] = useState<0 | 1>(0);
+  const [friendPreview, setFriendPreview] = useState<FriendPreview[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(true);
   const [activeMealSlot, setActiveMealSlot] = useState<MealSlot | null>(null);
   const [dietaryPattern, setDietaryPattern] = useState<DietaryPattern>('omnivore');
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,6 +137,31 @@ export default function SocialScreen() {
   const ingredientAnalysis = useMemo(() => analyzeRecipeIngredients(draft.ingredients), [draft.ingredients]);
   const [feedTranslation] = useState(() => new Animated.Value(0));
   const [feedSlotScales] = useState(() => Array.from({ length: 6 }, () => new Animated.Value(1)));
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const loadFriendPreview = async () => {
+      setFriendsLoading(true);
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) { if (active) setFriendPreview([]); return; }
+        let authorName = 'Usuario Nutra';
+        const path = profileFile();
+        if (path && (await FileSystem.getInfoAsync(path)).exists) {
+          try { authorName = JSON.parse(await FileSystem.readAsStringAsync(path)).name?.trim() || authorName; } catch { /* Keep fallback. */ }
+        }
+        const authHeaders = { Authorization: 'Bearer ' + sessionData.session.access_token };
+        await supabase.functions.invoke('community', { body: { action: 'ensure_profile', authorName }, headers: authHeaders });
+        const { data, error } = await supabase.functions.invoke('community', { body: { action: 'friends_overview' }, headers: authHeaders });
+        if (error) throw error;
+        if (active) setFriendPreview(Array.isArray(data?.friends) ? data.friends : []);
+      } catch { if (active) setFriendPreview([]); }
+      finally { if (active) setFriendsLoading(false); }
+    };
+    void loadFriendPreview();
+    return () => { active = false; };
+  }, []));
+
   useEffect(() => {
     feedSlotScales.forEach((scale, index) => {
       Animated.spring(scale, { toValue: (index === 0 ? activeMealSlot === null : mealSlots[index - 1] === activeMealSlot) ? 1.06 : 0.94, friction: 6, tension: 130, useNativeDriver: true }).start();
