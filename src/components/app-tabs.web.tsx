@@ -88,7 +88,8 @@ const styles = StyleSheet.create({
   glassHighlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.32)' },
   glassLowerSheen: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   glassEdge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.035)' },
-  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
+  // Four visible tabs occupy four identical 25% slots, independent of label/icon width.
+  item: { flexGrow: 0, flexShrink: 0, flexBasis: '25%', width: '25%', maxWidth: '25%', minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
   label: { fontSize: 9, lineHeight: 12, fontWeight: '600', marginBottom: 0 },
