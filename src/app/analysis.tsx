@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
@@ -323,9 +323,9 @@ export default function AnalysisScreen() {
             <View style={{ flexDirection: 'row', gap: 4, marginTop: 12 }}>
               {['S','M','T','W','T','F','S'].map((day, i) => <View key={i} style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: i < Math.min(7,currentStreak) ? '#A6F04A' : '#292B27', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i < Math.min(7,currentStreak) ? '#171815' : '#777970', fontSize: 7, fontWeight: '800' }}>{day}</Text></View>)}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ver calendario de racha" onPress={() => router.push('/explore')} style={{ marginTop: 14, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 10, backgroundColor: '#242620' }}>
+            <Link href="/explore" asChild><Pressable accessibilityRole="link" accessibilityLabel="Ver calendario de racha" hitSlop={10} style={{ marginTop: 14, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 10, backgroundColor: '#242620' }}>
               <Text style={{ color: '#E8E9E2', fontSize: 9, fontWeight: '700' }}>View calendar →</Text>
-            </Pressable>
+            </Pressable></Link>
           </View>
         </View>
 
