@@ -64,7 +64,6 @@ export default function AppTabs() {
     progress: { es: 'Progreso', en: 'Progress', fr: 'Progrès', de: 'Fortschritt', it: 'Progressi', pt: 'Progresso' },
     analysis: { es: 'Análisis', en: 'Analysis', fr: 'Analyse', de: 'Analyse', it: 'Analisi', pt: 'Análise' },
     profile: { es: 'Perfil', en: 'Profile', fr: 'Profil', de: 'Profil', it: 'Profilo', pt: 'Perfil' },
-    friends: { es: 'Amigos', en: 'Friends', fr: 'Amis', de: 'Freunde', it: 'Amici', pt: 'Amigos' },
   };
 
   // NativeTabs no gestiona de forma fiable la selección de rutas en web.
@@ -79,7 +78,7 @@ export default function AppTabs() {
         <Tabs.Screen name="explore" options={{ title: labels.progress[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▦</Text> }} />
         <Tabs.Screen name="analysis" options={{ title: labels.analysis[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▥</Text> }} />
         <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social', tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◎</Text> }} />
-        <Tabs.Screen name="friends" options={{ title: labels.friends[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>♧</Text> }} />
+        <Tabs.Screen name="friends" options={{ href: null }} />
         <Tabs.Screen name="profile" options={{ title: labels.profile[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◉</Text> }} />
       </Tabs>
     );
@@ -107,10 +106,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>{language === 'de' ? 'Community' : 'Social'}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="groups" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="friends">
-        <NativeTabs.Trigger.Label>{labels.friends[language]}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.2" md="group" />
-      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="friends" hidden />
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{labels.profile[language]}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
