@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as FileSystem from '../components/nutra-file-system';
 import { getNutraFilePath } from '../components/auth-session';
 import { supabase } from '../components/supabase';
@@ -116,6 +116,8 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
 
 
 export default function FriendsScreen() {
+  const routeParams = useLocalSearchParams<{ friendId?: string | string[] }>();
+  const friendId = Array.isArray(routeParams.friendId) ? routeParams.friendId[0] : routeParams.friendId;
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
   const [friends, setFriends] = useState<Person[]>([]);
@@ -167,14 +169,22 @@ export default function FriendsScreen() {
       setFriends(result.friends || []);
       setIncoming(result.incoming || []);
       setSharing(Boolean(result.sharing));
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudieron cargar los amigos.'); }
+      return (result.friends || []) as Person[];
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudieron cargar los amigos.'); return [] as Person[]; }
     finally { setLoading(false); }
   }, []);
 
   useFocusEffect(useCallback(() => {
-    void refresh();
-    return undefined;
-  }, [refresh]));
+    let active = true;
+    void (async () => {
+      const loadedFriends = await refresh();
+      if (!active || !friendId) return;
+      const person = loadedFriends.find((item) => item.id === friendId);
+      if (person) await openFriend(person);
+      else if (active) setNotice('No se ha encontrado ese amigo en tu lista.');
+    })();
+    return () => { active = false; };
+  }, [refresh, friendId]));
 
   async function searchPeople(value: string) {
     setQuery(value);
