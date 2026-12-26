@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAppLanguage } from './locale';
 
 const titles = {
@@ -18,6 +18,11 @@ function PeopleGlyph({ focused }: { focused: boolean }) {
     <View style={{ alignItems: 'center', width: 11 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 11, height: 8, marginTop: 2, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: color }} /></View>
     <View style={{ alignItems: 'center', width: 11, marginTop: 3 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} /><View style={{ width: 10, height: 7, marginTop: 2, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: color }} /></View>
   </View>;
+}
+
+function ProfileGlyph({ focused }: { focused: boolean }) {
+  const color = focused ? '#E8FF64' : '#A3A69C';
+  return <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center', gap: 2 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 15, height: 9, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: color }} /></View>;
 }
 
 function GlassBackground() {
@@ -41,7 +46,7 @@ export default function AppTabsWeb() {
       <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
       <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
       <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="♙" focused={focused} /> }} />
+      <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <ProfileGlyph focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="micronutrients" options={{ href: null }} />
       <Tabs.Screen name="moderation" options={{ href: null }} />
