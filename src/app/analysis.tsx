@@ -323,9 +323,9 @@ export default function AnalysisScreen() {
             <View style={{ flexDirection: 'row', gap: 4, marginTop: 12 }}>
               {['S','M','T','W','T','F','S'].map((day, i) => <View key={i} style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: i < Math.min(7,currentStreak) ? '#A6F04A' : '#292B27', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i < Math.min(7,currentStreak) ? '#171815' : '#777970', fontSize: 7, fontWeight: '800' }}>{day}</Text></View>)}
             </View>
-            <Link href="/explore" asChild><Pressable accessibilityRole="link" accessibilityLabel="Ver calendario de racha" hitSlop={10} style={{ marginTop: 14, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 10, backgroundColor: '#242620' }}>
-              <Text style={{ color: '#E8E9E2', fontSize: 9, fontWeight: '700' }}>View calendar →</Text>
-            </Pressable></Link>
+            <Link href="/explore" accessibilityRole="link" style={{ marginTop: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#242620', overflow: 'hidden' }}>
+              <Text style={{ color: '#E8E9E2', fontSize: 10, fontWeight: '800' }}>Ver calendario →</Text>
+            </Link>
           </View>
         </View>
 
