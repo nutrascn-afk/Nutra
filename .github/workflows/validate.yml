@@ -13,7 +13,7 @@ jobs:
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://hkjtngzxvvquhfiqkcoc.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_h9VyJFgGM_YFMObYDs0puw_NKf882Sk' }}
-      EXPO_PUBLIC_CONTENT_SAFETY_API_URL: ${{ vars.EXPO_PUBLIC_CONTENT_SAFETY_API_URL || 'https://nutra-estrada-sergio.expo.app' }}
+      EXPO_PUBLIC_COMMUNITY_MODERATOR_EMAILS: ${{ vars.EXPO_PUBLIC_COMMUNITY_MODERATOR_EMAILS || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

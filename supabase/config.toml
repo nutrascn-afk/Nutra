@@ -1,0 +1,13 @@
+project_id = "hkjtngzxvvquhfiqkcoc"
+
+[functions.analyze-dish]
+verify_jwt = true
+
+[functions.community]
+verify_jwt = true
+
+[functions.moderate-content]
+verify_jwt = true
+
+[functions.moderation-queue]
+verify_jwt = true
