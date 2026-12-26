@@ -413,11 +413,15 @@ export default function AuthGate({ onAuthenticated, passwordRecoveryEmail }: Aut
     SecureStore.getItemAsync(AUTH_SESSION_KEY)
       .then(async (value) => {
         if (!mounted) return;
-        if (value === 'complete') {
+        if (value === 'complete' && !isSupabaseConfigured) {
           onAuthenticated();
           return;
         }
-        const account = value ? await restoreLocalAccountSession() : null;
+        // When Supabase is configured, only a server-validated Auth user can
+        // restore a session. Legacy local-only sessions must never unlock routes.
+        const account = isSupabaseConfigured
+          ? await restoreLocalAccountSession()
+          : value && value !== 'complete' ? await restoreLocalAccountSession() : null;
         if (mounted && account) {
           const preferences = await loadLocalePreferences();
           if (preferences) { setLanguage(preferences.language); setAppLanguage(preferences.language); setMeasurementSystem(preferences.measurementSystem); }

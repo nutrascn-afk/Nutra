@@ -473,14 +473,16 @@ export async function savePersonalizationData(data: PersonalizationData) {
 
 export async function restoreLocalAccountSession() {
   if (isSupabaseConfigured) {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      const account: LocalEmailAccount = { id: session.user.id, email: session.user.email || '', name: String(session.user.user_metadata?.display_name || session.user.user_metadata?.name || session.user.email || 'Nutra User').trim() };
-      activeAccountId = account.id;
-      await prepareAccountData(account);
-      await restoreCloudAccountData(account.id).catch(() => undefined);
-      return account;
-    }
+    // A cached session alone is not proof of identity. Ask Auth to validate it
+    // before allowing access to any private Nutra screen or account data.
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (!user) return null;
+    const account: LocalEmailAccount = { id: user.id, email: user.email || '', name: String(user.user_metadata?.display_name || user.user_metadata?.name || user.email || 'Nutra User').trim() };
+    activeAccountId = account.id;
+    await prepareAccountData(account);
+    await restoreCloudAccountData(account.id).catch(() => undefined);
+    return account;
   }
   const saved = await SecureStore.getItemAsync(AUTH_SESSION_KEY);
   if (!saved || saved === 'complete') return null;
