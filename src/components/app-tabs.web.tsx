@@ -62,14 +62,14 @@ export default function AppTabsWeb() {
 
   return (
     <Tabs
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarStyle: ['friends', 'explore'].includes(route.name) ? { display: 'none' } : {
         tabBarActiveTintColor: '#B7F36B',
         tabBarInactiveTintColor: '#A1A1AA',
         tabBarShowLabel: true,
         tabBarLabelStyle: { fontSize: 10, lineHeight: 13, fontWeight: '600', marginBottom: 2 },
         tabBarItemStyle: { minWidth: 0, paddingTop: 5, flex: 1 },
-        tabBarStyle: {
           position: 'absolute',
           left: 12,
           right: 12,
@@ -90,7 +90,7 @@ export default function AppTabsWeb() {
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 5 },
         },
-      }}
+      })}
     >
       <Tabs.Screen
         name="index"
@@ -115,8 +115,8 @@ export default function AppTabsWeb() {
       />
       {/* Hide these routes from the bar without disabling their hrefs.
           They remain reachable from the Social and Progress screens. */}
-      <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="explore" options={{ tabBarButton: () => null, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="friends" options={{ tabBarButton: () => null, tabBarStyle: { display: "none" } }} />
       <Tabs.Screen
         name="profile"
         options={{

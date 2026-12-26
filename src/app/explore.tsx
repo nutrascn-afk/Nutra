@@ -5,7 +5,7 @@ import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { getNutraFilePath } from '../components/auth-session';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 
@@ -43,6 +43,7 @@ function streakLength(days: string[]) {
 }
 
 export default function TabTwoScreen() {
+  const router = useRouter();
   const fontsLoaded = useNutraFonts();
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
   const [checkIns, setCheckIns] = useState<string[]>([]);
@@ -134,6 +135,10 @@ export default function TabTwoScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10, backgroundColor: '#0C0D0B' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar calendario y volver" onPress={() => router.back()} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#20221D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#E8FF64', fontSize: 23, lineHeight: 26 }}>‹</Text></Pressable>
+        <Text style={{ color: '#F3F4EE', fontSize: 15, fontWeight: '800', marginLeft: 12 }}>Calendario y racha</Text>
+      </View>
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>NUTRA  /  CONSTANCIA</Text>
         <Text style={styles.title}>Tu racha</Text>
@@ -300,7 +305,7 @@ export default function TabTwoScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#10110F' },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: Platform.OS === 'web' ? 148 : 40 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 40 },
   eyebrow: { color: '#9B9D94', fontSize: 9, letterSpacing: 1.8, fontWeight: '800' },
   title: { color: '#F3F4EE', fontSize: 30, fontWeight: '700', letterSpacing: -0.7, marginTop: 8 },
   subtitle: { color: '#9B9D94', fontSize: 12, marginTop: 6, marginBottom: 19 },
