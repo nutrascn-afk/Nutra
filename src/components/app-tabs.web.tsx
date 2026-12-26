@@ -62,8 +62,9 @@ export default function AppTabsWeb() {
 
   return (
     <Tabs
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarStyle: ['friends', 'explore'].includes(route.name) ? { display: 'none' } : {
         tabBarActiveTintColor: '#B7F36B',
         tabBarInactiveTintColor: '#A1A1AA',
         tabBarShowLabel: true,
@@ -90,7 +91,7 @@ export default function AppTabsWeb() {
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 5 },
         },
-      }}
+      })}
     >
       <Tabs.Screen
         name="index"
