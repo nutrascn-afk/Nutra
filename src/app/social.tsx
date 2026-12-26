@@ -10,7 +10,6 @@ import { SwipeDismissScrollView } from '../components/SwipeDismissScrollView';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { getNutraDirectoryPath, getNutraFilePath, writeNutraFile } from '../components/auth-session';
 import { addRecipeMealToToday } from '../data/recipeMealLog';
-import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
 import { analyzeRecipeIngredients, completeRecipeMicros, detectPotentialRecipeAllergens, dietaryPatterns, generateRecipeLibrary, mealSlots, recipeFitsDiet, shuffleRecipes, type CommunityRecipe as Recipe, type RecipeComment, type DietaryPattern, type MealSlot, type MicroKey } from '../data/socialRecipes';
 import { getUserContentSafetyIssue } from '../data/contentSafety';
 import { isSupabaseConfigured, supabase } from '../components/supabase';
@@ -50,12 +49,18 @@ const microFields: { key: MicroKey; label: string; unit: string }[] = [
 const normalizeSocialSearch = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 const isSharedRecipeId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 async function callCommunityApi(action: string, payload: Record<string, unknown>) {
-  const endpoint = getNutraApiUrl('community');
-  if (!endpoint) throw new Error('El servidor de comunidad no está conectado.');
-  const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...await getNutraApiAuthHeaders() }, body: JSON.stringify({ action, ...payload }) });
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(typeof result?.message === 'string' ? result.message : 'No se pudo completar la acción de comunidad.');
-  return result;
+  const { data, error } = await supabase.functions.invoke('community', { body: { action, ...payload } });
+  if (error) {
+    let message = error.message || 'No se pudo completar la acción de comunidad.';
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response) {
+      const result = await context.clone().json().catch(() => null) as { message?: unknown } | null;
+      if (typeof result?.message === 'string') message = result.message;
+    }
+    throw new Error(message);
+  }
+  if (!data) throw new Error('El servidor de comunidad devolvió una respuesta vacía.');
+  return data;
 }
 function mapSharedRecipe(row: any, likes: string[], likeCount: number, comments: RecipeComment[], userId: string): Recipe {
   const nutrition = row.nutrition && typeof row.nutrition === 'object' ? row.nutrition : {};

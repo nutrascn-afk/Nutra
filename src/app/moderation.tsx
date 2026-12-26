@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
-import { getNutraApiAuthHeaders, getNutraApiUrl } from '../data/nutraApi';
+import { supabase } from '../components/supabase';
 
 type ReportTarget = { kind: 'recipe' | 'comment'; id: string; title?: string; author_name?: string; ingredients?: string; instructions?: string; image_path?: string; body?: string; moderation_status?: string };
 type Report = { id: string; target_ref?: string | null; reason: string; status: 'open' | 'reviewing'; created_at: string; target: ReportTarget | null };
@@ -24,19 +24,21 @@ function showModerationAlert(title: string, message: string, onConfirm?: () => v
 }
 
 async function requestModeration(method: 'GET' | 'POST', data?: Record<string, string>) {
-  const endpoint = getNutraApiUrl('moderation-queue');
-  if (!endpoint) throw new Error('El servidor de moderación no está conectado.');
-  const response = await fetch(endpoint, {
+  const { data: result, error } = await supabase.functions.invoke('moderation-queue', {
     method,
-    headers: { ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}), ...await getNutraApiAuthHeaders() },
-    ...(data ? { body: JSON.stringify(data) } : {}),
+    ...(data ? { body: data } : {}),
   });
-  const raw = await response.text();
-  let result: { message?: unknown; reports?: unknown } | null = null;
-  try { result = JSON.parse(raw) as { message?: unknown; reports?: unknown }; } catch { /* A proxy or missing API route can return HTML instead of JSON. */ }
-  if (!response.ok) throw new Error(typeof result?.message === 'string' ? result.message : `El servidor respondió con un error (HTTP ${response.status}).`);
-  if (!result) throw new Error(`El servidor devolvió una respuesta no válida (HTTP ${response.status}).`);
-  return result;
+  if (error) {
+    let message = error.message || 'No se pudo conectar con la bandeja de moderación.';
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response) {
+      const payload = await context.clone().json().catch(() => null) as { message?: unknown } | null;
+      if (typeof payload?.message === 'string') message = payload.message;
+    }
+    throw new Error(message);
+  }
+  if (!result || typeof result !== 'object') throw new Error('El servidor devolvió una respuesta no válida.');
+  return result as { message?: unknown; reports?: unknown };
 }
 
 export default function ModerationScreen({ onClose }: { onClose?: () => void }) {
