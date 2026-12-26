@@ -307,9 +307,6 @@ export default function AnalysisScreen() {
               <Text style={{ color: '#F3F4EE', fontSize: 31, fontWeight: '900', letterSpacing: -1.2 }}>{profile.weightKg ? format(profile.weightKg * (weightUnit === 'lb' ? 2.2046226218 : 1)) : '—'}</Text>
               <Text style={{ color: '#A3A69C', fontSize: 13, fontWeight: '700' }}>{weightUnit}</Text>
             </View>
-            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 9, overflow: 'hidden' }}>
-              <View style={{ width: profile.weightKg ? '72%' : '0%', height: '100%', backgroundColor: '#79F04B', borderRadius: 5 }} />
-            </View>
             <Text style={{ color: '#A3A69C', fontSize: 9, marginTop: 8 }} numberOfLines={2}>{profile.weightKg ? 'Último peso guardado en tu perfil' : 'Aún no has registrado tu peso'}</Text>
             <Pressable accessibilityRole="button" onPress={() => setShowWeightEntry((value) => !value)} style={{ backgroundColor: '#F2F2F0', borderRadius: 12, minHeight: 40, marginTop: 13, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ color: '#151613', fontSize: 10, fontWeight: '800' }}>Registrar peso</Text>
