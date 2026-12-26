@@ -75,9 +75,9 @@ export default function AppTabs() {
         screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true }}
       >
         <Tabs.Screen name="index" options={{ title: labels.today[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>⌂</Text> }} />
-        <Tabs.Screen name="explore" options={{ title: labels.progress[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▦</Text> }} />
-        <Tabs.Screen name="analysis" options={{ title: labels.analysis[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▥</Text> }} />
         <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social', tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◎</Text> }} />
+        <Tabs.Screen name="analysis" options={{ title: labels.progress[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▥</Text> }} />
+        <Tabs.Screen name="explore" options={{ href: null }} />
         <Tabs.Screen name="friends" options={{ href: null }} />
         <Tabs.Screen name="profile" options={{ title: labels.profile[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◉</Text> }} />
       </Tabs>
@@ -94,18 +94,15 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>{labels.today[language]}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/home.png')} renderingMode="template" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>{labels.progress[language]}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="analysis">
-        <NativeTabs.Trigger.Label>{labels.analysis[language]}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.bar" md="analytics" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="social">
         <NativeTabs.Trigger.Label>{language === 'de' ? 'Community' : 'Social'}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="groups" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="analysis">
+        <NativeTabs.Trigger.Label>{labels.progress[language]}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.bar" md="analytics" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="explore" hidden />
       <NativeTabs.Trigger name="friends" hidden />
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{labels.profile[language]}</NativeTabs.Trigger.Label>

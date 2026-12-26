@@ -4,9 +4,7 @@ import { useAppLanguage } from './locale';
 
 const titles = {
   today: { es: 'Hoy', en: 'Today', fr: 'Aujourd’hui', de: 'Heute', it: 'Oggi', pt: 'Hoje' },
-  streak: { es: 'Racha', en: 'Streak', fr: 'Série', de: 'Serie', it: 'Serie', pt: 'Sequência' },
   progress: { es: 'Progreso', en: 'Progress', fr: 'Progrès', de: 'Fortschritt', it: 'Progressi', pt: 'Progresso' },
-  analysis: { es: 'Análisis', en: 'Analysis', fr: 'Analyse', de: 'Analyse', it: 'Analisi', pt: 'Análise' },
   profile: { es: 'Perfil', en: 'Profile', fr: 'Profil', de: 'Profil', it: 'Profilo', pt: 'Perfil' },
 };
 
@@ -31,9 +29,9 @@ export default function AppTabsWeb() {
       tabBarItemStyle: styles.item,
     }}>
       <Tabs.Screen name="index" options={{ title: titles.today[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="⌂" focused={focused} /> }} />
-      <Tabs.Screen name="explore" options={{ title: titles.streak[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="◷" focused={focused} /> }} />
-      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <TabGlyph glyph="◎" focused={focused} /> }} />
+      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
+      <Tabs.Screen name="explore" options={{ href: null }} />
       <Tabs.Screen name="friends" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="◉" focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
