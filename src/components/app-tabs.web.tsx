@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAppLanguage } from './locale';
 
 const titles = {
@@ -20,6 +20,11 @@ function PeopleGlyph({ focused }: { focused: boolean }) {
   </View>;
 }
 
+function ProfileGlyph({ focused }: { focused: boolean }) {
+  const color = focused ? '#E8FF64' : '#A3A69C';
+  return <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center', gap: 2 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 15, height: 9, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: color }} /></View>;
+}
+
 function GlassBackground() {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]}><View style={styles.glassHighlight} /><View style={styles.glassLowerSheen} /><View style={styles.glassEdge} /></View>;
 }
@@ -38,10 +43,10 @@ export default function AppTabsWeb() {
     }}>
       <Tabs.Screen name="index" options={{ title: titles.today[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="⌂" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <PeopleGlyph focused={focused} /> }} />
-      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: () => <Image source={require('../../assets/images/streak-flame.png')} style={{ width: 23, height: 23 }} resizeMode="contain" /> }} />
+      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
       <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
       <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="◉" focused={focused} /> }} />
+      <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <ProfileGlyph focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="micronutrients" options={{ href: null }} />
       <Tabs.Screen name="moderation" options={{ href: null }} />
@@ -55,6 +60,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
+    maxWidth: 420,
+    alignSelf: 'center',
     bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
     height: 64,
     paddingTop: 0,
@@ -81,7 +88,7 @@ const styles = StyleSheet.create({
   glassHighlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.32)' },
   glassLowerSheen: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   glassEdge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.035)' },
-  item: { alignItems: 'center', justifyContent: 'center', paddingTop: 0, paddingBottom: 4 },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
   label: { fontSize: 9, lineHeight: 12, fontWeight: '600', marginBottom: 0 },
