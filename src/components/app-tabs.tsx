@@ -75,10 +75,10 @@ export default function AppTabs() {
         screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true }}
       >
         <Tabs.Screen name="index" options={{ title: labels.today[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>⌂</Text> }} />
-        <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social', tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◎</Text> }} />
-        <Tabs.Screen name="analysis" options={{ title: labels.progress[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>▥</Text> }} />
-        <Tabs.Screen name="explore" options={{ href: null }} />
-        <Tabs.Screen name="friends" options={{ href: null }} />
+        <Tabs.Screen name="social" options={{ title: language === 'de' ? 'Community' : 'Social', tabBarIcon: ({ color }) => <View style={{ width: 24, height: 24, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}><View style={{ alignItems: 'center', width: 11 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 11, height: 8, marginTop: 2, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: color }} /></View><View style={{ alignItems: 'center', width: 11, marginTop: 3 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} /><View style={{ width: 10, height: 7, marginTop: 2, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: color }} /></View></View> }} />
+        <Tabs.Screen name="analysis" options={{ title: labels.progress[language], tabBarIcon: () => <Text style={{ fontSize: 22 }}>🔥</Text> }} />
+        <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
+        <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
         <Tabs.Screen name="profile" options={{ title: labels.profile[language], tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>◉</Text> }} />
       </Tabs>
     );
