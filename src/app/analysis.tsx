@@ -74,7 +74,7 @@ type Period = 'month' | 'sixMonth' | 'year' | 'always';
 const periodDays: Partial<Record<Period, number>> = { month: 30, sixMonth: 180, year: 365 };
 function trendDayKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 
-function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxValue, period, axisUnit }: {
+function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxValue, minValue, period, axisUnit }: {
   title: string; caption: string; days: TrendDay[]; selectedKey: string; onSelect: (key: string) => void;
   series: { key: keyof TrendDay; label: string; color: string }[]; maxValue: number; minValue?: number; period: Period; axisUnit: string;
 }) {
