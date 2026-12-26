@@ -6,7 +6,7 @@ import { Colors } from '@/constants/theme';
 import { useAppLanguage } from './locale';
 
 function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) {
-  const focused = state.index === index;
+  const focused = state.routes[state.index]?.key === route.key;
   const scale = useRef(new Animated.Value(focused ? 1.12 : 1)).current;
   const options = descriptors[route.key].options;
   const label = typeof options.tabBarLabel === 'string'
@@ -22,7 +22,7 @@ function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) 
     }).start();
   }, [focused, scale]);
 
-  const color = focused ? '#E8FF64' : '#8D9085';
+  const color = focused ? '#B7F36B' : '#A1A1AA';
   const icon = options.tabBarIcon?.({ focused, color, size: focused ? 22 : 20 });
 
   return (
@@ -36,22 +36,35 @@ function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) 
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
       }}
       onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-      style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 5 }}
+      style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 5, paddingBottom: 4 }}
     >
       <Animated.View style={{ alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale }] }}>
         {icon}
-        <Text numberOfLines={1} style={{ color, fontSize: focused ? 11 : 10, fontWeight: focused ? '800' : '600' }}>{label}</Text>
+        <Text numberOfLines={1} style={{ color, fontSize: 10, lineHeight: 13, fontWeight: '600' }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
 }
 
 function AnimatedTabBar(props: any) {
+  const activeRoute = props.state.routes[props.state.index];
+  // Friends and Calendar are full-screen destinations, not bottom-nav items.
+  if (activeRoute && ['friends', 'explore'].includes(activeRoute.name)) return null;
+
+  // The custom web tab bar must explicitly omit hidden Expo Router routes.
+  // Otherwise each hidden route still receives a flex slot and creates blank gaps.
+  const visibleRoutes = props.state.routes.filter((route: any) => {
+    const options = props.descriptors[route.key]?.options ?? {};
+    return !['friends', 'explore'].includes(route.name) && typeof options.tabBarButton !== 'function';
+  });
+
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'stretch', height: 66, paddingHorizontal: 5, paddingTop: 3, paddingBottom: 3, backgroundColor: '#10110F', borderTopWidth: 1, borderTopColor: '#30322B' }}>
-      {props.state.routes.map((route: any, index: number) => (
-        <AnimatedTabItem key={route.key} route={route} index={index} state={props.state} descriptors={props.descriptors} navigation={props.navigation} />
-      ))}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 8, alignItems: 'center', backgroundColor: 'transparent' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', width: '92%', maxWidth: 340, height: 66, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 4, backgroundColor: 'rgba(23,25,27,0.98)', borderRadius: 33, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', elevation: 12, shadowColor: '#000000', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } }}>
+        {visibleRoutes.map((route: any, index: number) => (
+          <AnimatedTabItem key={route.key} route={route} index={index} state={props.state} descriptors={props.descriptors} navigation={props.navigation} />
+        ))}
+      </View>
     </View>
   );
 }
