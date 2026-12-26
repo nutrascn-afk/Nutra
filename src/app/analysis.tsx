@@ -289,124 +289,76 @@ export default function AnalysisScreen() {
   };
 
   if (!fontsLoaded) return <SafeAreaView style={styles.safeArea} />;
+  const currentStreak = calculateStreak(checkIns);
+  const loggedDays = Object.keys(mealHistory).filter((key) => (mealHistory[key] || []).length > 0).length;
+  const latestWeight = profile.weightKg ? profile.weightKg * (weightUnit === 'lb' ? 2.2046226218 : 1) : null;
+  const weightGoal = (profile as any).weightGoalKg ? Number((profile as any).weightGoalKg) * (weightUnit === 'lb' ? 2.2046226218 : 1) : null;
+  const goalProgress = latestWeight !== null && weightGoal !== null && latestWeight > 0
+    ? Math.max(0, Math.min(100, Math.round((1 - Math.abs(latestWeight - weightGoal) / latestWeight) * 100))) : null;
+  const averageCalories = loggedDays ? Object.values(mealHistory).reduce((sum, dayMeals) => sum + dayMeals.reduce((n, meal) => n + (Number(meal.calories) || 0), 0), 0) / loggedDays : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Progreso</Text>
-        <Text style={styles.subtitle}>Tu evolución, día a día</Text>
-
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
-            <Text style={{ color: '#BFC0B8', fontSize: 12, fontWeight: '700' }}>Tu peso</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 7 }}>
-              <Text style={{ color: '#F3F4EE', fontSize: 31, fontWeight: '900', letterSpacing: -1.2 }}>{profile.weightKg ? format(profile.weightKg * (weightUnit === 'lb' ? 2.2046226218 : 1)) : '—'}</Text>
-              <Text style={{ color: '#A3A69C', fontSize: 13, fontWeight: '700' }}>{weightUnit}</Text>
+        <Text style={{ color: '#F3F4EE', fontSize: 27, fontWeight: '800', marginBottom: 16 }}>Progress</Text>
+        <View style={{ flexDirection: 'row', gap: 9, marginBottom: 12 }}>
+          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#171816', borderColor: '#292B27', borderWidth: 1, borderRadius: 19, padding: 13 }}>
+            <Text style={{ color: '#A3A69C', fontSize: 10 }}>Your weight</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
+              <Text style={{ color: '#F5F5F1', fontSize: 27, fontWeight: '900' }}>{latestWeight === null ? '—' : format(latestWeight)}</Text>
+              <Text style={{ color: '#A3A69C', fontSize: 11 }}>{weightUnit}</Text>
             </View>
-            <Text style={{ color: '#A3A69C', fontSize: 9, marginTop: 8 }} numberOfLines={2}>{profile.weightKg ? 'Último peso guardado en tu perfil' : 'Aún no has registrado tu peso'}</Text>
-            <Pressable accessibilityRole="button" onPress={() => setShowWeightEntry((value) => !value)} style={{ backgroundColor: '#F2F2F0', borderRadius: 12, minHeight: 40, marginTop: 13, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: '#151613', fontSize: 10, fontWeight: '800' }}>Registrar peso</Text>
-              <Text style={{ color: '#151613', fontSize: 17 }}>→</Text>
+            <View style={{ height: 5, borderRadius: 4, backgroundColor: '#30332B', marginTop: 8, overflow: 'hidden' }}>
+              <View style={{ height: 5, width: goalProgress === null ? '0%' : `${goalProgress}%`, backgroundColor: '#A6F04A', borderRadius: 4 }} />
+            </View>
+            <Text style={{ color: '#85877F', fontSize: 9, marginTop: 6 }}>{weightGoal === null ? 'Add a goal in your profile' : `Goal ${format(weightGoal)} ${weightUnit}`}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Registrar peso" onPress={() => setShowWeightEntry((v) => !v)} style={{ backgroundColor: '#F1F1EE', borderRadius: 11, paddingVertical: 11, paddingHorizontal: 10, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: '#171815', fontSize: 10, fontWeight: '800' }}>Log weight</Text><Text style={{ color: '#171815', fontSize: 15 }}>→</Text>
             </Pressable>
           </View>
-                  <Pressable onPress={() => router.push('/explore')} accessibilityRole="button" accessibilityLabel="Ver calendario e historial de racha" style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#41452C', padding: 13, marginBottom: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#292B22', alignItems: 'center', justifyContent: 'center' }}><Image source={require('../../assets/images/streak-flame.png')} style={{ width: 34, height: 34 }} resizeMode="contain" /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#F3F4EE', fontSize: 21, fontWeight: '800' }}>{calculateStreak(checkIns)} {calculateStreak(checkIns) === 1 ? 'día' : 'días'}</Text>
-              <Text style={{ color: '#C6C7C0', fontSize: 10, marginTop: 2 }}>de racha actual · récord {bestStreak} días</Text>
-              <Text style={{ color: '#E8FF64', fontSize: 9, fontWeight: '700', marginTop: 5 }}>Cada día cuenta · Ver calendario ›</Text>
+          <View style={{ flex: 0.88, minWidth: 0, backgroundColor: '#171816', borderColor: '#292B27', borderWidth: 1, borderRadius: 19, padding: 13, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#A6F04A', fontSize: 29, fontWeight: '900' }}>{currentStreak}</Text>
+            <Text style={{ color: '#A3A69C', fontSize: 10, marginTop: 3 }}>day streak</Text>
+            <View style={{ flexDirection: 'row', gap: 4, marginTop: 12 }}>
+              {['S','M','T','W','T','F','S'].map((day, i) => <View key={i} style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: i < Math.min(7,currentStreak) ? '#A6F04A' : '#292B27', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i < Math.min(7,currentStreak) ? '#171815' : '#777970', fontSize: 7, fontWeight: '800' }}>{day}</Text></View>)}
             </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ver calendario de racha" onPress={() => router.push('/explore')} style={{ marginTop: 14, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 10, backgroundColor: '#242620' }}>
+              <Text style={{ color: '#E8E9E2', fontSize: 9, fontWeight: '700' }}>View calendar →</Text>
+            </Pressable>
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
-            {Array.from({ length: 7 }, (_, index) => {
-              const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - (6 - index));
-              const key = trendDayKey(date); const logged = (mealHistory[key] || []).length > 0;
-              return <View key={key} style={{ alignItems: 'center', gap: 5 }}>
-                <Text style={{ color: '#92948A', fontSize: 8 }}>{['D', 'L', 'M', 'X', 'J', 'V', 'S'][date.getDay()]}</Text>
-                <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: logged ? '#E8FF64' : '#30312C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: logged ? '#202119' : '#92948A', fontSize: 11, fontWeight: '800' }}>{date.getDate()}</Text></View>
-                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: logged ? '#E8FF64' : 'transparent' }} />
-              </View>;
-            })}
-          </View>
-        </Pressable>
         </View>
 
         {showWeightEntry && <View style={styles.weightEntryCard}>
-          <Text style={styles.sectionTitle}>Registrar peso</Text>
-          <Text style={styles.sectionCaption}>Se guardará en tu historial y actualizará tus objetivos si tienes el perfil completo.</Text>
-          <View style={styles.weightEntryRow}><TextInput accessibilityLabel={`Peso actual en ${weightUnit}`} value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" placeholder={weightUnit === 'lb' ? '150' : '68'} placeholderTextColor="#777970" style={styles.weightInput} /><Text style={styles.weightUnit}>{weightUnit}</Text><Pressable accessibilityRole="button" disabled={savingWeight} onPress={() => void saveWeight()} style={[styles.weightSaveButton, savingWeight && styles.weightSaveButtonDisabled]}><Text style={styles.weightSaveText}>{savingWeight ? 'Guardando…' : 'Guardar'}</Text></Pressable></View>
+          <Text style={styles.sectionTitle}>Log weight</Text>
+          <View style={styles.weightEntryRow}><TextInput accessibilityLabel={`Weight in ${weightUnit}`} value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" placeholder={weightUnit === 'lb' ? '150' : '68'} placeholderTextColor="#777970" style={styles.weightInput} /><Text style={styles.weightUnit}>{weightUnit}</Text><Pressable accessibilityRole="button" disabled={savingWeight} onPress={() => void saveWeight()} style={[styles.weightSaveButton, savingWeight && styles.weightSaveButtonDisabled]}><Text style={styles.weightSaveText}>{savingWeight ? 'Saving…' : 'Save'}</Text></Pressable></View>
           {!!weightMessage && <Text style={styles.weightMessage}>{weightMessage}</Text>}
         </View>}
 
-        <View style={{ backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#30312C', padding: 15, marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Text style={styles.sectionTitle}>Tendencia de peso</Text>
-            <Text style={{ color: '#8AF04C', borderColor: '#31542B', borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, fontSize: 9, fontWeight: '800' }}>{chartDays.some((day) => typeof day.weightKg === 'number') ? 'Historial registrado' : 'Sin datos aún'}</Text>
+        <View style={{ backgroundColor: '#171816', borderColor: '#292B27', borderWidth: 1, borderRadius: 19, padding: 14, marginBottom: 11 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Text style={{ color: '#F2F3ED', fontSize: 14, fontWeight: '800' }}>Weight trend</Text>
+            {goalProgress !== null && <Text style={{ color: '#A6F04A', fontSize: 9, borderRadius: 12, borderWidth: 1, borderColor: '#40552C', paddingHorizontal: 8, paddingVertical: 5 }}>{goalProgress}% of goal</Text>}
           </View>
-          <TrendChart title="" caption="" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'weightKg', label: weightUnit, color: '#8AF04C' }]} minValue={chartDays.some((day) => typeof day.weightKg === 'number') ? Math.max(0, Math.min(...chartDays.flatMap((day) => typeof day.weightKg === 'number' ? [day.weightKg] : [])) - 2) : 0} maxValue={chartDays.some((day) => typeof day.weightKg === 'number') ? Math.max(...chartDays.flatMap((day) => typeof day.weightKg === 'number' ? [day.weightKg] : [])) + 2 : 100} period={period} axisUnit={weightUnit} />
-          <View style={{ flexDirection: 'row', backgroundColor: '#242522', borderRadius: 24, padding: 4, marginTop: 8 }}>
-            {([{ value: 'month', label: '30D' }, { value: 'sixMonth', label: '6M' }, { value: 'year', label: '1A' }, { value: 'always', label: 'All' }] as const).map((option) => <Pressable key={option.value} onPress={() => setPeriod(option.value)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 20, backgroundColor: period === option.value ? '#F1F1EF' : 'transparent' }}><Text style={{ color: period === option.value ? '#171815' : '#A3A69C', fontSize: 10, fontWeight: '800' }}>{option.label}</Text></Pressable>)}
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 18, padding: 14, marginBottom: 12 }}>
-          <Text style={{ color: '#8AF04C', fontSize: 24, fontWeight: '900' }}>↗</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#F3F4EE', fontSize: 12, fontWeight: '800' }}>{chartDays.filter((day) => typeof day.weightKg === 'number').length > 1 ? 'Tu tendencia de peso está registrada' : 'Construye tu historial de peso'}</Text>
-            <Text style={{ color: '#A3A69C', fontSize: 10, marginTop: 4 }}>{chartDays.filter((day) => typeof day.weightKg === 'number').length > 1 ? 'Sigue registrando tu peso para comparar periodos.' : 'Registra tu peso de forma periódica para ver cambios reales.'}</Text>
+          <TrendChart title="" caption="" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'weightKg', label: weightUnit, color: '#A6F04A' }]} minValue={chartDays.some((d) => typeof d.weightKg === 'number') ? Math.max(0, Math.min(...chartDays.flatMap((d) => typeof d.weightKg === 'number' ? [d.weightKg] : [])) - 2) : 0} maxValue={chartDays.some((d) => typeof d.weightKg === 'number') ? Math.max(...chartDays.flatMap((d) => typeof d.weightKg === 'number' ? [d.weightKg] : [])) + 2 : 100} period={period} axisUnit={weightUnit} />
+          <View style={{ flexDirection: 'row', backgroundColor: '#242620', borderRadius: 22, padding: 4, marginTop: 7 }}>
+            {([{ value: 'month', label: '30D' }, { value: 'sixMonth', label: '6M' }, { value: 'year', label: '1Y' }, { value: 'always', label: 'All' }] as const).map((option) => <Pressable key={option.value} accessibilityRole="button" onPress={() => setPeriod(option.value)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 18, backgroundColor: period === option.value ? '#F1F1EE' : 'transparent' }}><Text style={{ color: period === option.value ? '#171815' : '#A3A69C', fontSize: 9, fontWeight: '800' }}>{option.label}</Text></Pressable>)}
           </View>
         </View>
-
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 18, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
-            <Text style={{ color: '#A3A69C', fontSize: 10, fontWeight: '700' }}>Calorías diarias</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-              <Text style={{ color: '#F3F4EE', fontSize: 22, fontWeight: '900' }}>{format(totals.calories)}</Text>
-              <Text style={{ color: '#A3A69C', fontSize: 10 }}>/ {format(personalTargets.calories)} kcal</Text>
-            </View>
-            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 10, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, totals.calories / personalTargets.calories * 100)}%`, height: '100%', backgroundColor: '#79F04B', borderRadius: 5 }} /></View>
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <View style={{ flex: 1, backgroundColor: '#171816', borderColor: '#292B27', borderWidth: 1, borderRadius: 17, padding: 13 }}>
+            <Text style={{ color: '#A3A69C', fontSize: 9 }}>Daily average</Text>
+            <Text style={{ color: '#F3F4EE', fontSize: 21, fontWeight: '900', marginTop: 6 }}>{averageCalories === null ? '—' : format(averageCalories)}<Text style={{ color: '#A3A69C', fontSize: 10 }}> kcal</Text></Text>
           </View>
-          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 18, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
-            <Text style={{ color: '#A3A69C', fontSize: 10, fontWeight: '700' }}>Agua</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-              <Text style={{ color: '#F3F4EE', fontSize: 22, fontWeight: '900' }}>{format(water)}</Text>
-              <Text style={{ color: '#A3A69C', fontSize: 10 }}>/ 2,5 L</Text>
-            </View>
-            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 10, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, water / 2.5 * 100)}%`, height: '100%', backgroundColor: '#16C8E8', borderRadius: 5 }} /></View>
+          <View style={{ flex: 1, backgroundColor: '#171816', borderColor: '#292B27', borderWidth: 1, borderRadius: 17, padding: 13 }}>
+            <Text style={{ color: '#A3A69C', fontSize: 9 }}>Days logged</Text>
+            <Text style={{ color: '#F3F4EE', fontSize: 21, fontWeight: '900', marginTop: 6 }}>{loggedDays}<Text style={{ color: '#A3A69C', fontSize: 10 }}> days</Text></Text>
           </View>
         </View>
-
-        <Text style={{ color: '#F3F4EE', fontSize: 16, fontWeight: '800', marginTop: 8, marginBottom: 10 }}>Análisis detallado</Text>
-        <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(personalTargets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
-        <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(personalTargets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
-        <TrendChart title="Valoración de la comida" caption="Promedio diario de valoración orientativa de los alimentos, sobre 10" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'rating', label: 'Valoración /10', color: '#E8FF64' }]} maxValue={10} period={period} axisUnit="/10" />
-
-        <View style={styles.recommendationCard}>
-          <Text style={styles.sectionKicker}>SIGUIENTES PASOS</Text>
-          <Text style={styles.sectionTitle}>Recomendaciones para hoy</Text>
-          {recommendations.map((tip, index) => <View key={`${index}-${tip}`} style={styles.tipRow}><Text style={styles.tipNumber}>{String(index + 1).padStart(2, '0')}</Text><Text style={styles.tipText}>{tip}</Text></View>)}
-          <Text style={styles.analysisDisclaimer}>Son sugerencias automáticas basadas en el registro y en referencias generales; no sustituyen recomendaciones personales.</Text>
-        </View>
-
-        <View style={styles.sectionCard}>
-          <View style={styles.foodSectionHead}><View><Text style={styles.sectionTitle}>Todo lo que comiste</Text><Text style={styles.sectionCaption}>Incluye porciones y aporte estimado</Text></View><Text style={styles.foodCount}>{meals.length}</Text></View>
-          {meals.length === 0 ? <Text style={styles.emptyNote}>Cuando registres comida en Hoy, aquí aparecerá el análisis alimento por alimento.</Text> : meals.map((meal, index) => {
-            const rating = rateFood(meal.name);
-            return (
-              <View key={meal.id || `${meal.name}-${index}`} style={styles.foodRow}>
-                <View style={styles.foodRowTop}><View style={styles.foodRowCopy}><Text style={styles.foodName}>{meal.name}</Text><Text style={styles.foodMeta}>{meal.category || 'Comida'} · {format(meal.grams || 0)} g</Text></View><View style={styles.foodScore}><Text style={styles.foodScoreValue}>{rating.score}/10</Text></View></View>
-                <Text style={styles.foodMacros}>{format(meal.calories)} kcal  ·  P {format(meal.protein)} g  ·  C {format(meal.carbs)} g  ·  G {format(meal.fat)} g</Text>
-                <Text style={styles.foodReason}>{rating.note}</Text>
-              </View>
-            );
-          })}
-        </View>
-        <Text style={styles.footnote}>Los valores dependen de la información disponible para cada alimento. Las etiquetas de alimentos pueden omitir vitaminas, minerales, fibra o sodio.</Text>
       </NutraRefreshScrollView>
     </SafeAreaView>
   );
+
 }
 
 const styles = StyleSheet.create({
