@@ -22,7 +22,12 @@ function PeopleGlyph({ focused }: { focused: boolean }) {
 
 function ProfileGlyph({ focused }: { focused: boolean }) {
   const color = focused ? '#E8FF64' : '#A3A69C';
-  return <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center', gap: 2 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 15, height: 9, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: color }} /></View>;
+  return (
+    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.7, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, marginTop: 1 }} />
+      <View style={{ width: 11, height: 6, marginTop: 2, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: color }} />
+    </View>
+  );
 }
 
 function GlassBackground() {
@@ -43,9 +48,9 @@ export default function AppTabsWeb() {
     }}>
       <Tabs.Screen name="index" options={{ title: titles.today[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="⌂" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <PeopleGlyph focused={focused} /> }} />
-      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="▥" focused={focused} /> }} />
-      <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: () => <Text style={{ fontSize: 20, lineHeight: 24 }}>🔥</Text> }} />
+      <Tabs.Screen name="explore" options={{ href: null }} />
+      <Tabs.Screen name="friends" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <ProfileGlyph focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="micronutrients" options={{ href: null }} />
@@ -89,7 +94,7 @@ const styles = StyleSheet.create({
   glassLowerSheen: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   glassEdge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.035)' },
   // Four visible tabs occupy four identical 25% slots, independent of label/icon width.
-  item: { flexGrow: 0, flexShrink: 0, flexBasis: '25%', width: '25%', maxWidth: '25%', minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
   label: { fontSize: 9, lineHeight: 12, fontWeight: '600', marginBottom: 0 },
