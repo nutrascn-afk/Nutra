@@ -45,12 +45,13 @@ function FourTabBar({ state, descriptors, navigation }: any) {
     .filter(Boolean);
 
   return (
-    <View style={styles.tabBar}>
+    <View pointerEvents="box-none" style={styles.tabBar}>
       <GlassBackground />
-      <View style={styles.tabRow}>
+      <View pointerEvents="auto" style={styles.tabRow}>
         {routes.map((route: any) => {
           const options = descriptors[route.key].options;
           const focused = activeName === route.name;
+          const isCurrentRoute = currentName === route.name;
           const color = focused ? '#E8FF64' : '#A3A69C';
           const icon = options.tabBarIcon?.({ focused, color, size: 20 });
           const label = options.title ?? route.name;
@@ -62,7 +63,9 @@ function FourTabBar({ state, descriptors, navigation }: any) {
               accessibilityLabel={options.tabBarAccessibilityLabel ?? String(label)}
               onPress={() => {
                 const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+                // A section can look selected while its internal screen is open.
+                // Still navigate when the actual route is Explore/Friends.
+                if (!isCurrentRoute && !event.defaultPrevented) navigation.navigate(route.name, route.params);
               }}
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               style={styles.item}
@@ -113,13 +116,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 0,
     borderRadius: 32,
-    elevation: 0,
+    elevation: 9999,
+    zIndex: 9999,
     shadowColor: '#000000',
     shadowOpacity: 0.38,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
-  tabRow: { flex: 1, flexDirection: 'row', alignItems: 'stretch' },
+  tabRow: { flex: 1, flexDirection: 'row', alignItems: 'stretch', position: 'relative', zIndex: 10000, elevation: 10000 },
   glassBackground: {
     borderRadius: 32,
     overflow: 'hidden',
@@ -133,7 +137,7 @@ const styles = StyleSheet.create({
   glassHighlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.32)' },
   glassLowerSheen: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   glassEdge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.035)' },
-  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
+  item: { flex: 1, minWidth: 0, zIndex: 10001, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
   itemContent: { alignItems: 'center', justifyContent: 'center', gap: 1 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
