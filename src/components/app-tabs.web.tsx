@@ -70,7 +70,6 @@ export default function AppTabsWeb() {
         tabBarShowLabel: true,
         tabBarLabelStyle: { fontSize: 10, lineHeight: 13, fontWeight: '600', marginBottom: 2 },
         tabBarItemStyle: { minWidth: 0, paddingTop: 5, flex: 1 },
-        tabBarStyle: {
           position: 'absolute',
           left: 12,
           right: 12,
