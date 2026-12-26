@@ -49,8 +49,8 @@ export default function AppTabsWeb() {
       <Tabs.Screen name="index" options={{ title: titles.today[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="⌂" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <PeopleGlyph focused={focused} /> }} />
       <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: () => <Text style={{ fontSize: 20, lineHeight: 24 }}>🔥</Text> }} />
-      <Tabs.Screen name="explore" options={{ href: null }} />
-      <Tabs.Screen name="friends" options={{ href: null }} />
+      <Tabs.Screen name="explore" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="friends" options={{ tabBarButton: () => null }} />
       <Tabs.Screen name="profile" options={{ title: titles.profile[language], tabBarIcon: ({ focused }) => <ProfileGlyph focused={focused} /> }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="micronutrients" options={{ href: null }} />
