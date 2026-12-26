@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { SwipeDismissScrollView } from '../components/SwipeDismissScrollView';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
