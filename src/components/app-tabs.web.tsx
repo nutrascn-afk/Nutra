@@ -64,12 +64,12 @@ export default function AppTabsWeb() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarStyle: ['friends', 'explore'].includes(route.name) ? { display: 'none' } : {
         tabBarActiveTintColor: '#B7F36B',
         tabBarInactiveTintColor: '#A1A1AA',
         tabBarShowLabel: true,
         tabBarLabelStyle: { fontSize: 10, lineHeight: 13, fontWeight: '600', marginBottom: 2 },
         tabBarItemStyle: { minWidth: 0, paddingTop: 5, flex: 1 },
+        tabBarStyle: ['friends', 'explore'].includes(route.name) ? { display: 'none' } : {
           position: 'absolute',
           left: 12,
           right: 12,
