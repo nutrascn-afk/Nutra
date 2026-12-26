@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as FileSystem from '../components/nutra-file-system';
 import { getNutraFilePath } from '../components/auth-session';
 import { supabase } from '../components/supabase';
@@ -116,6 +116,7 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
 
 
 export default function FriendsScreen() {
+  const router = useRouter();
   const routeParams = useLocalSearchParams<{ friendId?: string | string[] }>();
   const friendId = Array.isArray(routeParams.friendId) ? routeParams.friendId[0] : routeParams.friendId;
   const [query, setQuery] = useState('');
@@ -273,6 +274,10 @@ export default function FriendsScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="light" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10, backgroundColor: '#0C0D0B' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar Amigos y volver" onPress={() => router.back()} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#20221D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#E8FF64', fontSize: 23, lineHeight: 26 }}>‹</Text></Pressable>
+        <Text style={{ color: '#F3F4EE', fontSize: 15, fontWeight: '800', marginLeft: 12 }}>Amigos</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>NUTRA / SOCIAL</Text>
         <Text style={styles.title}>Amigos</Text>
