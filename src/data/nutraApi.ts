@@ -1,15 +1,20 @@
 import { supabase } from '../components/supabase';
 
-/** Builds URLs for Nutra's hosted API routes in native apps and web. */
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\\/+$/, '');
+const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+/** Builds URLs for Supabase Edge Functions used by the web and native clients. */
 export function getNutraApiUrl(route: string) {
-  const normalizedRoute = route.replace(/^\/+/, '');
-  const configuredBase = process.env.EXPO_PUBLIC_CONTENT_SAFETY_API_URL?.trim().replace(/\/+$/, '');
-  if (configuredBase) return `${configuredBase}/${normalizedRoute}`;
-  return null;
+  const normalizedRoute = route.replace(/^\\/+/, '').replace(/\\/+$/, '');
+  if (!supabaseUrl || !/^[a-z0-9-]+$/.test(normalizedRoute)) return null;
+  return `${supabaseUrl}/functions/v1/${normalizedRoute}`;
 }
 
-/** Attaches the signed-in user's short-lived Supabase access token. */
+/** Attaches the public API key and the signed-in user's short-lived access token. */
 export async function getNutraApiAuthHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await supabase.auth.getSession();
-  return session ? { Authorization: `Bearer ${session.access_token}` } : {};
+  return {
+    ...(publishableKey ? { apikey: publishableKey } : {}),
+    ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+  };
 }
