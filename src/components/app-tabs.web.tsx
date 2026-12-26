@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppLanguage } from './locale';
 
 const titles = {
@@ -34,18 +34,58 @@ function GlassBackground() {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassBackground as any]}><View style={styles.glassHighlight} /><View style={styles.glassLowerSheen} /><View style={styles.glassEdge} /></View>;
 }
 
+function FourTabBar({ state, descriptors, navigation }: any) {
+  // Render only the four primary destinations. Internal routes such as Friends
+  // and Explore stay registered in the navigator but never consume a tab slot.
+  const visibleNames = ['index', 'social', 'analysis', 'profile'];
+  const currentName = state.routes[state.index]?.name;
+  const activeName = currentName === 'friends' ? 'social' : currentName === 'explore' ? 'analysis' : currentName;
+  const routes = visibleNames
+    .map((name) => state.routes.find((route: any) => route.name === name))
+    .filter(Boolean);
+
+  return (
+    <View style={styles.tabBar}>
+      <GlassBackground />
+      <View style={styles.tabRow}>
+        {routes.map((route: any) => {
+          const options = descriptors[route.key].options;
+          const focused = activeName === route.name;
+          const color = focused ? '#E8FF64' : '#A3A69C';
+          const icon = options.tabBarIcon?.({ focused, color, size: 20 });
+          const label = options.title ?? route.name;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={focused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel ?? String(label)}
+              onPress={() => {
+                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+              }}
+              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              style={styles.item}
+            >
+              <View style={styles.itemContent}>
+                {icon}
+                <Text numberOfLines={1} style={[styles.label, { color }]}>{label}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export default function AppTabsWeb() {
   const language = useAppLanguage();
   return (
-    <Tabs screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: '#E8FF64',
-      tabBarInactiveTintColor: '#A3A69C',
-      tabBarBackground: GlassBackground,
-      tabBarStyle: styles.tabBar,
-      tabBarLabelStyle: styles.label,
-      tabBarItemStyle: styles.item,
-    }}>
+    <Tabs
+      tabBar={(props) => <FourTabBar {...props} />}
+      screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true }}
+    >
       <Tabs.Screen name="index" options={{ title: titles.today[language], tabBarIcon: ({ focused }) => <TabGlyph glyph="⌂" focused={focused} /> }} />
       <Tabs.Screen name="social" options={{ title: 'Social', tabBarIcon: ({ focused }) => <PeopleGlyph focused={focused} /> }} />
       <Tabs.Screen name="analysis" options={{ title: titles.progress[language], tabBarIcon: () => <Text style={{ fontSize: 20, lineHeight: 24 }}>🔥</Text> }} />
@@ -69,8 +109,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
     height: 64,
-    paddingTop: 0,
-    paddingBottom: 0,
+    padding: 0,
     backgroundColor: 'transparent',
     borderWidth: 0,
     borderRadius: 32,
@@ -80,6 +119,7 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
+  tabRow: { flex: 1, flexDirection: 'row', alignItems: 'stretch' },
   glassBackground: {
     borderRadius: 32,
     overflow: 'hidden',
@@ -93,8 +133,8 @@ const styles = StyleSheet.create({
   glassHighlight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.32)' },
   glassLowerSheen: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   glassEdge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.035)' },
-  // Four visible tabs occupy four identical 25% slots, independent of label/icon width.
   item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 4 },
+  itemContent: { alignItems: 'center', justifyContent: 'center', gap: 1 },
   glyph: { color: '#A3A69C', fontSize: 20, lineHeight: 24, textAlign: 'center' },
   glyphActive: { color: '#E8FF64' },
   label: { fontSize: 9, lineHeight: 12, fontWeight: '600', marginBottom: 0 },
