@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { getNutraFilePath, writeNutraFile } from '../components/auth-session';
@@ -28,6 +28,8 @@ type SavedData = {
   mealHistory?: Record<string, AnalyzedMeal[]>;
   water?: number;
   waterHistory?: Record<string, number>;
+  checkIns?: string[];
+  bestStreak?: number;
 };
 type ProfileData = { age?: number; biologicalSex?: NutritionSex; heightCm?: number; weightKg?: number; weightHistory?: Record<string, number>; activityLevel?: 'sedentary' | 'light' | 'moderate' | 'high'; intention?: string; macroGoals?: Partial<typeof targets>; measurementSystem?: 'metric' | 'imperial' };
 type NutrientKey = keyof Nutrients;
@@ -136,13 +138,24 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
   </View>;
 }
 
+function calculateStreak(checkIns: string[]) {
+  const recorded = new Set(checkIns);
+  const cursor = new Date(); cursor.setHours(12, 0, 0, 0);
+  let count = 0;
+  while (recorded.has(trendDayKey(cursor))) { count += 1; cursor.setDate(cursor.getDate() - 1); }
+  return count;
+}
+
 export default function AnalysisScreen() {
+  const router = useRouter();
   const fontsLoaded = useNutraFonts();
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
   const [meals, setMeals] = useState<AnalyzedMeal[]>([]);
   const [selectedDay, setSelectedDay] = useState(dayKey());
   const [mealHistory, setMealHistory] = useState<Record<string, AnalyzedMeal[]>>({});
   const [weightHistory, setWeightHistory] = useState<Record<string, number>>({});
+  const [checkIns, setCheckIns] = useState<string[]>([]);
+  const [bestStreak, setBestStreak] = useState(0);
   const [profile, setProfile] = useState<ProfileData>({});
   const [weightInput, setWeightInput] = useState('');
   const [weightMessage, setWeightMessage] = useState('');
@@ -172,6 +185,8 @@ export default function AnalysisScreen() {
           const history = { ...(saved.mealHistory || {}) };
           if (!history[saved.day || day] && Array.isArray(saved.meals)) history[saved.day || day] = saved.meals;
           setMealHistory(history);
+          setCheckIns(Array.isArray(saved.checkIns) ? saved.checkIns : []);
+          setBestStreak(Number(saved.bestStreak) || 0);
           const weights = savedProfile.weightHistory || {};
           setWeightHistory(weights);
           setProfile(savedProfile);
@@ -180,7 +195,7 @@ export default function AnalysisScreen() {
           setMeals(Array.isArray(dayMeals) ? dayMeals : []);
         }
       } catch {
-        if (mounted) { setMeals([]); setMealHistory({}); setWeightHistory({}); }
+        if (mounted) { setMeals([]); setMealHistory({}); setWeightHistory({}); setCheckIns([]); setBestStreak(0); }
       }
     }
     void load();
@@ -281,6 +296,27 @@ export default function AnalysisScreen() {
         <Text style={styles.eyebrow}>NUTRA  /  TUS TENDENCIAS</Text>
         <Text style={styles.title}>Tu progreso</Text>
         <Text style={styles.subtitle}>{period === 'always' ? 'Desde tu primer registro' : dateLabel}</Text>
+
+        <Pressable onPress={() => router.push('/explore')} accessibilityRole="button" accessibilityLabel="Ver calendario e historial de racha" style={{ backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#41452C', padding: 14, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#292B22', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#E8FF64', fontSize: 25 }}>♨</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#F3F4EE', fontSize: 21, fontWeight: '800' }}>{calculateStreak(checkIns)} {calculateStreak(checkIns) === 1 ? 'día' : 'días'}</Text>
+              <Text style={{ color: '#C6C7C0', fontSize: 10, marginTop: 2 }}>de racha actual · récord {bestStreak} días</Text>
+              <Text style={{ color: '#E8FF64', fontSize: 9, fontWeight: '700', marginTop: 5 }}>Cada día cuenta · Ver calendario ›</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
+            {Array.from({ length: 7 }, (_, index) => {
+              const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - (6 - index));
+              const key = trendDayKey(date); const complete = checkIns.includes(key);
+              return <View key={key} style={{ alignItems: 'center', gap: 5 }}>
+                <Text style={{ color: '#92948A', fontSize: 8 }}>{['D', 'L', 'M', 'X', 'J', 'V', 'S'][date.getDay()]}</Text>
+                <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: complete ? '#E8FF64' : '#30312C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: complete ? '#202119' : '#92948A', fontSize: 11, fontWeight: '800' }}>{complete ? '✓' : date.getDate()}</Text></View>
+              </View>;
+            })}
+          </View>
+        </Pressable>
 
         <View style={styles.scoreCard}>
           <View style={styles.scoreBubble}><Text style={styles.scoreNumber}>{meals.length ? format(averageScore) : '—'}</Text><Text style={styles.scoreOutOf}>/ 10</Text></View>
