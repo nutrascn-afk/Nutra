@@ -70,32 +70,32 @@ function rateFood(name: string) {
 }
 
 type TrendDay = { key: string; date: Date; meals: AnalyzedMeal[]; calories: number; protein: number; carbs: number; fat: number; rating: number; weightKg?: number };
-type Period = 'day' | 'week' | 'month' | 'year' | 'always';
-const periodDays: Partial<Record<Period, number>> = { day: 1, week: 7, month: 30, year: 365 };
+type Period = 'month' | 'sixMonth' | 'year' | 'always';
+const periodDays: Partial<Record<Period, number>> = { month: 30, sixMonth: 180, year: 365 };
 function trendDayKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 
 function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxValue, period, axisUnit }: {
   title: string; caption: string; days: TrendDay[]; selectedKey: string; onSelect: (key: string) => void;
-  series: { key: keyof TrendDay; label: string; color: string }[]; maxValue: number; period: Period; axisUnit: string;
+  series: { key: keyof TrendDay; label: string; color: string }[]; maxValue: number; minValue?: number; period: Period; axisUnit: string;
 }) {
   const axisWidth = 48;
-  const pointGap = period === 'day' ? 280 : period === 'week' ? 36 : period === 'month' ? 13 : period === 'year' ? 7 : 5;
+  const min = minValue ?? 0;
+  const range = Math.max(1, maxValue - min);
+  const pointGap = period === 'month' ? 13 : period === 'sixMonth' ? 7 : period === 'year' ? 7 : 5;
   const graphHeight = 112;
   const graphWidth = axisWidth + Math.max(280 - axisWidth, days.length * pointGap);
   const tickLabel = (day: TrendDay) => {
-    if (period === 'day') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
-    if (period === 'week') return day.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
-    if (period === 'year' || period === 'always') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short', ...(period === 'always' ? { year: '2-digit' } : {}) }).replace('.', '') : '';
+    if (period === 'year' || period === 'always' || period === 'sixMonth') return day.date.getDate() === 1 ? day.date.toLocaleDateString('es-MX', { month: 'short', ...(period === 'always' ? { year: '2-digit' } : {}) }).replace('.', '') : '';
     return day.date.getDate() % 5 === 0 || day.key === selectedKey ? String(day.date.getDate()) : '';
   };
   return <View style={styles.sectionCard}>
-    <Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionCaption}>{caption}</Text>
+    {!!title && <Text style={styles.sectionTitle}>{title}</Text>}{!!caption && <Text style={styles.sectionCaption}>{caption}</Text>}
     <View style={styles.legend}>{series.map((item) => <View key={item.key} style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: item.color }]} /><Text style={styles.legendText}>{item.label}</Text></View>)}</View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendScroll}>
       <View style={{ width: graphWidth, height: 145 }}>
         <Text style={styles.axisUnit}>{axisUnit}</Text>
         {[0, 1, 2, 3].map((line) => {
-          const tickValue = maxValue * (1 - line / 3);
+          const tickValue = min + range * (1 - line / 3);
           const top = 5 + line * (graphHeight / 3);
           return <View key={line} style={[styles.gridLine, { top, left: axisWidth }]}><Text numberOfLines={1} adjustsFontSizeToFit style={styles.axisTick}>{format(tickValue)}</Text></View>;
         })}
@@ -104,7 +104,7 @@ function TrendChart({ title, caption, days, selectedKey, onSelect, series, maxVa
             day,
             x: axisWidth + index * pointGap + pointGap / 2,
             value: day[item.key],
-            y: graphHeight - Math.min(1, (Number(day[item.key]) || 0) / maxValue) * graphHeight + 5,
+            y: graphHeight - Math.max(0, Math.min(1, ((Number(day[item.key]) || 0) - min) / range)) * graphHeight + 5,
           }));
           return <View key={item.key} pointerEvents="none" style={StyleSheet.absoluteFill}>
             {points.slice(0, -1).map((point, index) => {
@@ -160,7 +160,9 @@ export default function AnalysisScreen() {
   const [weightInput, setWeightInput] = useState('');
   const [weightMessage, setWeightMessage] = useState('');
   const [savingWeight, setSavingWeight] = useState(false);
-  const [period, setPeriod] = useState<Period>('week');
+  const [period, setPeriod] = useState<Period>('month');
+  const [water, setWater] = useState(0);
+  const [showWeightEntry, setShowWeightEntry] = useState(false);
   const weightUnit = profile.measurementSystem === 'imperial' ? 'lb' : 'kg';
   const profileMicroTargets = useMemo(() => micronutrientTargetsFor(profile.age, profile.biologicalSex), [profile.age, profile.biologicalSex]);
   const references = useMemo(() => nutrientDefinitions.map((item) => ({ ...item, reference: profileMicroTargets[item.key] ?? defaultMicronutrientTargets[item.key] })), [profileMicroTargets]);
@@ -179,7 +181,7 @@ export default function AnalysisScreen() {
         const profilePath = getNutraFilePath('nutra-profile.json');
         const saved: SavedData = path && (await FileSystem.getInfoAsync(path)).exists ? JSON.parse(await FileSystem.readAsStringAsync(path)) as SavedData : {};
         const savedProfile: ProfileData = profilePath && (await FileSystem.getInfoAsync(profilePath)).exists ? JSON.parse(await FileSystem.readAsStringAsync(profilePath)) as ProfileData : {};
-        const day = saved.selectedDate || dayKey();
+        const day = dayKey();
         const dayMeals = saved.mealHistory?.[day] || (saved.day === day ? saved.meals : []) || [];
         if (mounted) {
           const history = { ...(saved.mealHistory || {}) };
@@ -187,6 +189,7 @@ export default function AnalysisScreen() {
           setMealHistory(history);
           setCheckIns(Array.isArray(saved.checkIns) ? saved.checkIns : []);
           setBestStreak(Number(saved.bestStreak) || 0);
+          setWater(Number(saved.waterHistory?.[day] ?? (saved.day === day ? saved.water : 0)) || 0);
           const weights = savedProfile.weightHistory || {};
           setWeightHistory(weights);
           setProfile(savedProfile);
@@ -195,7 +198,7 @@ export default function AnalysisScreen() {
           setMeals(Array.isArray(dayMeals) ? dayMeals : []);
         }
       } catch {
-        if (mounted) { setMeals([]); setMealHistory({}); setWeightHistory({}); setCheckIns([]); setBestStreak(0); }
+        if (mounted) { setMeals([]); setMealHistory({}); setWeightHistory({}); setCheckIns([]); setBestStreak(0); setWater(0); }
       }
     }
     void load();
@@ -274,6 +277,7 @@ export default function AnalysisScreen() {
       setWeightHistory(history);
       setProfile(updatedProfile);
       setWeightMessage(goals ? 'Peso y objetivos diarios actualizados.' : savedProfile.age !== undefined && savedProfile.age < 18 ? 'Peso guardado. Los objetivos para menores no se recalculan aquí.' : 'Peso guardado. Completa tus datos de perfil para calcular objetivos personalizados.');
+      setShowWeightEntry(false);
       setSelectedDay(dayKey());
     } catch (error) {
       setWeightMessage(error instanceof Error ? error.message : 'No se pudo guardar el peso. Inténtalo de nuevo.');
@@ -293,11 +297,26 @@ export default function AnalysisScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>NUTRA  /  TUS TENDENCIAS</Text>
-        <Text style={styles.title}>Tu progreso</Text>
-        <Text style={styles.subtitle}>{period === 'always' ? 'Desde tu primer registro' : dateLabel}</Text>
+        <Text style={styles.title}>Progreso</Text>
+        <Text style={styles.subtitle}>Tu evolución, día a día</Text>
 
-        <Pressable onPress={() => router.push('/explore')} accessibilityRole="button" accessibilityLabel="Ver calendario e historial de racha" style={{ backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#41452C', padding: 14, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
+            <Text style={{ color: '#BFC0B8', fontSize: 12, fontWeight: '700' }}>Tu peso</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 7 }}>
+              <Text style={{ color: '#F3F4EE', fontSize: 31, fontWeight: '900', letterSpacing: -1.2 }}>{profile.weightKg ? format(profile.weightKg * (weightUnit === 'lb' ? 2.2046226218 : 1)) : '—'}</Text>
+              <Text style={{ color: '#A3A69C', fontSize: 13, fontWeight: '700' }}>{weightUnit}</Text>
+            </View>
+            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 9, overflow: 'hidden' }}>
+              <View style={{ width: profile.weightKg ? '72%' : '0%', height: '100%', backgroundColor: '#79F04B', borderRadius: 5 }} />
+            </View>
+            <Text style={{ color: '#A3A69C', fontSize: 9, marginTop: 8 }} numberOfLines={2}>{profile.weightKg ? 'Último peso guardado en tu perfil' : 'Aún no has registrado tu peso'}</Text>
+            <Pressable accessibilityRole="button" onPress={() => setShowWeightEntry((value) => !value)} style={{ backgroundColor: '#F2F2F0', borderRadius: 12, minHeight: 40, marginTop: 13, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: '#151613', fontSize: 10, fontWeight: '800' }}>Registrar peso</Text>
+              <Text style={{ color: '#151613', fontSize: 17 }}>→</Text>
+            </Pressable>
+          </View>
+                  <Pressable onPress={() => router.push('/explore')} accessibilityRole="button" accessibilityLabel="Ver calendario e historial de racha" style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#41452C', padding: 13, marginBottom: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#292B22', alignItems: 'center', justifyContent: 'center' }}><Image source={require('../../assets/images/streak-flame.png')} style={{ width: 34, height: 34 }} resizeMode="contain" /></View>
             <View style={{ flex: 1 }}>
@@ -318,22 +337,54 @@ export default function AnalysisScreen() {
             })}
           </View>
         </Pressable>
-
-        <View style={styles.scoreCard}>
-          <View style={styles.scoreBubble}><Text style={styles.scoreNumber}>{meals.length ? format(averageScore) : '—'}</Text><Text style={styles.scoreOutOf}>/ 10</Text></View>
-          <View style={styles.scoreCopy}><Text style={styles.sectionKicker}>VALORACIÓN ORIENTATIVA</Text><Text style={styles.scoreTitle}>{meals.length ? qualityLabel : 'Aún no hay alimentos'}</Text><Text style={styles.scoreCaption}>{meals.length} alimentos · {format(totals.calories)} kcal registradas</Text></View>
         </View>
 
-        <View style={styles.periodPicker}>{(['day', 'week', 'month', 'year', 'always'] as Period[]).map((value) => <Pressable key={value} onPress={() => setPeriod(value)} style={[styles.periodButton, period === value && styles.periodButtonActive]}><Text style={[styles.periodText, period === value && styles.periodTextActive]}>{({ day: 'Día', week: 'Semana', month: 'Mes', year: 'Año', always: 'Siempre' } as Record<Period, string>)[value]}</Text></Pressable>)}</View>
-        {period === 'day' && <View style={styles.dayPicker}><Pressable accessibilityLabel="Día anterior" onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() - 1); setSelectedDay(trendDayKey(date)); }} style={styles.dayArrow}><Text style={styles.dayArrowText}>‹</Text></Pressable><Text style={styles.dayPickerLabel}>{dateLabel}</Text><Pressable accessibilityLabel="Día siguiente" disabled={selectedDay >= dayKey()} onPress={() => { const date = new Date(`${selectedDay}T12:00:00`); date.setDate(date.getDate() + 1); setSelectedDay(trendDayKey(date)); }} style={[styles.dayArrow, selectedDay >= dayKey() && styles.dayArrowDisabled]}><Text style={styles.dayArrowText}>›</Text></Pressable></View>}
-        <View style={styles.weightEntryCard}>
-          <Text style={styles.sectionTitle}>Peso actual</Text>
-          <Text style={styles.sectionCaption}>Registra tu peso para actualizar tus objetivos diarios y seguir su evolución.</Text>
+        {showWeightEntry && <View style={styles.weightEntryCard}>
+          <Text style={styles.sectionTitle}>Registrar peso</Text>
+          <Text style={styles.sectionCaption}>Se guardará en tu historial y actualizará tus objetivos si tienes el perfil completo.</Text>
           <View style={styles.weightEntryRow}><TextInput accessibilityLabel={`Peso actual en ${weightUnit}`} value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" placeholder={weightUnit === 'lb' ? '150' : '68'} placeholderTextColor="#777970" style={styles.weightInput} /><Text style={styles.weightUnit}>{weightUnit}</Text><Pressable accessibilityRole="button" disabled={savingWeight} onPress={() => void saveWeight()} style={[styles.weightSaveButton, savingWeight && styles.weightSaveButtonDisabled]}><Text style={styles.weightSaveText}>{savingWeight ? 'Guardando…' : 'Guardar'}</Text></Pressable></View>
           {!!weightMessage && <Text style={styles.weightMessage}>{weightMessage}</Text>}
-          <Text style={styles.weightNote}>Los macros usan tu peso, edad, altura, actividad y objetivo. Las referencias de vitaminas y minerales se adaptan por edad y sexo.</Text>
+        </View>}
+
+        <View style={{ backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#30312C', padding: 15, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <Text style={styles.sectionTitle}>Tendencia de peso</Text>
+            <Text style={{ color: '#8AF04C', borderColor: '#31542B', borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, fontSize: 9, fontWeight: '800' }}>{chartDays.some((day) => typeof day.weightKg === 'number') ? 'Historial registrado' : 'Sin datos aún'}</Text>
+          </View>
+          <TrendChart title="" caption="" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'weightKg', label: weightUnit, color: '#8AF04C' }]} minValue={chartDays.some((day) => typeof day.weightKg === 'number') ? Math.max(0, Math.min(...chartDays.flatMap((day) => typeof day.weightKg === 'number' ? [day.weightKg] : [])) - 2) : 0} maxValue={chartDays.some((day) => typeof day.weightKg === 'number') ? Math.max(...chartDays.flatMap((day) => typeof day.weightKg === 'number' ? [day.weightKg] : [])) + 2 : 100} period={period} axisUnit={weightUnit} />
+          <View style={{ flexDirection: 'row', backgroundColor: '#242522', borderRadius: 24, padding: 4, marginTop: 8 }}>
+            {([{ value: 'month', label: '30D' }, { value: 'sixMonth', label: '6M' }, { value: 'year', label: '1A' }, { value: 'always', label: 'All' }] as const).map((option) => <Pressable key={option.value} onPress={() => setPeriod(option.value)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 20, backgroundColor: period === option.value ? '#F1F1EF' : 'transparent' }}><Text style={{ color: period === option.value ? '#171815' : '#A3A69C', fontSize: 10, fontWeight: '800' }}>{option.label}</Text></Pressable>)}
+          </View>
         </View>
-        <TrendChart title="Evolución del peso" caption={`Peso registrado por día · ${weightUnit}`} days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'weightKg', label: weightUnit, color: '#E8FF64' }]} maxValue={Math.max(weightUnit === 'lb' ? 220 : 100, ...chartDays.map((day) => day.weightKg || 0))} period={period} axisUnit={weightUnit} />
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 18, padding: 14, marginBottom: 12 }}>
+          <Text style={{ color: '#8AF04C', fontSize: 24, fontWeight: '900' }}>↗</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#F3F4EE', fontSize: 12, fontWeight: '800' }}>{chartDays.filter((day) => typeof day.weightKg === 'number').length > 1 ? 'Tu tendencia de peso está registrada' : 'Construye tu historial de peso'}</Text>
+            <Text style={{ color: '#A3A69C', fontSize: 10, marginTop: 4 }}>{chartDays.filter((day) => typeof day.weightKg === 'number').length > 1 ? 'Sigue registrando tu peso para comparar periodos.' : 'Registra tu peso de forma periódica para ver cambios reales.'}</Text>
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 18, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
+            <Text style={{ color: '#A3A69C', fontSize: 10, fontWeight: '700' }}>Calorías diarias</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
+              <Text style={{ color: '#F3F4EE', fontSize: 22, fontWeight: '900' }}>{format(totals.calories)}</Text>
+              <Text style={{ color: '#A3A69C', fontSize: 10 }}>/ {format(personalTargets.calories)} kcal</Text>
+            </View>
+            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 10, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, totals.calories / personalTargets.calories * 100)}%`, height: '100%', backgroundColor: '#79F04B', borderRadius: 5 }} /></View>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1A1B19', borderRadius: 18, borderWidth: 1, borderColor: '#30312C', padding: 14 }}>
+            <Text style={{ color: '#A3A69C', fontSize: 10, fontWeight: '700' }}>Agua</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
+              <Text style={{ color: '#F3F4EE', fontSize: 22, fontWeight: '900' }}>{format(water)}</Text>
+              <Text style={{ color: '#A3A69C', fontSize: 10 }}>/ 2,5 L</Text>
+            </View>
+            <View style={{ height: 7, borderRadius: 5, backgroundColor: '#30312C', marginTop: 10, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, water / 2.5 * 100)}%`, height: '100%', backgroundColor: '#16C8E8', borderRadius: 5 }} /></View>
+          </View>
+        </View>
+
+        <Text style={{ color: '#F3F4EE', fontSize: 16, fontWeight: '800', marginTop: 8, marginBottom: 10 }}>Análisis detallado</Text>
         <TrendChart title="Calorías por día" caption="Energía registrada cada día · desliza para recorrer el periodo" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'calories', label: 'kcal', color: '#E8FF64' }]} maxValue={Math.max(personalTargets.calories, ...chartDays.map((day) => day.calories))} period={period} axisUnit="kcal" />
         <TrendChart title="Macros por día" caption="Proteínas, carbohidratos y grasas en gramos" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'protein', label: 'Proteína', color: '#8FC9A0' }, { key: 'carbs', label: 'Carbos', color: '#E8FF64' }, { key: 'fat', label: 'Grasas', color: '#C6B5FF' }]} maxValue={Math.max(personalTargets.carbs, ...chartDays.map((day) => Math.max(day.protein, day.carbs, day.fat)))} period={period} axisUnit="g" />
         <TrendChart title="Valoración de la comida" caption="Promedio diario de valoración orientativa de los alimentos, sobre 10" days={chartDays} selectedKey={selectedDay} onSelect={selectChartDay} series={[{ key: 'rating', label: 'Valoración /10', color: '#E8FF64' }]} maxValue={10} period={period} axisUnit="/10" />
@@ -366,10 +417,10 @@ export default function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#10110F' },
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: Platform.OS === 'web' ? 148 : 40 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 16, paddingBottom: Platform.OS === 'web' ? 148 : 40 },
   eyebrow: { color: '#9B9D94', fontSize: 9, letterSpacing: 1.7, fontWeight: '800' },
-  title: { color: '#F3F4EE', fontSize: 29, fontWeight: '800', letterSpacing: -0.8, marginTop: 9 },
-  subtitle: { color: '#92948A', fontSize: 11, marginTop: 6, marginBottom: 18, textTransform: 'capitalize' },
+  title: { color: '#F3F4EE', fontSize: 27, fontWeight: '800', letterSpacing: -0.7, marginTop: 2 },
+  subtitle: { color: '#92948A', fontSize: 10, marginTop: 5, marginBottom: 14, textTransform: 'capitalize' },
   scoreCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C', borderRadius: 20, marginBottom: 13 },
   scoreBubble: { width: 61, height: 61, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22', borderWidth: 1, borderColor: '#5B6135' },
   scoreNumber: { color: '#E8FF64', fontSize: 21, lineHeight: 23, fontWeight: '900' },
