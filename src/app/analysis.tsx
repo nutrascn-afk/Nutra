@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
@@ -299,7 +299,7 @@ export default function AnalysisScreen() {
 
         <Pressable onPress={() => router.push('/explore')} accessibilityRole="button" accessibilityLabel="Ver calendario e historial de racha" style={{ backgroundColor: '#1A1B19', borderRadius: 19, borderWidth: 1, borderColor: '#41452C', padding: 14, marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#292B22', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#E8FF64', fontSize: 25 }}>♨</Text></View>
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#292B22', alignItems: 'center', justifyContent: 'center' }}><Image source={require('../../assets/images/streak-flame.png')} style={{ width: 34, height: 34 }} resizeMode="contain" /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#F3F4EE', fontSize: 21, fontWeight: '800' }}>{calculateStreak(checkIns)} {calculateStreak(checkIns) === 1 ? 'día' : 'días'}</Text>
               <Text style={{ color: '#C6C7C0', fontSize: 10, marginTop: 2 }}>de racha actual · récord {bestStreak} días</Text>
@@ -309,10 +309,11 @@ export default function AnalysisScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
             {Array.from({ length: 7 }, (_, index) => {
               const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - (6 - index));
-              const key = trendDayKey(date); const complete = checkIns.includes(key);
+              const key = trendDayKey(date); const logged = (mealHistory[key] || []).length > 0;
               return <View key={key} style={{ alignItems: 'center', gap: 5 }}>
                 <Text style={{ color: '#92948A', fontSize: 8 }}>{['D', 'L', 'M', 'X', 'J', 'V', 'S'][date.getDay()]}</Text>
-                <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: complete ? '#E8FF64' : '#30312C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: complete ? '#202119' : '#92948A', fontSize: 11, fontWeight: '800' }}>{complete ? '✓' : date.getDate()}</Text></View>
+                <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: logged ? '#E8FF64' : '#30312C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: logged ? '#202119' : '#92948A', fontSize: 11, fontWeight: '800' }}>{date.getDate()}</Text></View>
+                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: logged ? '#E8FF64' : 'transparent' }} />
               </View>;
             })}
           </View>
