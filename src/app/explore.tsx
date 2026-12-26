@@ -5,7 +5,7 @@ import { NutraText as Text, useNutraFonts } from '../components/NutraText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { getNutraFilePath } from '../components/auth-session';
 import { NutraRefreshScrollView } from '../components/NutraRefreshScrollView';
 
@@ -43,6 +43,7 @@ function streakLength(days: string[]) {
 }
 
 export default function TabTwoScreen() {
+  const router = useRouter();
   const fontsLoaded = useNutraFonts();
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
   const [checkIns, setCheckIns] = useState<string[]>([]);
@@ -134,6 +135,10 @@ export default function TabTwoScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10, backgroundColor: '#0C0D0B' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar calendario y volver" onPress={() => router.back()} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#20221D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#E8FF64', fontSize: 23, lineHeight: 26 }}>‹</Text></Pressable>
+        <Text style={{ color: '#F3F4EE', fontSize: 15, fontWeight: '800', marginLeft: 12 }}>Calendario y racha</Text>
+      </View>
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>NUTRA  /  CONSTANCIA</Text>
         <Text style={styles.title}>Tu racha</Text>
