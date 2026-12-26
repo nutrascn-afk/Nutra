@@ -222,7 +222,6 @@ export default function AnalysisScreen() {
     return { ...item, total: amounts.reduce((sum, amount) => sum + amount, 0), sources: amounts.length };
   }), [meals]);
 
-  const averageScore = meals.length ? meals.reduce((sum, meal) => sum + rateFood(meal.name).score, 0) / meals.length : 0;
   const foodNames = meals.map((meal) => normalize(meal.name));
   const hasProduceOrLegumes = foodNames.some((name) => /aguacate|manzana|pera|limon|naranja|fresa|mango|uva|platano|banana|papaya|melon|sandia|pina|durazno|ciruela|brocoli|zanahoria|espinaca|lechuga|tomate|jitomate|pepino|cebolla|coliflor|verdura|fruta|papa|batata|camote|maiz|lenteja|frijol|garbanzo|legumbre/.test(name));
   const recommendations = useMemo(() => {
@@ -239,7 +238,6 @@ export default function AnalysisScreen() {
     return tips;
   }, [hasProduceOrLegumes, meals.length, nutrientTotals, personalTargets.calories, personalTargets.carbs, personalTargets.fat, personalTargets.protein, totals.calories, totals.carbs, totals.fat, totals.protein]);
 
-  const dateLabel = new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const chartDays = useMemo(() => {
     const end = period === 'always' ? new Date(`${dayKey()}T12:00:00`) : new Date(`${selectedDay}T12:00:00`);
     const savedDays = [...new Set([...Object.keys(mealHistory), ...Object.keys(weightHistory)])].filter((key) => key <= trendDayKey(end)).sort();
@@ -289,7 +287,6 @@ export default function AnalysisScreen() {
     setSelectedDay(key);
     setMeals(mealHistory[key] || []);
   };
-  const qualityLabel = averageScore >= 8 ? 'Composición favorable en lo registrado' : averageScore >= 6 ? 'Composición mixta según los alimentos' : 'Revisa frecuencia y porciones anotadas';
 
   if (!fontsLoaded) return <SafeAreaView style={styles.safeArea} />;
 
