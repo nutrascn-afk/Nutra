@@ -101,7 +101,7 @@ async function syncLocalDataToCloud() {
     try {
       const value = JSON.parse(await FileSystem.readAsStringAsync(path)) as unknown;
       if (fileName === 'nutra-profile.json' && value && typeof value === 'object' && !Array.isArray(value)) {
-        const { age: _age, biologicalSex: _biologicalSex, heightCm: _heightCm, weightKg: _weightKg, weightHistory: _weightHistory, insulinRatios: _insulinRatios, insulinSensitivity: _insulinSensitivity, insulinTarget: _insulinTarget, insulinCurrent: _insulinCurrent, insulinActive: _insulinActive, avatarUri: _avatarUri, ...shareableProfile } = value as Record<string, unknown>;
+        const { age: _age, biologicalSex: _biologicalSex, heightCm: _heightCm, weightKg: _weightKg, weightHistory: _weightHistory, insulinRatios: _insulinRatios, insulinSensitivity: _insulinSensitivity, insulinTarget: _insulinTarget, insulinCurrent: _insulinCurrent, insulinActive: _insulinActive, ...shareableProfile } = value as Record<string, unknown>;
         payload[fileName] = shareableProfile;
       } else if (fileName === 'nutra-recipes.json' && Array.isArray(value)) {
         payload[fileName] = value.map((recipe) => recipe && typeof recipe === 'object' ? { ...(recipe as Record<string, unknown>), image: undefined } : recipe);
@@ -133,7 +133,7 @@ export async function restoreCloudAccountData(accountId: string) {
     if (fileName === 'nutra-profile.json' && cloudValue && typeof cloudValue === 'object' && !Array.isArray(cloudValue) && (await FileSystem.getInfoAsync(path)).exists) {
       const localValue = JSON.parse(await FileSystem.readAsStringAsync(path)) as Record<string, unknown>;
       const cloudProfile = cloudValue as Record<string, unknown>;
-      const localOnlyKeys = ['age', 'biologicalSex', 'heightCm', 'weightKg', 'insulinRatios', 'insulinSensitivity', 'insulinTarget', 'insulinCurrent', 'insulinActive', 'avatarUri'];
+      const localOnlyKeys = ['age', 'biologicalSex', 'heightCm', 'weightKg', 'insulinRatios', 'insulinSensitivity', 'insulinTarget', 'insulinCurrent', 'insulinActive'];
       cloudValue = { ...localValue, ...cloudProfile, ...Object.fromEntries(localOnlyKeys.filter((key) => localValue[key] !== undefined).map((key) => [key, localValue[key]])) };
     }
     if (fileName === 'nutra-recipes.json' && Array.isArray(cloudValue) && (await FileSystem.getInfoAsync(path)).exists) {
