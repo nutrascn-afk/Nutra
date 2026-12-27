@@ -780,8 +780,22 @@ export default function SocialScreen() {
           </View>
         </View>
       </Modal>
-      <Modal visible={showLogRecipe} transparent animationType="fade" onRequestClose={() => setShowLogRecipe(false)}>
-        <View style={styles.backdrop}><Pressable style={StyleSheet.absoluteFill} onPress={() => setShowLogRecipe(false)} accessibilityRole="button" accessibilityLabel="Cerrar" /><View style={styles.logRecipeSheet}><Text style={styles.eyebrow}>REGISTRO DE HOY</Text><Text style={styles.modalTitle}>Añadir receta</Text><Text style={styles.recipeSectionCaption}>{selectedRecipe?.name || 'Receta'} · indica la cantidad que comiste.</Text><Text style={styles.inputLabel}>PESO (G)</Text><TextInput value={logRecipeGrams} onChangeText={setLogRecipeGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.input} /><Text style={styles.inputLabel}>COMIDA</Text><View style={styles.mealChoiceRow}>{mealSlots.map((slot) => <Pressable key={slot} onPress={() => setLogRecipeMeal(slot)} style={[styles.mealChoice, logRecipeMeal === slot && styles.mealChoiceActive]}><Text style={[styles.mealChoiceText, logRecipeMeal === slot && styles.mealChoiceTextActive]}>{slot}</Text></Pressable>)}</View><Pressable onPress={() => void addRecipeToToday()} style={styles.publishButton}><Text style={styles.publishText}>Añadir a Hoy</Text></Pressable></View></View>
+      <Modal visible={showLogRecipe} transparent={false} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setShowLogRecipe(false)}>
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: '#10110F' }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 12 : 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#30312C' }}>
+            <Text style={styles.eyebrow}>REGISTRO DE HOY</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={() => setShowLogRecipe(false)} hitSlop={12} style={{ padding: 8 }}><Text style={{ color: '#E8FF64', fontSize: 13, fontWeight: '800' }}>Cerrar ×</Text></Pressable>
+          </View>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 26, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Text style={styles.modalTitle}>Añadir receta</Text>
+            <Text style={styles.recipeSectionCaption}>{selectedRecipe?.name || 'Receta'} · indica la cantidad que comiste.</Text>
+            <Text style={styles.inputLabel}>PESO (G)</Text>
+            <TextInput value={logRecipeGrams} onChangeText={setLogRecipeGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.input} />
+            <Text style={styles.inputLabel}>COMIDA</Text>
+            <View style={styles.mealChoiceRow}>{mealSlots.map((slot) => <Pressable key={slot} onPress={() => setLogRecipeMeal(slot)} style={[styles.mealChoice, logRecipeMeal === slot && styles.mealChoiceActive]}><Text style={[styles.mealChoiceText, logRecipeMeal === slot && styles.mealChoiceTextActive]}>{slot}</Text></Pressable>)}</View>
+            <Pressable onPress={() => void addRecipeToToday()} style={styles.publishButton}><Text style={styles.publishText}>Añadir a Hoy</Text></Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       <Modal visible={showComposer} transparent animationType="fade" onRequestClose={() => setShowComposer(false)}>
