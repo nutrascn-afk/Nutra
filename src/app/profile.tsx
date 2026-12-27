@@ -24,7 +24,7 @@ import PrivacyScreen from './privacy';
 type MacroGoals = { calories: number; protein: number; fat: number; carbs: number };
 const communityModerators = new Set((process.env.EXPO_PUBLIC_COMMUNITY_MODERATOR_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean));
 const defaultMacroGoals: MacroGoals = { calories: 2100, protein: 140, fat: 65, carbs: 210 };
-type ProfileData = { age?: number; biologicalSex?: 'female' | 'male' | 'unspecified'; name?: string; focus?: string; intention?: Intention; email?: string; avatarUri?: string; isPrivate?: boolean; following?: string[]; blockedAuthors?: string[]; followers?: number; waterSoundEnabled?: boolean; dietaryPattern?: DietaryPattern; language?: AppLanguage; measurementSystem?: MeasurementSystem; macroGoals?: Partial<MacroGoals>; clinicianInsulinPlan?: string };
+type ProfileData = { coverUri?: string; age?: number; biologicalSex?: 'female' | 'male' | 'unspecified'; name?: string; focus?: string; intention?: Intention; email?: string; avatarUri?: string; isPrivate?: boolean; following?: string[]; blockedAuthors?: string[]; followers?: number; waterSoundEnabled?: boolean; dietaryPattern?: DietaryPattern; language?: AppLanguage; measurementSystem?: MeasurementSystem; macroGoals?: Partial<MacroGoals>; clinicianInsulinPlan?: string };
 type DiscoverPerson = { id: string; display_name: string; username: string; avatar_path?: string | null; relation?: 'none' | 'sent' | 'received' | 'friends' };
 type UploadedRecipe = { id: string; name: string; ingredients?: string; ingredientLines?: string[]; ingredientParts?: { name: string; grams: number }[]; instructions?: string; image?: string; calories: number; protein: number; carbs: number; fat: number; micros?: Record<string, number | null>; servingGrams?: number; mealSlot?: string; author?: string; mine?: boolean; private?: boolean };
 const profilePath = () => getNutraFilePath('nutra-profile.json');
@@ -61,6 +61,8 @@ export default function ProfileScreen() {
   const [email, setEmail] = useState('');
   const [avatarUri, setAvatarUri] = useState('');
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [coverUri, setCoverUri] = useState('');
+  const [showCoverPicker, setShowCoverPicker] = useState(false);
   const [draftEmail, setDraftEmail] = useState('');
   const [editingEmail, setEditingEmail] = useState(false);
   const [focus, setFocus] = useState('Controlar hábitos');
@@ -153,6 +155,7 @@ export default function ProfileScreen() {
           const savedName = profile.name || 'Nutra User';
           const savedEmail = accountEmail || profile.email || '';
           setAvatarUri(profile.avatarUri || '');
+          setCoverUri(profile.coverUri || '');
           const savedIntention = profile.intention ?? intentionForFocus(profile.focus);
           setName(savedName); setDraftName(savedName); setFocus(savedIntention ? focusForIntention(savedIntention) : 'Controlar hábitos');
            setAgeInput(profile.age ? String(profile.age) : ''); setBiologicalSex(profile.biologicalSex || 'unspecified');
@@ -424,6 +427,46 @@ export default function ProfileScreen() {
     }
   }
 
+  async function changeCover() {
+    try {
+      const pickerPromise = ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 5], quality: 0.86 });
+      setShowCoverPicker(false);
+      const result = await pickerPromise;
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType || 'image/jpeg';
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        setSavedMessage('Elige una imagen JPG, PNG o WEBP.');
+        return;
+      }
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error('Inicia sesión para guardar la portada de tu perfil.');
+      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+      const objectPath = `${sessionData.session.user.id}/cover-${Date.now()}.${extension}`;
+      const response = await fetch(asset.uri);
+      if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
+      const imageBuffer = await response.arrayBuffer();
+      if (imageBuffer.byteLength > 5 * 1024 * 1024) {
+        setSavedMessage('La imagen supera el límite de 5 MB. Elige una foto más ligera.');
+        return;
+      }
+      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, imageBuffer, { contentType: mimeType, cacheControl: '3600', upsert: true });
+      if (uploadError) throw uploadError;
+      const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(objectPath);
+      const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
+      setCoverUri(nextUri);
+      await saveProfile({ coverUri: nextUri }, 'Portada del perfil guardada.');
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la portada. Inténtalo de nuevo.');
+    }
+  }
+
+  async function removeCover() {
+    setShowCoverPicker(false);
+    setCoverUri('');
+    await saveProfile({ coverUri: '' }, 'Portada del perfil eliminada.');
+  }
+
   async function removeAvatar() {
     setShowAvatarPicker(false);
     try {
@@ -450,9 +493,14 @@ export default function ProfileScreen() {
       <StatusBar style="light" />
       <NutraRefreshScrollView onRefresh={() => setPullRefreshKey((key) => key + 1)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.profileCover}>
-          {featuredProfileRecipe?.image ? <Image source={{ uri: featuredProfileRecipe.image }} style={styles.profileCoverImage} resizeMode="cover" /> : <View style={styles.profileCoverFallback}><Text style={styles.profileCoverMark}>N</Text></View>}
-          <View style={styles.profileCoverShade} />
-          <View style={styles.profileCoverTop}><Text style={styles.profileCoverBrand}>NUTRA <Text style={styles.profileCoverSlash}>/ TU ESPACIO</Text></Text><Pressable accessibilityRole="button" accessibilityLabel="Abrir ajustes de perfil" onPress={() => { setSavedMessage(''); setShowSettings(true); }} style={styles.gearButton}><Text style={styles.gearText}>⚙</Text></Pressable></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de portada" onPress={() => setShowCoverPicker(true)} style={StyleSheet.absoluteFill}>
+            {coverUri || featuredProfileRecipe?.image ? <Image source={{ uri: coverUri || featuredProfileRecipe?.image || '' }} style={styles.profileCoverImage} resizeMode="cover" /> : <View style={styles.profileCoverFallback}><Text style={styles.profileCoverMark}>N</Text></View>}
+            {(coverUri || featuredProfileRecipe?.image) && <View pointerEvents="none" style={styles.profileCoverBlurClip}><Image source={{ uri: coverUri || featuredProfileRecipe?.image || '' }} style={styles.profileCoverBlurImage} resizeMode="cover" blurRadius={14} /></View>}
+            <View pointerEvents="none" style={styles.profileCoverShade} />
+            <View pointerEvents="none" style={styles.profileCoverBottomFade}><View style={styles.profileCoverFadeBandOne} /><View style={styles.profileCoverFadeBandTwo} /><View style={styles.profileCoverFadeBandThree} /></View>
+            <View pointerEvents="none" style={styles.profileCoverEditHint}><Text style={styles.profileCoverEditHintText}>＋ CAMBIAR PORTADA</Text></View>
+          </Pressable>
+          <View pointerEvents="box-none" style={styles.profileCoverTop}><Text style={styles.profileCoverBrand}>NUTRA <Text style={styles.profileCoverSlash}>/ TU ESPACIO</Text></Text><Pressable accessibilityRole="button" accessibilityLabel="Abrir ajustes de perfil" onPress={() => { setSavedMessage(''); setShowSettings(true); }} style={styles.gearButton}><Text style={styles.gearText}>⚙</Text></Pressable></View>
         </View>
         <View style={styles.profileIdentityRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={() => setShowAvatarPicker(true)} style={styles.avatarLarge}>{avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase() || 'N'}</Text>}<View style={styles.avatarEditBadge}><Text style={styles.avatarEditText}>＋</Text></View></Pressable>
@@ -568,6 +616,19 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
+      <Modal visible={showCoverPicker} transparent animationType="fade" onRequestClose={() => setShowCoverPicker(false)}>
+        <View style={styles.avatarBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowCoverPicker(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
+          <View style={styles.avatarSheet}>
+            <Text style={styles.avatarSheetTitle}>Foto de portada</Text>
+            <Text style={styles.avatarSheetCaption}>Elige una imagen panorámica para el fondo de tu perfil.</Text>
+            <Pressable accessibilityRole="button" onPress={() => void changeCover()} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable>
+            {!!coverUri && <Pressable accessibilityRole="button" onPress={() => void removeCover()} style={styles.avatarRemove}><Text style={styles.avatarRemoveText}>Quitar portada</Text></Pressable>}
+            <Pressable accessibilityRole="button" onPress={() => setShowCoverPicker(false)} style={styles.avatarCancel}><Text style={styles.avatarCancelText}>Cancelar</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={showAvatarPicker} transparent animationType="fade" onRequestClose={() => setShowAvatarPicker(false)}>
         <View style={styles.avatarBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowAvatarPicker(false)} accessibilityRole="button" accessibilityLabel="Cerrar ventana" />
@@ -590,7 +651,7 @@ function positiveNumber(value: string) { const normalized = value.trim().replace
 function ProfileInsulinField({ label, unit, value, onChangeText }: { label: string; unit: string; value: string; onChangeText: (value: string) => void }) { return <View style={styles.insulinField}><Text style={styles.insulinFieldLabel}>{label}</Text><View style={styles.insulinInputRow}><TextInput value={value} onChangeText={onChangeText} keyboardType="decimal-pad" placeholder="—" placeholderTextColor="#777A70" style={styles.insulinInput} /><Text style={styles.insulinUnit}>{unit}</Text></View></View>; }
 
 const styles = StyleSheet.create({
-  profileCover: { height: 154, marginHorizontal: -18, marginTop: -20, overflow: 'hidden', backgroundColor: '#222320' }, profileCoverImage: { width: '100%', height: '100%' }, profileCoverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, profileCoverMark: { color: '#E8FF64', fontSize: 44, fontWeight: '800', opacity: 0.8 }, profileCoverShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.28)' }, profileCoverTop: { position: 'absolute', top: 16, left: 18, right: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, profileCoverBrand: { color: '#F3F4EE', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }, profileCoverSlash: { color: '#D4D6CD', fontWeight: '500' }, profileIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -28, paddingBottom: 8 }, avatarLarge: { width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: '#E8FF64', alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22', overflow: 'hidden' }, profileHandle: { color: '#A7A99F', fontSize: 9, marginTop: 3 }, featuredProfileRecipe: { height: 154, borderRadius: 16, overflow: 'hidden', marginTop: 10, backgroundColor: '#222320' }, featuredProfileImage: { width: '100%', height: '100%' }, featuredProfileImageFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, featuredProfileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' }, featuredProfileTag: { position: 'absolute', top: 10, left: 10, borderRadius: 10, backgroundColor: '#E8FF64', paddingHorizontal: 9, paddingVertical: 5 }, featuredProfileTagText: { color: '#202119', fontSize: 7, fontWeight: '900' }, featuredProfileCopy: { position: 'absolute', left: 12, right: 40, bottom: 12 }, featuredProfileName: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' }, featuredProfileMeta: { color: '#F3F4EE', fontSize: 8, marginTop: 4 }, featuredProfileArrow: { position: 'absolute', right: 12, bottom: 10, color: '#FFFFFF', fontSize: 24 }, profileEmptyFeature: { marginTop: 10, padding: 14, borderRadius: 15, backgroundColor: '#1A1B19', gap: 6 }, profileEmptyTitle: { color: '#F3F4EE', fontSize: 11, fontWeight: '800' }, profileEmptyHint: { color: '#92948A', fontSize: 9, lineHeight: 14 }, profileCollections: { gap: 10, paddingVertical: 10 }, profileCollectionItem: { width: 112, gap: 4 }, profileCollectionImage: { width: 112, height: 86, borderRadius: 13, backgroundColor: '#292B22' }, profileCollectionFallback: { width: 112, height: 86, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, profileCollectionFallbackText: { color: '#E8FF64', fontSize: 22, fontWeight: '800' }, profileCollectionName: { color: '#F3F4EE', fontSize: 9, fontWeight: '800' }, profileCollectionCaption: { color: '#92948A', fontSize: 7 }, profileCollectionsEmpty: { color: '#92948A', fontSize: 9, paddingVertical: 14 },
+  profileCover: { height: 154, marginHorizontal: -18, marginTop: -20, overflow: 'hidden', backgroundColor: '#222320' }, profileCoverImage: { width: '100%', height: '100%' }, profileCoverBlurClip: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '34%', overflow: 'hidden' }, profileCoverBlurImage: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: 154, opacity: 0.82 }, profileCoverBottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '39%', justifyContent: 'flex-end' }, profileCoverFadeBandOne: { height: '35%', backgroundColor: 'rgba(16,17,15,0.10)' }, profileCoverFadeBandTwo: { height: '35%', backgroundColor: 'rgba(16,17,15,0.24)' }, profileCoverFadeBandThree: { flex: 1, backgroundColor: 'rgba(16,17,15,0.48)' }, profileCoverEditHint: { position: 'absolute', right: 16, bottom: 48, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: 'rgba(16,17,15,0.68)', borderWidth: 1, borderColor: 'rgba(232,255,100,0.45)' }, profileCoverEditHintText: { color: '#E8FF64', fontSize: 7, fontWeight: '900', letterSpacing: 0.6 }, profileCoverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, profileCoverMark: { color: '#E8FF64', fontSize: 44, fontWeight: '800', opacity: 0.8 }, profileCoverShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.28)' }, profileCoverTop: { position: 'absolute', top: 16, left: 18, right: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, profileCoverBrand: { color: '#F3F4EE', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }, profileCoverSlash: { color: '#D4D6CD', fontWeight: '500' }, profileIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -28, paddingBottom: 8 }, avatarLarge: { width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: '#E8FF64', alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22', overflow: 'hidden' }, profileHandle: { color: '#A7A99F', fontSize: 9, marginTop: 3 }, featuredProfileRecipe: { height: 154, borderRadius: 16, overflow: 'hidden', marginTop: 10, backgroundColor: '#222320' }, featuredProfileImage: { width: '100%', height: '100%' }, featuredProfileImageFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, featuredProfileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' }, featuredProfileTag: { position: 'absolute', top: 10, left: 10, borderRadius: 10, backgroundColor: '#E8FF64', paddingHorizontal: 9, paddingVertical: 5 }, featuredProfileTagText: { color: '#202119', fontSize: 7, fontWeight: '900' }, featuredProfileCopy: { position: 'absolute', left: 12, right: 40, bottom: 12 }, featuredProfileName: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' }, featuredProfileMeta: { color: '#F3F4EE', fontSize: 8, marginTop: 4 }, featuredProfileArrow: { position: 'absolute', right: 12, bottom: 10, color: '#FFFFFF', fontSize: 24 }, profileEmptyFeature: { marginTop: 10, padding: 14, borderRadius: 15, backgroundColor: '#1A1B19', gap: 6 }, profileEmptyTitle: { color: '#F3F4EE', fontSize: 11, fontWeight: '800' }, profileEmptyHint: { color: '#92948A', fontSize: 9, lineHeight: 14 }, profileCollections: { gap: 10, paddingVertical: 10 }, profileCollectionItem: { width: 112, gap: 4 }, profileCollectionImage: { width: 112, height: 86, borderRadius: 13, backgroundColor: '#292B22' }, profileCollectionFallback: { width: 112, height: 86, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#292B22' }, profileCollectionFallbackText: { color: '#E8FF64', fontSize: 22, fontWeight: '800' }, profileCollectionName: { color: '#F3F4EE', fontSize: 9, fontWeight: '800' }, profileCollectionCaption: { color: '#92948A', fontSize: 7 }, profileCollectionsEmpty: { color: '#92948A', fontSize: 9, paddingVertical: 14 },
   profileRecipeTabs: { flexDirection: 'row', gap: 7, marginTop: 11, padding: 4, borderRadius: 13, backgroundColor: '#171815', borderWidth: 1, borderColor: '#30312C' }, profileRecipeTab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 10 }, profileRecipeTabActive: { backgroundColor: '#292B22' }, profileRecipeTabText: { color: '#92948A', fontSize: 8, fontWeight: '700' }, profileRecipeTabTextActive: { color: '#E8FF64' }, profileRecipeSearch: { flexDirection: 'row', alignItems: 'center', height: 40, marginTop: 9, marginBottom: 3, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: '#30312C', backgroundColor: '#171815' }, profileRecipeSearchIcon: { color: '#92948A', fontSize: 17, marginRight: 7 }, profileRecipeSearchInput: { flex: 1, color: '#F3F4EE', fontSize: 9, paddingVertical: 0 }, profileRecipeClear: { color: '#92948A', fontSize: 18, paddingHorizontal: 3 }, profileLogRecipeButton: { alignItems: 'center', justifyContent: 'center', minHeight: 42, marginTop: 11, borderRadius: 12, backgroundColor: '#E8FF64' }, profileLogRecipeButtonText: { color: '#202119', fontSize: 9, fontWeight: '800' }, profileLogSheet: { zIndex: 2, width: '100%', maxWidth: 430, alignSelf: 'center', padding: 18, borderRadius: 20, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630' }, profileMealChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 5 }, profileMealChoice: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: '#222320', borderWidth: 1, borderColor: '#353630' }, profileMealChoiceActive: { backgroundColor: '#292B22', borderColor: '#87933C' }, profileMealChoiceText: { color: '#C6C7C0', fontSize: 8, fontWeight: '700' }, profileMealChoiceTextActive: { color: '#E8FF64' },
   profileRecipeActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 7 }, profileQuickLog: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 10, backgroundColor: '#E8FF64' }, profileQuickLogText: { color: '#202119', fontSize: 8, fontWeight: '800' },
   goalCard: { marginTop: 10, padding: 13, borderRadius: 16, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#30312C' },
