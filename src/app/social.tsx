@@ -721,7 +721,7 @@ export default function SocialScreen() {
         <Text style={styles.footerNote}>Las recetas propias se guardan en este teléfono. Al compartirlas, eliges una app del dispositivo.</Text>
       </NutraRefreshScrollView>
 
-      <Modal visible={Boolean(selectedRecipe)} transparent animationType="fade" onRequestClose={() => setSelectedRecipe(null)}>
+      <Modal visible={Boolean(selectedRecipe) && !showLogRecipe} transparent animationType="fade" onRequestClose={() => setSelectedRecipe(null)}>
         <View style={styles.backdrop}><Pressable style={styles.recipeDismissTopArea} onPress={() => setSelectedRecipe(null)} accessibilityRole="button" accessibilityLabel="Cerrar receta" /><ScrollView style={styles.detailModalScroll} contentContainerStyle={styles.detailModalCard} showsVerticalScrollIndicator={false} nestedScrollEnabled directionalLockEnabled scrollEnabled bounces={false}>
           {selectedRecipe && <>
             <View style={styles.detailHeroWrap}><RecipePhoto uri={selectedRecipe.image} title={selectedRecipe.name} style={styles.detailHero} /><View style={styles.heroShade} /><Pressable accessibilityLabel="Cerrar receta" onPress={() => setSelectedRecipe(null)} style={styles.heroClose}><Text style={styles.closeText}>✕</Text></Pressable><View style={styles.heroText}><Text style={styles.heroAuthor}>{selectedRecipe.mine ? 'TU RECETA' : selectedRecipe.author.toUpperCase()}</Text><Text style={styles.heroTitle}>{selectedRecipe.name}</Text></View></View>
