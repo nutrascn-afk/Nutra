@@ -36,7 +36,7 @@ function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) 
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
       }}
       onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-      style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 5, paddingBottom: 4 }}
+      style={{ width: '25%', flexBasis: '25%', flexGrow: 0, flexShrink: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 5, paddingBottom: 4 }}
     >
       <Animated.View style={{ alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale }] }}>
         {icon}
@@ -48,19 +48,19 @@ function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) 
 
 function AnimatedTabBar(props: any) {
   const activeRoute = props.state.routes[props.state.index];
-  // Friends and Calendar are full-screen destinations, not bottom-nav items.
-  if (activeRoute && ['friends', 'explore'].includes(activeRoute.name)) return null;
+  // Full-screen routes never display the bottom navigation.
+  if (activeRoute && (activeRoute.name === 'friends' || activeRoute.name === 'explore')) return null;
 
-  // The custom web tab bar must explicitly omit hidden Expo Router routes.
-  // Otherwise each hidden route still receives a flex slot and creates blank gaps.
-  const visibleRoutes = props.state.routes.filter((route: any) => {
-    const options = props.descriptors[route.key]?.options ?? {};
-    return !['friends', 'explore'].includes(route.name) && typeof options.tabBarButton !== 'function';
-  });
+  // Render exactly these four tabs. Internal routes are not rendered as
+  // invisible buttons and therefore cannot reserve any horizontal space.
+  const tabOrder = ['index', 'social', 'analysis', 'profile'];
+  const visibleRoutes = tabOrder
+    .map((name) => props.state.routes.find((route: any) => route.name === name))
+    .filter(Boolean);
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 8, alignItems: 'center', backgroundColor: 'transparent' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', width: '92%', maxWidth: 340, height: 66, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 4, backgroundColor: 'rgba(23,25,27,0.98)', borderRadius: 33, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', elevation: 12, shadowColor: '#000000', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } }}>
+      <View style={{ flexDirection: 'row', alignItems: 'stretch', width: '92%', maxWidth: 340, height: 66, paddingHorizontal: 0, paddingTop: 4, paddingBottom: 4, backgroundColor: 'rgba(23,25,27,0.98)', borderRadius: 33, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', elevation: 12, shadowColor: '#000000', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } }}>
         {visibleRoutes.map((route: any, index: number) => (
           <AnimatedTabItem key={route.key} route={route} index={index} state={props.state} descriptors={props.descriptors} navigation={props.navigation} />
         ))}
