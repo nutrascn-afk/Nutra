@@ -172,6 +172,19 @@ export default function ProfileScreen() {
           }
         }
       } catch { /* Show a fresh local profile when no saved profile is available. */ }
+      // Recover the account avatar from the canonical community profile when
+      // the browser has no local copy (for example after clearing site data).
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const userId = sessionData.session?.user.id;
+        if (userId) {
+          const { data: remoteProfile } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle();
+          if (mounted && remoteProfile?.avatar_path) {
+            const { data: avatarPublic } = supabase.storage.from('profile-avatars').getPublicUrl(remoteProfile.avatar_path);
+            if (avatarPublic?.publicUrl) setAvatarUri((current) => current || avatarPublic.publicUrl);
+          }
+        }
+      } catch { /* Keep the locally saved avatar if the remote profile is unavailable. */ }
       try {
         const path = recipesPath();
         if (path && (await FileSystem.getInfoAsync(path)).exists) {
@@ -399,14 +412,22 @@ export default function ProfileScreen() {
       const session = sessionData.session;
       const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
       const objectPath = `${session.user.id}/avatar-${Date.now()}.${extension}`;
-      const response = await fetch(asset.uri);
-      if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
-      const imageBuffer = await response.arrayBuffer();
-      if (imageBuffer.byteLength > 5 * 1024 * 1024) {
+      // En web subimos el File nativo del selector; en móvil leemos el URI local.
+      let uploadBody: File | ArrayBuffer;
+      if (Platform.OS === 'web' && asset.file) {
+        uploadBody = asset.file;
+      } else {
+        const response = await fetch(asset.uri);
+        if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
+        uploadBody = await response.arrayBuffer();
+      }
+      const imageSize = uploadBody instanceof ArrayBuffer ? uploadBody.byteLength : uploadBody.size;
+      if (!imageSize) throw new Error('La imagen seleccionada está vacía. Elige otra foto.');
+      if (imageSize > 5 * 1024 * 1024) {
         setSavedMessage('La imagen supera el límite de 5 MB. Elige una foto más ligera.');
         return;
       }
-      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, imageBuffer, {
+      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, uploadBody, {
         contentType: mimeType,
         cacheControl: '3600',
         upsert: true,
