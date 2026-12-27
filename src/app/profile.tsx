@@ -55,7 +55,7 @@ export default function ProfileScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
   const authSession = useContext(AuthSessionContext);
-  const coverCropFrameWidth = Math.min(Math.max(screenWidth - 40, 280), 560);
+  const coverCropFrameWidth = Math.min(Math.max(screenWidth - 74, 240), 520);
   const coverCropFrameHeight = coverCropFrameWidth * 5 / 16;
   const setCoverCropPosition = useCallback((position: { x: number; y: number }) => {
     coverCropOffsetRef.current = position;
@@ -811,7 +811,7 @@ export default function ProfileScreen() {
             <Text style={{ color: '#F3F4EE', fontSize: 18, fontWeight: '800' }}>Encuadra tu portada</Text>
             <Text style={{ color: '#A5A79E', fontSize: 10, lineHeight: 15, marginTop: 6, marginBottom: 15 }}>Arrastra la imagen para elegir qué parte aparecerá. El marco muestra el recorte exacto de tu perfil (16:5).</Text>
             {pendingCoverAsset && <View {...coverCropPanResponder.panHandlers} style={{ width: coverCropFrameWidth, height: coverCropFrameHeight, maxWidth: '100%', alignSelf: 'center', overflow: 'hidden', backgroundColor: '#080908', borderWidth: 2, borderColor: '#E8FF64', borderRadius: 5 }}>
-              <Image source={{ uri: pendingCoverAsset.uri }} resizeMode="stretch" style={{ position: 'absolute', width: coverCropImageWidth, height: coverCropImageHeight, left: coverCropOffset.x, top: coverCropOffset.y }} />
+              <Image pointerEvents="none" source={{ uri: pendingCoverAsset.uri }} resizeMode="stretch" style={{ position: 'absolute', width: coverCropImageWidth, height: coverCropImageHeight, left: coverCropOffset.x, top: coverCropOffset.y }} />
               <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(255,255,255,0.72)' }}>
                 <View style={{ position: 'absolute', top: '33.333%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
                 <View style={{ position: 'absolute', top: '66.666%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
