@@ -187,7 +187,7 @@ export default function ProfileScreen() {
           const { data: remoteUserData } = await supabase.from('user_data').select('payload').eq('user_id', userId).maybeSingle();
           const remoteProfileData = remoteUserData?.payload as { ['nutra-profile.json']?: { coverUri?: string } } | null;
           const remoteCoverUri = remoteProfileData?.['nutra-profile.json']?.coverUri;
-          if (mounted && typeof remoteCoverUri === 'string' && /^(https?:\\/\\/|data:image\\/)/i.test(remoteCoverUri)) {
+          if (mounted && typeof remoteCoverUri === 'string' && (remoteCoverUri.startsWith('https://') || remoteCoverUri.startsWith('http://') || remoteCoverUri.startsWith('data:image/'))) {
             setCoverUri((current) => current || remoteCoverUri);
           }
         }
