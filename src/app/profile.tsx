@@ -1,5 +1,5 @@
-import { useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Alert, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as FileSystem from '../components/nutra-file-system';
@@ -55,6 +55,29 @@ export default function ProfileScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
   const authSession = useContext(AuthSessionContext);
+  const coverCropFrameWidth = Math.min(Math.max(screenWidth - 40, 280), 560);
+  const coverCropFrameHeight = coverCropFrameWidth * 5 / 16;
+  const setCoverCropPosition = useCallback((position: { x: number; y: number }) => {
+    coverCropOffsetRef.current = position;
+    setCoverCropOffset(position);
+  }, []);
+  const coverCropPanResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { coverCropDragStart.current = coverCropOffsetRef.current; },
+    onPanResponderMove: (_, gesture) => {
+      const bounds = coverCropBoundsRef.current;
+      setCoverCropPosition({
+        x: Math.max(bounds.minX, Math.min(0, coverCropDragStart.current.x + gesture.dx)),
+        y: Math.max(bounds.minY, Math.min(0, coverCropDragStart.current.y + gesture.dy)),
+      });
+    },
+  }), [setCoverCropPosition]);
+  const coverCropScale = pendingCoverAsset
+    ? Math.max(coverCropFrameWidth / Math.max(1, pendingCoverAsset.width), coverCropFrameHeight / Math.max(1, pendingCoverAsset.height))
+    : 1;
+  const coverCropImageWidth = pendingCoverAsset ? pendingCoverAsset.width * coverCropScale : coverCropFrameWidth;
+  const coverCropImageHeight = pendingCoverAsset ? pendingCoverAsset.height * coverCropScale : coverCropFrameHeight;
   const [name, setName] = useState('Nutra User');
   const [draftName, setDraftName] = useState('Nutra User');
   const [editingName, setEditingName] = useState(false);
@@ -63,6 +86,12 @@ export default function ProfileScreen() {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [coverUri, setCoverUri] = useState('');
   const [showCoverPicker, setShowCoverPicker] = useState(false);
+  const [showCoverCrop, setShowCoverCrop] = useState(false);
+  const [pendingCoverAsset, setPendingCoverAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [coverCropOffset, setCoverCropOffset] = useState({ x: 0, y: 0 });
+  const coverCropOffsetRef = useRef({ x: 0, y: 0 });
+  const coverCropDragStart = useRef({ x: 0, y: 0 });
+  const coverCropBoundsRef = useRef({ minX: 0, minY: 0 });
   const [draftEmail, setDraftEmail] = useState('');
   const [editingEmail, setEditingEmail] = useState(false);
   const [focus, setFocus] = useState('Controlar hábitos');
@@ -457,11 +486,73 @@ export default function ProfileScreen() {
 
   async function changeCover() {
     try {
-      const pickerPromise = ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 5], quality: 0.82 });
+      // En web abrimos primero una herramienta propia para que el marco 16:5
+      // sea visible y el usuario pueda mover la foto antes de guardarla.
+      const pickerPromise = ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: Platform.OS !== 'web',
+        aspect: [16, 5],
+        quality: 0.82,
+      });
       setShowCoverPicker(false);
       const result = await pickerPromise;
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
+      if (Platform.OS === 'web' && asset.file) {
+        const scale = Math.max(coverCropFrameWidth / Math.max(1, asset.width), coverCropFrameHeight / Math.max(1, asset.height));
+        const imageWidth = asset.width * scale;
+        const imageHeight = asset.height * scale;
+        const initialOffset = { x: Math.min(0, (coverCropFrameWidth - imageWidth) / 2), y: Math.min(0, (coverCropFrameHeight - imageHeight) / 2) };
+        coverCropBoundsRef.current = {
+          minX: Math.min(0, coverCropFrameWidth - imageWidth),
+          minY: Math.min(0, coverCropFrameHeight - imageHeight),
+        };
+        setCoverCropPosition(initialOffset);
+        setPendingCoverAsset(asset);
+        setShowCoverCrop(true);
+        return;
+      }
+      await uploadCoverAsset(asset);
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo seleccionar la portada. Inténtalo de nuevo.');
+    }
+  }
+
+  async function saveCoverCrop() {
+    if (!pendingCoverAsset?.file) return;
+    let bitmap: ImageBitmap | null = null;
+    try {
+      bitmap = await createImageBitmap(pendingCoverAsset.file);
+      const scale = Math.max(coverCropFrameWidth / bitmap.width, coverCropFrameHeight / bitmap.height);
+      const sourceWidth = coverCropFrameWidth / scale;
+      const sourceHeight = coverCropFrameHeight / scale;
+      const sourceX = Math.max(0, Math.min(bitmap.width - sourceWidth, -coverCropOffset.x / scale));
+      const sourceY = Math.max(0, Math.min(bitmap.height - sourceHeight, -coverCropOffset.y / scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.min(2200, Math.max(1, Math.round(sourceWidth * Math.min(1, 2200 / sourceWidth))));
+      canvas.height = Math.max(1, Math.round(canvas.width * 5 / 16));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('No se pudo preparar el recorte de la portada.');
+      context.drawImage(bitmap, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+      const toJpeg = (quality: number) => new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('No se pudo generar la imagen recortada.')), 'image/jpeg', quality);
+      });
+      let cropped = await toJpeg(0.88);
+      if (cropped.size > 3.5 * 1024 * 1024) cropped = await toJpeg(0.78);
+      const file = new File([cropped], `nutra-cover-crop-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      const asset = pendingCoverAsset;
+      setShowCoverCrop(false);
+      setPendingCoverAsset(null);
+      await uploadCoverAsset(asset, file);
+    } catch (error) {
+      setSavedMessage(error instanceof Error ? error.message : 'No se pudo recortar la portada. Inténtalo de nuevo.');
+    } finally {
+      bitmap?.close();
+    }
+  }
+
+  async function uploadCoverAsset(asset: ImagePicker.ImagePickerAsset, croppedFile?: File) {
+    try {
       const originalMime = (asset.mimeType || 'image/jpeg').toLowerCase();
       if (!originalMime.startsWith('image/')) throw new Error('El archivo seleccionado no es una imagen.');
       const originalSize = asset.file?.size ?? asset.fileSize ?? 0;
@@ -470,13 +561,14 @@ export default function ProfileScreen() {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session) throw new Error('Inicia sesión para guardar la portada de tu perfil.');
 
-      // En la web (incluido Safari en iPhone), decodificar y volver a codificar
-      // permite aceptar HEIC/AVIF cuando el navegador puede leerlos y guardar
-      // una portada JPEG optimizada, sin depender del formato original.
       let uploadBody: File | ArrayBuffer;
       let contentType = originalMime;
       let extension = originalMime.split('/')[1]?.replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '') || 'jpg';
-      if (Platform.OS === 'web' && asset.file) {
+      if (croppedFile) {
+        uploadBody = croppedFile;
+        contentType = 'image/jpeg';
+        extension = 'jpg';
+      } else if (Platform.OS === 'web' && asset.file) {
         let bitmap: ImageBitmap | null = null;
         try {
           bitmap = await createImageBitmap(asset.file);
@@ -508,8 +600,6 @@ export default function ProfileScreen() {
         const response = await fetch(asset.uri);
         if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada en el dispositivo.');
         uploadBody = await response.arrayBuffer();
-        // En iOS/Android, ImagePicker aplica quality al formato que puede
-        // comprimir. Se conserva el MIME real para que Storage no lo corrompa.
       }
 
       const imageSize = uploadBody instanceof ArrayBuffer ? uploadBody.byteLength : uploadBody.size;
@@ -531,7 +621,7 @@ export default function ProfileScreen() {
       if (!publicUrl?.publicUrl) throw new Error('La foto se subió, pero no se pudo obtener su dirección pública.');
       const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
       const { data: remoteData, error: readError } = await supabase.from('user_data').select('payload').eq('user_id', sessionData.session.user.id).maybeSingle();
-      if (readError) throw new Error(`La imagen está en Storage, pero no se pudo leer el perfil remoto: ${readError.message}`);
+      if (readError) throw new Error(`No se pudo comprobar el perfil remoto: ${readError.message}`);
       const currentPayload = (remoteData?.payload && typeof remoteData.payload === 'object' ? remoteData.payload : {}) as Record<string, unknown>;
       const currentProfile = (currentPayload['nutra-profile.json'] && typeof currentPayload['nutra-profile.json'] === 'object' ? currentPayload['nutra-profile.json'] : {}) as Record<string, unknown>;
       const { error: persistError } = await supabase.from('user_data').upsert({
@@ -540,7 +630,7 @@ export default function ProfileScreen() {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
       if (persistError) throw new Error(`La imagen está en Storage, pero no se pudo guardar en tu perfil: ${persistError.message}`);
-      await saveProfile({ coverUri: nextUri }, 'Portada comprimida, subida y guardada en tu perfil.');
+      await saveProfile({ coverUri: nextUri }, 'Portada recortada, subida y guardada en tu perfil.');
       setCoverUri(nextUri);
     } catch (error) {
       setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la portada. Inténtalo de nuevo.');
@@ -583,7 +673,7 @@ export default function ProfileScreen() {
             {coverUri || featuredProfileRecipe?.image ? <Image source={{ uri: coverUri || featuredProfileRecipe?.image || '' }} style={styles.profileCoverImage} resizeMode="cover" /> : <View style={styles.profileCoverFallback}><Text style={styles.profileCoverMark}>N</Text></View>}
             {(coverUri || featuredProfileRecipe?.image) && <View pointerEvents="none" style={styles.profileCoverBlurClip}><Image source={{ uri: coverUri || featuredProfileRecipe?.image || '' }} style={styles.profileCoverBlurImage} resizeMode="cover" blurRadius={14} /></View>}
             <View pointerEvents="none" style={styles.profileCoverShade} />
-            <View pointerEvents="none" style={styles.profileCoverBottomFade}>{Array.from({ length: 32 }, (_, index) => <View key={index} style={{ flex: 1, backgroundColor: `rgba(16,17,15,${0.015 + (index / 31) * 0.60})` }} />)}</View>
+            <View pointerEvents="none" style={styles.profileCoverBottomFade}>{Array.from({ length: 256 }, (_, index) => { const t = index / 255; const eased = t * t * (3 - 2 * t); return <View key={index} style={{ flex: 1, backgroundColor: `rgba(16,17,15,${0.008 + eased * 0.62})` }} />; })}</View>
             <View pointerEvents="none" style={styles.profileCoverEditHint}><Text style={styles.profileCoverEditHintText}>＋ CAMBIAR PORTADA</Text></View>
           </Pressable>
           <View pointerEvents="box-none" style={styles.profileCoverTop}><Text style={styles.profileCoverBrand}>NUTRA <Text style={styles.profileCoverSlash}>/ TU ESPACIO</Text></Text><Pressable accessibilityRole="button" accessibilityLabel="Abrir ajustes de perfil" onPress={() => { setSavedMessage(''); setShowSettings(true); }} style={styles.gearButton}><Text style={styles.gearText}>⚙</Text></Pressable></View>
@@ -711,6 +801,29 @@ export default function ProfileScreen() {
             <Pressable accessibilityRole="button" onPress={() => void changeCover()} style={styles.avatarAction}><Text style={styles.avatarActionText}>Elegir de la galería</Text></Pressable>
             {!!coverUri && <Pressable accessibilityRole="button" onPress={() => void removeCover()} style={styles.avatarRemove}><Text style={styles.avatarRemoveText}>Quitar portada</Text></Pressable>}
             <Pressable accessibilityRole="button" onPress={() => setShowCoverPicker(false)} style={styles.avatarCancel}><Text style={styles.avatarCancelText}>Cancelar</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showCoverCrop} transparent animationType="fade" onRequestClose={() => { setShowCoverCrop(false); setPendingCoverAsset(null); }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.92)' }}>
+          <View style={{ width: '100%', maxWidth: 560, padding: 17, borderRadius: 23, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630' }}>
+            <Text style={{ color: '#F3F4EE', fontSize: 18, fontWeight: '800' }}>Encuadra tu portada</Text>
+            <Text style={{ color: '#A5A79E', fontSize: 10, lineHeight: 15, marginTop: 6, marginBottom: 15 }}>Arrastra la imagen para elegir qué parte aparecerá. El marco muestra el recorte exacto de tu perfil (16:5).</Text>
+            {pendingCoverAsset && <View {...coverCropPanResponder.panHandlers} style={{ width: coverCropFrameWidth, height: coverCropFrameHeight, maxWidth: '100%', alignSelf: 'center', overflow: 'hidden', backgroundColor: '#080908', borderWidth: 2, borderColor: '#E8FF64', borderRadius: 5 }}>
+              <Image source={{ uri: pendingCoverAsset.uri }} resizeMode="stretch" style={{ position: 'absolute', width: coverCropImageWidth, height: coverCropImageHeight, left: coverCropOffset.x, top: coverCropOffset.y }} />
+              <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(255,255,255,0.72)' }}>
+                <View style={{ position: 'absolute', top: '33.333%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
+                <View style={{ position: 'absolute', top: '66.666%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
+                <View style={{ position: 'absolute', left: '33.333%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
+                <View style={{ position: 'absolute', left: '66.666%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
+              </View>
+            </View>}
+            <Text style={{ color: '#92948A', fontSize: 9, textAlign: 'center', marginTop: 11 }}>Vista previa del área que se guardará · 16:5</Text>
+            <View style={{ flexDirection: 'row', gap: 9, marginTop: 17 }}>
+              <Pressable accessibilityRole="button" onPress={() => { setShowCoverCrop(false); setPendingCoverAsset(null); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 12, backgroundColor: '#292B22' }}><Text style={{ color: '#C6C7C0', fontSize: 10, fontWeight: '700' }}>Cancelar</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => void saveCoverCrop()} style={{ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 12, backgroundColor: '#E8FF64' }}><Text style={{ color: '#202119', fontSize: 10, fontWeight: '800' }}>Usar este recorte</Text></Pressable>
+            </View>
           </View>
         </View>
       </Modal>
