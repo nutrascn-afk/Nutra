@@ -79,7 +79,9 @@ export default function ProfileScreen() {
   }, []);
   const coverCropPanResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
     onMoveShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: () => true,
     onPanResponderGrant: () => { coverCropDragStart.current = coverCropOffsetRef.current; },
     onPanResponderMove: (_, gesture) => {
       const bounds = coverCropBoundsRef.current;
@@ -88,6 +90,8 @@ export default function ProfileScreen() {
         y: Math.max(bounds.minY, Math.min(0, coverCropDragStart.current.y + gesture.dy)),
       });
     },
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
   }), [setCoverCropPosition]);
   const coverCropScale = pendingCoverAsset
     ? Math.max(coverCropFrameWidth / Math.max(1, pendingCoverAsset.width), coverCropFrameHeight / Math.max(1, pendingCoverAsset.height))
@@ -739,8 +743,22 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
-      <Modal visible={showLogRecipe} transparent animationType="fade" onRequestClose={() => setShowLogRecipe(false)}>
-        <View style={styles.recipeDetailBackdrop}><Pressable style={StyleSheet.absoluteFill} onPress={() => setShowLogRecipe(false)} accessibilityRole="button" accessibilityLabel="Cerrar" /><View style={styles.profileLogSheet}><Text style={styles.eyebrow}>REGISTRO DE HOY</Text><Text style={styles.settingsTitle}>Añadir receta</Text><Text style={styles.recipeDetailBody}>{selectedRecipe?.name || 'Receta'} · indica el peso que comiste.</Text><Text style={styles.fieldLabel}>PESO (G)</Text><TextInput value={logRecipeGrams} onChangeText={setLogRecipeGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.textInput} /><Text style={styles.fieldLabel}>COMIDA</Text><View style={styles.profileMealChoices}>{['Desayuno', 'Almuerzo', 'Comida', 'Merienda', 'Cena'].map((meal) => <Pressable key={meal} onPress={() => setLogRecipeMeal(meal)} style={[styles.profileMealChoice, logRecipeMeal === meal && styles.profileMealChoiceActive]}><Text style={[styles.profileMealChoiceText, logRecipeMeal === meal && styles.profileMealChoiceTextActive]}>{meal}</Text></Pressable>)}</View><Pressable onPress={() => selectedRecipe && void logProfileRecipe(selectedRecipe)} style={styles.saveButton}><Text style={styles.saveButtonText}>Añadir a Hoy</Text></Pressable></View></View>
+      <Modal visible={showLogRecipe} transparent={false} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setShowLogRecipe(false)}>
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: '#10110F' }}>
+          <View style={{ minHeight: 58, paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 12 : 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#30312C' }}>
+            <Text style={styles.eyebrow}>REGISTRO DE HOY</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={() => setShowLogRecipe(false)} hitSlop={12} style={{ padding: 8 }}><Text style={{ color: '#E8FF64', fontSize: 13, fontWeight: '800' }}>Cerrar ×</Text></Pressable>
+          </View>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 26, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Text style={styles.settingsTitle}>Añadir receta</Text>
+            <Text style={styles.recipeDetailBody}>{selectedRecipe?.name || 'Receta'} · indica el peso que comiste.</Text>
+            <Text style={styles.fieldLabel}>PESO (G)</Text>
+            <TextInput value={logRecipeGrams} onChangeText={setLogRecipeGrams} keyboardType="decimal-pad" placeholder="300" placeholderTextColor="#777A70" style={styles.textInput} />
+            <Text style={styles.fieldLabel}>COMIDA</Text>
+            <View style={styles.profileMealChoices}>{['Desayuno', 'Almuerzo', 'Comida', 'Merienda', 'Cena'].map((meal) => <Pressable key={meal} onPress={() => setLogRecipeMeal(meal)} style={[styles.profileMealChoice, logRecipeMeal === meal && styles.profileMealChoiceActive]}><Text style={[styles.profileMealChoiceText, logRecipeMeal === meal && styles.profileMealChoiceTextActive]}>{meal}</Text></Pressable>)}</View>
+            <Pressable onPress={() => selectedRecipe && void logProfileRecipe(selectedRecipe)} style={styles.saveButton}><Text style={styles.saveButtonText}>Añadir a Hoy</Text></Pressable>
+          </ScrollView>
+        </View>
       </Modal>
 
       <Modal visible={showSettings} transparent animationType="slide" onRequestClose={() => setShowSettings(false)}>
@@ -812,7 +830,7 @@ export default function ProfileScreen() {
           <View style={{ width: '100%', maxWidth: 560, padding: 17, borderRadius: 23, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630' }}>
             <Text style={{ color: '#F3F4EE', fontSize: 18, fontWeight: '800' }}>Encuadra tu portada</Text>
             <Text style={{ color: '#A5A79E', fontSize: 10, lineHeight: 15, marginTop: 6, marginBottom: 15 }}>Arrastra la imagen para elegir qué parte aparecerá. El marco muestra exactamente la proporción de la portada de tu perfil.</Text>
-            {pendingCoverAsset && <View {...coverCropPanResponder.panHandlers} style={{ width: coverCropFrameWidth, height: coverCropFrameHeight, maxWidth: '100%', alignSelf: 'center', overflow: 'hidden', backgroundColor: '#080908', borderWidth: 2, borderColor: '#E8FF64', borderRadius: 5 }}>
+            {pendingCoverAsset && <View {...coverCropPanResponder.panHandlers} style={{ width: coverCropFrameWidth, height: coverCropFrameHeight, maxWidth: '100%', alignSelf: 'center', overflow: 'hidden', backgroundColor: '#080908', borderWidth: 2, borderColor: '#E8FF64', borderRadius: 5, touchAction: 'none', userSelect: 'none' } as any}>
               <Image pointerEvents="none" source={{ uri: pendingCoverAsset.uri }} resizeMode="stretch" style={{ position: 'absolute', width: coverCropImageWidth, height: coverCropImageHeight, left: coverCropOffset.x, top: coverCropOffset.y }} />
               <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(255,255,255,0.72)' }}>
                 <View style={{ position: 'absolute', top: '33.333%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
