@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Animated, Pressable, Text, View } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { useAppLanguage } from './locale';
@@ -29,7 +29,8 @@ function ProfileGlyph({ color }: { color: string }) {
   </View>;
 }
 
-function TabItem({ route, state, descriptors, navigation }: any) {
+function TabItem({ route, state, descriptors }: any) {
+  const router = useRouter();
   const focused = state.routes[state.index]?.key === route.key;
   const scale = useRef(new Animated.Value(1)).current;
   const options = descriptors[route.key].options;
@@ -44,8 +45,9 @@ function TabItem({ route, state, descriptors, navigation }: any) {
     accessibilityState={focused ? { selected: true } : {}}
     accessibilityLabel={String(label)}
     onPress={() => {
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+      if (focused) return;
+      const href = route.name === 'index' ? '/' : `/${route.name}`;
+      router.navigate(href as any);
     }}
     style={{ flex: 1, flexBasis: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 }}
   >
@@ -62,7 +64,7 @@ function FourTabBar(props: any) {
   const routes = order.map(name => props.state.routes.find((r: any) => r.name === name)).filter(Boolean);
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 8, alignItems: 'center' }}>
     <View style={{ flexDirection: 'row', width: '92%', maxWidth: 340, height: 66, alignItems: 'stretch', padding: 4, backgroundColor: 'rgba(23,25,27,0.98)', borderRadius: 33, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', elevation: 12, shadowColor: '#000', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } }}>
-      {routes.map((route: any) => <TabItem key={route.key} route={route} state={props.state} descriptors={props.descriptors} navigation={props.navigation} />)}
+      {routes.map((route: any) => <TabItem key={route.key} route={route} state={props.state} descriptors={props.descriptors} />)}
     </View>
   </View>;
 }
