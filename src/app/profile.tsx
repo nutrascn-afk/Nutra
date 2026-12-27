@@ -187,8 +187,8 @@ export default function ProfileScreen() {
           const { data: remoteUserData } = await supabase.from('user_data').select('payload').eq('user_id', userId).maybeSingle();
           const remoteProfileData = remoteUserData?.payload as { ['nutra-profile.json']?: { coverUri?: string } } | null;
           const remoteCoverUri = remoteProfileData?.['nutra-profile.json']?.coverUri;
-          if (mounted && typeof remoteCoverUri === 'string' && remoteCoverUri.startsWith('data:image/')) {
-            setCoverUri(remoteCoverUri);
+          if (mounted && typeof remoteCoverUri === 'string' && /^(https?:\\/\\/|data:image\\/)/i.test(remoteCoverUri)) {
+            setCoverUri((current) => current || remoteCoverUri);
           }
         }
       } catch { /* Keep the locally saved avatar if the remote profile is unavailable. */ }
@@ -493,12 +493,28 @@ export default function ProfileScreen() {
         cacheControl: '3600',
         upsert: true,
       });
-      if (uploadError) throw new Error(`No se pudo subir la portada: ${uploadError.message}`);
-      if (!uploaded?.path || uploaded.path !== objectPath) throw new Error('Supabase no confirmó la subida de la portada.');
+      if (uploadError) throw new Error(`No se pudo subir la portada a Storage: ${uploadError.message}`);
+      if (!uploaded?.path || uploaded.path !== objectPath) throw new Error('Storage no confirmó la subida de la portada.');
+      // Verificar que el objeto ya existe antes de mostrar un mensaje de éxito.
+      const fileName = objectPath.split('/').pop() || '';
+      const { data: storedFiles, error: verifyError } = await supabase.storage.from('profile-avatars').list(sessionData.session.user.id, { search: fileName });
+      if (verifyError) throw new Error(`La subida terminó, pero no se pudo verificar el archivo: ${verifyError.message}`);
+      if (!storedFiles?.some((file) => file.name === fileName)) throw new Error('La imagen no aparece todavía en el almacenamiento. Vuelve a intentarlo.');
       const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(uploaded.path);
       if (!publicUrl?.publicUrl) throw new Error('La foto se subió, pero no se pudo obtener su dirección pública.');
       const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
-      await saveProfile({ coverUri: nextUri }, 'Portada del perfil guardada.');
+      // Persistir también la URL directamente en el registro remoto del usuario.
+      const { data: remoteData, error: readError } = await supabase.from('user_data').select('payload').eq('user_id', sessionData.session.user.id).maybeSingle();
+      if (readError) throw new Error(`La imagen está en Storage, pero no se pudo leer el perfil remoto: ${readError.message}`);
+      const currentPayload = (remoteData?.payload && typeof remoteData.payload === 'object' ? remoteData.payload : {}) as Record<string, unknown>;
+      const currentProfile = (currentPayload['nutra-profile.json'] && typeof currentPayload['nutra-profile.json'] === 'object' ? currentPayload['nutra-profile.json'] : {}) as Record<string, unknown>;
+      const { error: persistError } = await supabase.from('user_data').upsert({
+        user_id: sessionData.session.user.id,
+        payload: { ...currentPayload, 'nutra-profile.json': { ...currentProfile, coverUri: nextUri } },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+      if (persistError) throw new Error(`La imagen está en Storage, pero no se pudo guardar en tu perfil: ${persistError.message}`);
+      await saveProfile({ coverUri: nextUri }, 'Portada subida y guardada en tu perfil.');
       setCoverUri(nextUri);
     } catch (error) {
       setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la portada. Inténtalo de nuevo.');
