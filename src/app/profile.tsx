@@ -187,7 +187,7 @@ export default function ProfileScreen() {
           const { data: remoteUserData } = await supabase.from('user_data').select('payload').eq('user_id', userId).maybeSingle();
           const remoteProfileData = remoteUserData?.payload as { ['nutra-profile.json']?: { coverUri?: string } } | null;
           const remoteCoverUri = remoteProfileData?.['nutra-profile.json']?.coverUri;
-          if (mounted && typeof remoteCoverUri === 'string' && /^(https?:\\/\\/|data:image\\/)/i.test(remoteCoverUri)) {
+          if (mounted && typeof remoteCoverUri === 'string' && (remoteCoverUri.startsWith('https://') || remoteCoverUri.startsWith('http://') || remoteCoverUri.startsWith('data:image/'))) {
             setCoverUri((current) => current || remoteCoverUri);
           }
         }
@@ -457,45 +457,72 @@ export default function ProfileScreen() {
 
   async function changeCover() {
     try {
-      const pickerPromise = ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 5], quality: 0.86 });
+      const pickerPromise = ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 5], quality: 0.82 });
       setShowCoverPicker(false);
       const result = await pickerPromise;
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      const mimeType = asset.mimeType || 'image/jpeg';
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
-        setSavedMessage('Elige una imagen JPG, PNG o WEBP.');
-        return;
-      }
+      const originalMime = (asset.mimeType || 'image/jpeg').toLowerCase();
+      if (!originalMime.startsWith('image/')) throw new Error('El archivo seleccionado no es una imagen.');
+      const originalSize = asset.file?.size ?? asset.fileSize ?? 0;
+      if (originalSize > 20 * 1024 * 1024) throw new Error('La foto supera el nuevo límite de 20 MB. Elige una imagen más ligera.');
+
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session) throw new Error('Inicia sesión para guardar la portada de tu perfil.');
-      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
-      const objectPath = `${sessionData.session.user.id}/cover-${Date.now()}.${extension}`;
-      // En web, ImagePicker entrega el File original del input. Usarlo directamente
-      // evita depender de fetch(blob:...), que puede fallar en algunos navegadores.
-      // En iOS/Android, Supabase Storage necesita un ArrayBuffer leído desde el URI local.
+
+      // En la web (incluido Safari en iPhone), decodificar y volver a codificar
+      // permite aceptar HEIC/AVIF cuando el navegador puede leerlos y guardar
+      // una portada JPEG optimizada, sin depender del formato original.
       let uploadBody: File | ArrayBuffer;
+      let contentType = originalMime;
+      let extension = originalMime.split('/')[1]?.replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '') || 'jpg';
       if (Platform.OS === 'web' && asset.file) {
-        uploadBody = asset.file;
+        let bitmap: ImageBitmap | null = null;
+        try {
+          bitmap = await createImageBitmap(asset.file);
+          const maxDimension = 2200;
+          const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('No se pudo preparar la imagen para comprimirla.');
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const toJpeg = (quality: number) => new Promise<Blob>((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('No se pudo comprimir la foto.')), 'image/jpeg', quality);
+          });
+          let compressed = await toJpeg(0.86);
+          if (compressed.size > 3.5 * 1024 * 1024) compressed = await toJpeg(0.76);
+          uploadBody = new File([compressed], `nutra-cover-${Date.now()}.jpg`, { type: 'image/jpeg' });
+          contentType = 'image/jpeg';
+          extension = 'jpg';
+        } catch (error) {
+          if (originalMime === 'image/heic' || originalMime === 'image/heif' || originalMime === 'image/avif') {
+            throw new Error('Safari no ha podido convertir esta foto HEIC/AVIF. En Fotos, compártela como JPEG y vuelve a seleccionarla.');
+          }
+          throw error;
+        } finally {
+          bitmap?.close();
+        }
       } else {
         const response = await fetch(asset.uri);
         if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada en el dispositivo.');
         uploadBody = await response.arrayBuffer();
+        // En iOS/Android, ImagePicker aplica quality al formato que puede
+        // comprimir. Se conserva el MIME real para que Storage no lo corrompa.
       }
+
       const imageSize = uploadBody instanceof ArrayBuffer ? uploadBody.byteLength : uploadBody.size;
       if (!imageSize) throw new Error('La imagen seleccionada está vacía. Elige otra foto.');
-      if (imageSize > 5 * 1024 * 1024) {
-        setSavedMessage('La imagen supera el límite de 5 MB. Elige una foto más ligera.');
-        return;
-      }
+      if (imageSize > 20 * 1024 * 1024) throw new Error('La foto supera el límite de 20 MB. Elige otra imagen.');
+      const objectPath = `${sessionData.session.user.id}/cover-${Date.now()}.${extension}`;
       const { data: uploaded, error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, uploadBody, {
-        contentType: mimeType,
+        contentType,
         cacheControl: '3600',
         upsert: true,
       });
       if (uploadError) throw new Error(`No se pudo subir la portada a Storage: ${uploadError.message}`);
       if (!uploaded?.path || uploaded.path !== objectPath) throw new Error('Storage no confirmó la subida de la portada.');
-      // Verificar que el objeto ya existe antes de mostrar un mensaje de éxito.
       const fileName = objectPath.split('/').pop() || '';
       const { data: storedFiles, error: verifyError } = await supabase.storage.from('profile-avatars').list(sessionData.session.user.id, { search: fileName });
       if (verifyError) throw new Error(`La subida terminó, pero no se pudo verificar el archivo: ${verifyError.message}`);
@@ -503,7 +530,6 @@ export default function ProfileScreen() {
       const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(uploaded.path);
       if (!publicUrl?.publicUrl) throw new Error('La foto se subió, pero no se pudo obtener su dirección pública.');
       const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
-      // Persistir también la URL directamente en el registro remoto del usuario.
       const { data: remoteData, error: readError } = await supabase.from('user_data').select('payload').eq('user_id', sessionData.session.user.id).maybeSingle();
       if (readError) throw new Error(`La imagen está en Storage, pero no se pudo leer el perfil remoto: ${readError.message}`);
       const currentPayload = (remoteData?.payload && typeof remoteData.payload === 'object' ? remoteData.payload : {}) as Record<string, unknown>;
@@ -514,7 +540,7 @@ export default function ProfileScreen() {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
       if (persistError) throw new Error(`La imagen está en Storage, pero no se pudo guardar en tu perfil: ${persistError.message}`);
-      await saveProfile({ coverUri: nextUri }, 'Portada subida y guardada en tu perfil.');
+      await saveProfile({ coverUri: nextUri }, 'Portada comprimida, subida y guardada en tu perfil.');
       setCoverUri(nextUri);
     } catch (error) {
       setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la portada. Inténtalo de nuevo.');
