@@ -443,19 +443,35 @@ export default function ProfileScreen() {
       if (sessionError || !sessionData.session) throw new Error('Inicia sesión para guardar la portada de tu perfil.');
       const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
       const objectPath = `${sessionData.session.user.id}/cover-${Date.now()}.${extension}`;
-      const response = await fetch(asset.uri);
-      if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada.');
-      const imageBuffer = await response.arrayBuffer();
-      if (imageBuffer.byteLength > 5 * 1024 * 1024) {
+      // En web, ImagePicker entrega el File original del input. Usarlo directamente
+      // evita depender de fetch(blob:...), que puede fallar en algunos navegadores.
+      // En iOS/Android, Supabase Storage necesita un ArrayBuffer leído desde el URI local.
+      let uploadBody: File | ArrayBuffer;
+      if (Platform.OS === 'web' && asset.file) {
+        uploadBody = asset.file;
+      } else {
+        const response = await fetch(asset.uri);
+        if (!response.ok) throw new Error('No se pudo leer la imagen seleccionada en el dispositivo.');
+        uploadBody = await response.arrayBuffer();
+      }
+      const imageSize = uploadBody instanceof ArrayBuffer ? uploadBody.byteLength : uploadBody.size;
+      if (!imageSize) throw new Error('La imagen seleccionada está vacía. Elige otra foto.');
+      if (imageSize > 5 * 1024 * 1024) {
         setSavedMessage('La imagen supera el límite de 5 MB. Elige una foto más ligera.');
         return;
       }
-      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, imageBuffer, { contentType: mimeType, cacheControl: '3600', upsert: true });
-      if (uploadError) throw uploadError;
-      const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(objectPath);
+      const { data: uploaded, error: uploadError } = await supabase.storage.from('profile-avatars').upload(objectPath, uploadBody, {
+        contentType: mimeType,
+        cacheControl: '3600',
+        upsert: true,
+      });
+      if (uploadError) throw new Error(`No se pudo subir la portada: ${uploadError.message}`);
+      if (!uploaded?.path || uploaded.path !== objectPath) throw new Error('Supabase no confirmó la subida de la portada.');
+      const { data: publicUrl } = supabase.storage.from('profile-avatars').getPublicUrl(uploaded.path);
+      if (!publicUrl?.publicUrl) throw new Error('La foto se subió, pero no se pudo obtener su dirección pública.');
       const nextUri = `${publicUrl.publicUrl}?v=${Date.now()}`;
-      setCoverUri(nextUri);
       await saveProfile({ coverUri: nextUri }, 'Portada del perfil guardada.');
+      setCoverUri(nextUri);
     } catch (error) {
       setSavedMessage(error instanceof Error ? error.message : 'No se pudo actualizar la portada. Inténtalo de nuevo.');
     }
