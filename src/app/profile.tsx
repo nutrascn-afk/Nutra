@@ -55,8 +55,10 @@ export default function ProfileScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
   const authSession = useContext(AuthSessionContext);
+  const coverDisplayWidth = Math.min(screenWidth, 560);
+  const coverDisplayHeight = 154;
   const coverCropFrameWidth = Math.min(Math.max(screenWidth - 74, 240), 520);
-  const coverCropFrameHeight = coverCropFrameWidth * 5 / 16;
+  const coverCropFrameHeight = coverCropFrameWidth * coverDisplayHeight / coverDisplayWidth;
   const setCoverCropPosition = useCallback((position: { x: number; y: number }) => {
     coverCropOffsetRef.current = position;
     setCoverCropOffset(position);
@@ -491,7 +493,7 @@ export default function ProfileScreen() {
       const pickerPromise = ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: Platform.OS !== 'web',
-        aspect: [16, 5],
+        aspect: [coverDisplayWidth, coverDisplayHeight],
         quality: 0.82,
       });
       setShowCoverPicker(false);
@@ -530,7 +532,7 @@ export default function ProfileScreen() {
       const sourceY = Math.max(0, Math.min(bitmap.height - sourceHeight, -coverCropOffset.y / scale));
       const canvas = document.createElement('canvas');
       canvas.width = Math.min(2200, Math.max(1, Math.round(sourceWidth * Math.min(1, 2200 / sourceWidth))));
-      canvas.height = Math.max(1, Math.round(canvas.width * 5 / 16));
+      canvas.height = Math.max(1, Math.round(canvas.width * coverDisplayHeight / coverDisplayWidth));
       const context = canvas.getContext('2d');
       if (!context) throw new Error('No se pudo preparar el recorte de la portada.');
       context.drawImage(bitmap, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
@@ -809,7 +811,7 @@ export default function ProfileScreen() {
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.92)' }}>
           <View style={{ width: '100%', maxWidth: 560, padding: 17, borderRadius: 23, backgroundColor: '#1A1B19', borderWidth: 1, borderColor: '#353630' }}>
             <Text style={{ color: '#F3F4EE', fontSize: 18, fontWeight: '800' }}>Encuadra tu portada</Text>
-            <Text style={{ color: '#A5A79E', fontSize: 10, lineHeight: 15, marginTop: 6, marginBottom: 15 }}>Arrastra la imagen para elegir qué parte aparecerá. El marco muestra el recorte exacto de tu perfil (16:5).</Text>
+            <Text style={{ color: '#A5A79E', fontSize: 10, lineHeight: 15, marginTop: 6, marginBottom: 15 }}>Arrastra la imagen para elegir qué parte aparecerá. El marco muestra exactamente la proporción de la portada de tu perfil.</Text>
             {pendingCoverAsset && <View {...coverCropPanResponder.panHandlers} style={{ width: coverCropFrameWidth, height: coverCropFrameHeight, maxWidth: '100%', alignSelf: 'center', overflow: 'hidden', backgroundColor: '#080908', borderWidth: 2, borderColor: '#E8FF64', borderRadius: 5 }}>
               <Image pointerEvents="none" source={{ uri: pendingCoverAsset.uri }} resizeMode="stretch" style={{ position: 'absolute', width: coverCropImageWidth, height: coverCropImageHeight, left: coverCropOffset.x, top: coverCropOffset.y }} />
               <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(255,255,255,0.72)' }}>
@@ -819,7 +821,7 @@ export default function ProfileScreen() {
                 <View style={{ position: 'absolute', left: '66.666%', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.42)' }} />
               </View>
             </View>}
-            <Text style={{ color: '#92948A', fontSize: 9, textAlign: 'center', marginTop: 11 }}>Vista previa del área que se guardará · 16:5</Text>
+            <Text style={{ color: '#92948A', fontSize: 9, textAlign: 'center', marginTop: 11 }}>Vista previa exacta del área que se guardará</Text>
             <View style={{ flexDirection: 'row', gap: 9, marginTop: 17 }}>
               <Pressable accessibilityRole="button" onPress={() => { setShowCoverCrop(false); setPendingCoverAsset(null); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 12, backgroundColor: '#292B22' }}><Text style={{ color: '#C6C7C0', fontSize: 10, fontWeight: '700' }}>Cancelar</Text></Pressable>
               <Pressable accessibilityRole="button" onPress={() => void saveCoverCrop()} style={{ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 12, backgroundColor: '#E8FF64' }}><Text style={{ color: '#202119', fontSize: 10, fontWeight: '800' }}>Usar este recorte</Text></Pressable>
