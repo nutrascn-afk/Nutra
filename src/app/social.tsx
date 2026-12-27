@@ -700,11 +700,13 @@ export default function SocialScreen() {
             })()}
             <View style={styles.socialGrid}>
               {visibleRecipes.slice(1).map((recipe) => <View key={recipe.id} style={styles.socialGridCard}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Abrir receta ${recipe.name}`} onPress={() => { setSelectedRecipe(recipe); setPage(0); }} style={styles.socialGridMedia}>
-                  <RecipePhoto uri={recipe.image} title={recipe.name} style={styles.socialGridPhoto} />
-                  <View style={styles.socialGridOverlay}><Text style={styles.socialGridOverlayText}>{recipe.mealSlot || recipeCategory(recipe)}</Text></View>
+                <View style={styles.socialGridMedia}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Abrir receta ${recipe.name}`} onPress={() => { setSelectedRecipe(recipe); setPage(0); }} style={StyleSheet.absoluteFill}>
+                    <RecipePhoto uri={recipe.image} title={recipe.name} style={styles.socialGridPhoto} />
+                    <View style={styles.socialGridOverlay}><Text style={styles.socialGridOverlayText}>{recipe.mealSlot || recipeCategory(recipe)}</Text></View>
+                  </Pressable>
                   {!recipe.mine && <Pressable accessibilityRole="button" accessibilityLabel={isLiked(recipe) ? 'Quitar de guardadas' : 'Guardar receta'} onPress={() => void toggleRecipeLike(recipe)} style={styles.socialGridHeart}><Text style={styles.socialGridHeartText}>{isLiked(recipe) ? '♥' : '♡'}</Text></Pressable>}
-                </Pressable>
+                </View>
                 <Pressable accessibilityRole="button" onPress={() => { setSelectedRecipe(recipe); setPage(0); }} style={styles.socialGridCopy}><Text numberOfLines={2} style={styles.socialGridTitle}>{recipe.name}</Text><Text numberOfLines={1} style={styles.socialGridAuthor}>{recipe.author}</Text><Text style={styles.socialGridMacros}>{recipe.nutritionAvailable === false ? 'Macros —' : `${Math.round(recipe.calories)} kcal · P ${recipe.protein} g`}</Text></Pressable>
                 <View style={styles.socialGridActions}><Pressable accessibilityRole="button" onPress={() => openLogRecipe(recipe)} style={styles.socialGridAdd}><Text style={styles.socialGridAddText}>＋ Hoy</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { setSelectedRecipe(recipe); setPage(0); }} style={styles.socialGridMore}><Text style={styles.socialGridMoreText}>Ver receta ›</Text></Pressable></View>
               </View>)}
