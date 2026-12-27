@@ -1,12 +1,13 @@
 import { Tabs, useRouter } from 'expo-router';
-import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { useAppLanguage } from './locale';
 
 // Lucide-style SVG artwork keeps the web tab icons crisp at every scale.
 function VectorIcon({ color, paths }: { color: string; paths: string }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-  return <Image source={{ uri: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` }} style={{ width: 24, height: 24 }} resizeMode="contain" />;
+  const backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  return <View style={{ width: 24, height: 24, backgroundImage, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain' } as any} />;
 }
 function HomeGlyph({ color }: { color: string }) {
   return <VectorIcon color={color} paths={'<path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>'} />;
