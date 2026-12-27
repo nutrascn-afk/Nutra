@@ -456,7 +456,7 @@ export default function ProfileScreen() {
         </View>
         <View style={styles.profileIdentityRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={() => setShowAvatarPicker(true)} style={styles.avatarLarge}>{avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{name.trim().charAt(0).toUpperCase() || 'N'}</Text>}<View style={styles.avatarEditBadge}><Text style={styles.avatarEditText}>＋</Text></View></Pressable>
-          <View style={styles.identity}><Text style={styles.profileName}>{name}</Text><Text style={styles.profileHandle}>{email ? `@${email.split('@')[0]}` : 'Tu espacio personal'}</Text><Text style={styles.profileCaption}>{isPrivate ? 'CUENTA PRIVADA' : 'CUENTA PÚBLICA'}</Text></View>
+          <View style={styles.identity}><Text style={styles.profileName}>{name}</Text><Text style={styles.profileHandle}>Mi espacio Nutra</Text><Text style={styles.profileCaption}>{isPrivate ? 'CUENTA PRIVADA' : 'CUENTA PÚBLICA'}</Text></View>
           <Pressable accessibilityRole="button" onPress={() => { setSavedMessage(''); setEditingName((value) => !value); }} style={styles.editButton}><Text style={styles.editButtonText}>{editingName ? 'Cerrar' : 'Editar perfil'}</Text></Pressable>
         </View>
         {editingName && <View style={styles.editCard}><Text style={styles.fieldLabel}>¿CÓMO TE LLAMAMOS?</Text><TextInput value={draftName} onChangeText={setDraftName} maxLength={28} placeholder="Tu nombre" placeholderTextColor="#777A70" style={styles.textInput} /><Pressable onPress={() => void saveName()} style={styles.saveButton}><Text style={styles.saveButtonText}>Guardar nombre</Text></Pressable></View>}
