@@ -183,6 +183,13 @@ export default function ProfileScreen() {
             const { data: avatarPublic } = supabase.storage.from('profile-avatars').getPublicUrl(remoteProfile.avatar_path);
             if (avatarPublic?.publicUrl) setAvatarUri((current) => current || avatarPublic.publicUrl);
           }
+          // Restore the profile cover stored in Supabase even on a fresh browser/device.
+          const { data: remoteUserData } = await supabase.from('user_data').select('payload').eq('user_id', userId).maybeSingle();
+          const remoteProfileData = remoteUserData?.payload as { ['nutra-profile.json']?: { coverUri?: string } } | null;
+          const remoteCoverUri = remoteProfileData?.['nutra-profile.json']?.coverUri;
+          if (mounted && typeof remoteCoverUri === 'string' && remoteCoverUri.startsWith('data:image/')) {
+            setCoverUri(remoteCoverUri);
+          }
         }
       } catch { /* Keep the locally saved avatar if the remote profile is unavailable. */ }
       try {
