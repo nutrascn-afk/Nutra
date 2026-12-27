@@ -1,32 +1,24 @@
 import { Tabs, useRouter } from 'expo-router';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Image, Pressable, Text, View } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { useAppLanguage } from './locale';
 
+// Lucide-style SVG artwork keeps the web tab icons crisp at every scale.
+function VectorIcon({ color, paths }: { color: string; paths: string }) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  return <Image source={{ uri: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` }} style={{ width: 24, height: 24 }} resizeMode="contain" />;
+}
 function HomeGlyph({ color }: { color: string }) {
-  return <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ position: 'absolute', top: 3, width: 13, height: 13, borderLeftWidth: 2, borderTopWidth: 2, borderColor: color, transform: [{ rotate: '45deg' }] }} />
-    <View style={{ position: 'absolute', bottom: 3, width: 15, height: 11, borderWidth: 2, borderBottomWidth: 0, borderColor: color, borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
-  </View>;
+  return <VectorIcon color={color} paths={'<path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>'} />;
 }
 function PeopleGlyph({ color }: { color: string }) {
-  return <View style={{ width: 24, height: 24, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>
-    <View style={{ alignItems: 'center', width: 11 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /><View style={{ width: 11, height: 8, marginTop: 2, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: color }} /></View>
-    <View style={{ alignItems: 'center', width: 11, marginTop: 3 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} /><View style={{ width: 10, height: 7, marginTop: 2, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: color }} /></View>
-  </View>;
+  return <VectorIcon color={color} paths={'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'} />;
 }
 function ProgressGlyph({ color }: { color: string }) {
-  return <View style={{ width: 24, height: 24, justifyContent: 'flex-end', paddingBottom: 3 }}>
-    <View style={{ position: 'absolute', left: 3, top: 3, width: 17, height: 14, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: color }} />
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 14, marginHorizontal: 6 }}>
-      <View style={{ width: 3, height: 6, borderRadius: 1, backgroundColor: color }} /><View style={{ width: 3, height: 10, borderRadius: 1, backgroundColor: color }} /><View style={{ width: 3, height: 13, borderRadius: 1, backgroundColor: color }} />
-    </View>
-  </View>;
+  return <VectorIcon color={color} paths={'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>'} />;
 }
 function ProfileGlyph({ color }: { color: string }) {
-  return <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.7, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, marginTop: 1 }} /><View style={{ width: 11, height: 6, marginTop: 2, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: color }} />
-  </View>;
+  return <VectorIcon color={color} paths={'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>'} />;
 }
 
 function TabItem({ route, state, descriptors }: any) {
