@@ -36,11 +36,13 @@ function AnimatedTabItem({ route, index, state, descriptors, navigation }: any) 
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
       }}
       onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-      style={{ width: '25%', flexBasis: '25%', flexGrow: 0, flexShrink: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingTop: 5, paddingBottom: 4 }}
+      style={{ flex: 1, minWidth: 0, alignItems: 'stretch', justifyContent: 'center', paddingTop: 5, paddingBottom: 4 }}
     >
-      <Animated.View style={{ alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale }] }}>
-        {icon}
-        <Text numberOfLines={1} style={{ color, fontSize: 10, lineHeight: 13, fontWeight: '600' }}>{label}</Text>
+      <Animated.View style={{ width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale }] }}>
+        <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+          {icon}
+        </View>
+        <Text numberOfLines={1} style={{ width: '100%', color, fontSize: 10, lineHeight: 13, fontWeight: '600', textAlign: 'center' }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
