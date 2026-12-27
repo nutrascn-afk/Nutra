@@ -443,7 +443,7 @@ export default function ProfileScreen() {
   }
 
   const featuredProfileRecipe = uploadedRecipes[0] || likedRecipes[0] || null;
-  const profileCollectionRecipes = Array.from(new Map([...uploadedRecipes, ...likedRecipes].map((recipe) => [recipe.mealSlot || 'Favoritas', recipe])).values()).slice(0, 4);
+  const profileCollectionRecipes = Array.from(new Map<string, UploadedRecipe>([...uploadedRecipes, ...likedRecipes].map((recipe) => [recipe.mealSlot || 'Favoritas', recipe] as [string, UploadedRecipe])).values()).slice(0, 4);
   if (!fontsLoaded) return <SafeAreaView style={styles.safeArea} />;
   return (
     <SafeAreaView style={styles.safeArea}>
